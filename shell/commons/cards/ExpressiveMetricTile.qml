@@ -22,7 +22,7 @@ Rectangle {
     property bool chartActive: visible
     property int updateInterval: 1000
     property real decorationSize: 70
-    property real valueSize: NexusStyle.font.displaySmall
+    property real valueSize: M3Tokens.type.baseline.displaySmall.size
     property color containerColor: Appearance.colors.colPrimaryContainer
     property color foregroundColor: Appearance.colors.colOnPrimaryContainer
     property color accentColor: Appearance.colors.colPrimary
@@ -114,7 +114,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: "thermostat"
             color: root.foregroundColor
-            iconSize: root.dense ? NexusStyle.font.titleSmall : NexusStyle.font.titleMedium
+            iconSize: root.dense ? M3Tokens.type.baseline.titleSmall.size : M3Tokens.type.baseline.titleMedium.size
             fill: 1
             opacity: 0.78
         }
@@ -126,7 +126,7 @@ Rectangle {
             text: root.temperatureText
             color: root.foregroundColor
             font.family: Fonts.numeric
-            font.pixelSize: root.dense ? NexusStyle.font.titleSmall : NexusStyle.font.titleMedium
+            font.pixelSize: root.dense ? M3Tokens.type.baseline.titleSmall.size : M3Tokens.type.baseline.titleMedium.size
             font.weight: Font.DemiBold
             opacity: 0.84
         }
@@ -146,7 +146,7 @@ Rectangle {
             text: root.label
             color: root.foregroundColor
             font.family: Fonts.ui
-            font.pixelSize: root.dense ? NexusStyle.font.titleMedium + 2 : NexusStyle.font.titleLarge
+            font.pixelSize: root.dense ? M3Tokens.type.baseline.titleMedium.size + 2 : M3Tokens.type.baseline.titleLarge.size
             font.weight: Font.Bold
             elide: Text.ElideRight
         }
@@ -160,7 +160,7 @@ Rectangle {
             color: root.foregroundColor
             opacity: 0.72
             font.family: Fonts.ui
-            font.pixelSize: NexusStyle.font.labelSmall
+            font.pixelSize: M3Tokens.type.baseline.labelSmall.size
             elide: Text.ElideRight
         }
 
@@ -224,7 +224,7 @@ Rectangle {
             color: root.foregroundColor
             opacity: 0.74
             font.family: Fonts.ui
-            font.pixelSize: NexusStyle.font.bodySmall
+            font.pixelSize: M3Tokens.type.baseline.bodySmall.size
             elide: Text.ElideRight
         }
     }

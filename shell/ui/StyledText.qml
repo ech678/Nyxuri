@@ -9,7 +9,7 @@ import qs.ui.m3 as M3
 // animation.
 //
 // Token mapping (D-1 single M3 scale; the local 0.85 dense-panel era is
-// over — type comes from NexusStyle.font at 1.0 everywhere):
+// over — type comes from M3Tokens.type.baseline at 1.0 everywhere):
 //   small/smallie 15/13 -> bodyMedium   14
 //   normal        16    -> bodyLarge    16
 //   larger        19    -> titleLarge   22
@@ -44,7 +44,7 @@ Text {
     font {
         hintingPreference: Fonts.hintingPreference !== undefined ? Fonts.hintingPreference : Font.PreferDefaultHinting
         family: root.defaultFont
-        pixelSize: NexusStyle.font.bodyLarge
+        pixelSize: M3Tokens.type.baseline.bodyLarge.size
         weight: Fonts.uiWeight !== undefined ? Fonts.uiWeight : Font.Normal
     }
     color: Appearance.m3colors.m3onBackground

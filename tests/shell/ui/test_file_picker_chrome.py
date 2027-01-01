@@ -107,7 +107,7 @@ class FilePickerPathPillTest(unittest.TestCase):
         self.assertIn("flickableDirection: Flickable.HorizontalFlick", flick)
         self.assertIn("interactive: contentWidth > width", flick)
         self.assertIn("clip: true", flick)
-        self.assertIn("buttonRadius: Appearance.rounding.small", source)
+        self.assertIn("radius: M3Tokens.shape.small", source)
 
     def test_path_editor_stays_centered_inside_the_pill(self):
         source = self._source()

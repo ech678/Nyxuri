@@ -6,7 +6,7 @@ import qs.commons
 import qs.ui
 import qs.commons.i18n
 import "FilePickerMath.js" as FilePickerMath
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
 Rectangle {
     id: root
@@ -44,7 +44,7 @@ Rectangle {
             text: I18n.tr("Location")
             color: Appearance.colors.colOnSurface
             font.family: Fonts.ui
-            font.pixelSize: NexusStyle.font.bodyMedium
+            font.pixelSize: M3Tokens.type.baseline.bodyMedium.size
             font.weight: Font.DemiBold
         }
 
@@ -109,7 +109,7 @@ Rectangle {
                 text: root.formatSummary
                 color: Appearance.colors.colOnSurfaceVariant
                 font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.labelSmall
+                font.pixelSize: M3Tokens.type.baseline.labelSmall.size
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 wrapMode: Text.WordWrap
@@ -118,7 +118,7 @@ Rectangle {
         }
     }
 
-    component LocationButton: RippleButton {
+    component LocationButton: Item {
         id: locationButton
 
         required property string label
@@ -129,15 +129,24 @@ Rectangle {
 
         Layout.fillWidth: true
         Layout.preferredHeight: 44
-        padding: 0
-        toggled: active
-        buttonRadius: Appearance.rounding.full
-        containerColor: locationButton.active ? Appearance.colors.colSecondaryContainer : "transparent"
-        stateLayerColor: locationButton.active ? Appearance.colors.colSecondaryContainerHover : Appearance.colors.colLayer2Hover
-        rippleColor: locationButton.active ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurface
-        releaseAction: () => root.navigateRequested(locationButton.normalizedPath)
 
-        contentItem: RowLayout {
+        Rectangle {
+            anchors.fill: parent
+            radius: Math.min(width, height) / 2
+            color: locationButton.active ? M3Tokens.color.m3secondaryContainer : "transparent"
+
+            M3.StateLayer {
+                id: locState
+                anchors.fill: parent
+                radius: Math.min(width, height) / 2
+                hovered: locMouse.containsMouse
+                pressed: locMouse.pressed
+                color: locationButton.active ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
+            }
+        }
+
+        RowLayout {
+            anchors.fill: parent
             spacing: 10
 
             Item {
@@ -150,15 +159,15 @@ Rectangle {
                 text: locationButton.iconName
                 iconSize: 20
                 fill: locationButton.active ? 1 : 0
-                color: locationButton.active ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurfaceVariant
+                color: locationButton.active ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurfaceVariant
             }
 
             StyledText {
                 Layout.fillWidth: true
                 text: locationButton.label
-                color: locationButton.active ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurface
+                color: locationButton.active ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
                 font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.bodySmall
+                font.pixelSize: M3Tokens.type.baseline.bodySmall.size
                 font.weight: locationButton.active ? Font.DemiBold : Font.Normal
                 elide: Text.ElideRight
             }
@@ -166,6 +175,17 @@ Rectangle {
             Item {
                 Layout.preferredWidth: 4
             }
+        }
+
+        MouseArea {
+            id: locMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onPressed: mouse => locState.startRipple(mouse.x, mouse.y)
+            onReleased: locState.finishRipple()
+            onCanceled: locState.clearRipple()
+            onClicked: root.navigateRequested(locationButton.normalizedPath)
         }
     }
 }

@@ -37,7 +37,7 @@ Item {
     Text {
         anchors.centerIn: parent
         color: "#f4f4f8"
-        font.pixelSize: NexusStyle.font.titleMedium
+        font.pixelSize: M3Tokens.type.baseline.titleMedium.size
         text: "third-party probe page"
     }
 }

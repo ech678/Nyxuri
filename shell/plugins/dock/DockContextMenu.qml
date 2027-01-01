@@ -9,7 +9,6 @@ import qs.ui
 import qs.commons.i18n
 import "."
 import qs.ui.m3 as M3
-import qs.ui.legacy
 import qs.ui.effects
 
 Loader {
@@ -221,7 +220,7 @@ Loader {
                             anchors.fill: parent
                             spacing: 2
 
-                            RippleButton {
+                            Item {
                                 id: menuBtn
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
@@ -230,21 +229,26 @@ Loader {
 
                                 implicitWidth: Math.min(280, Math.max(168, menuRow.implicitWidth + 20))
                                 implicitHeight: 34
-                                buttonRadius: Appearance.rounding.small
-                                colBackground: entryDelegate.isActiveRow ? Appearance.applyAlpha(Appearance.colors.colPrimary, 0.14) : "transparent"
-                                colBackgroundHover: entryDelegate.modelData?.destructive ? Appearance.colors.colError : Appearance.colors.colPrimary
-                                colRipple: entryDelegate.modelData?.destructive ? Appearance.colors.colError : Appearance.colors.colPrimary
 
-                                onClicked: {
-                                    if (!enabled)
-                                        return;
-                                    const action = entryDelegate.modelData?.action;
-                                    root.close();
-                                    if (action)
-                                        action();
+                                readonly property color accentColor: entryDelegate.modelData?.destructive ? Appearance.colors.colError : Appearance.colors.colPrimary
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: M3Tokens.shape.small
+                                    color: entryDelegate.isActiveRow ? Qt.alpha(Appearance.colors.colPrimary, 0.14) : "transparent"
+
+                                    M3.StateLayer {
+                                        id: menuStateLayer
+                                        anchors.fill: parent
+                                        enabled: menuBtn.enabled
+                                        radius: M3Tokens.shape.small
+                                        hovered: menuMouse.containsMouse
+                                        pressed: menuMouse.pressed
+                                        color: menuBtn.accentColor
+                                    }
                                 }
 
-                                contentItem: RowLayout {
+                                RowLayout {
                                     id: menuRow
                                     anchors.fill: parent
                                     anchors.leftMargin: 10
@@ -280,7 +284,7 @@ Loader {
 
                                     StyledText {
                                         text: entryDelegate.modelData?.text ?? ""
-                                        font.pixelSize: NexusStyle.font.labelLarge
+                                        font.pixelSize: M3Tokens.type.baseline.labelLarge.size
                                         font.weight: entryDelegate.isActiveRow ? Font.Medium : Font.Normal
                                         color: entryDelegate.modelData?.destructive ? Appearance.colors.colError : (entryDelegate.isActiveRow ? Appearance.colors.colPrimary : Appearance.colors.colOnSurface)
                                         elide: Text.ElideRight
@@ -288,16 +292,34 @@ Loader {
                                         Layout.alignment: Qt.AlignVCenter
                                     }
                                 }
+
+                                MouseArea {
+                                    id: menuMouse
+                                    anchors.fill: parent
+                                    enabled: menuBtn.enabled
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onPressed: mouse => menuStateLayer.startRipple(mouse.x, mouse.y)
+                                    onReleased: menuStateLayer.finishRipple()
+                                    onCanceled: menuStateLayer.clearRipple()
+                                    onClicked: {
+                                        const action = entryDelegate.modelData?.action;
+                                        root.close();
+                                        if (action)
+                                            action();
+                                    }
+                                }
                             }
 
-                            IconButton {
+                            M3.IconButton {
                                 visible: entryDelegate.hasCloseAction
                                 Layout.preferredWidth: 26
                                 Layout.preferredHeight: 26
                                 Layout.rightMargin: 4
-                                controlSize: 26
-                                iconSize: 16
-                                iconName: "close"
+                                size: "xs"
+                                variant: "standard"
+                                expandTouchTarget: false
+                                icon: "close"
                                 accessibleName: I18n.tr("Close window")
                                 onClicked: {
                                     const closeFn = entryDelegate.modelData?.closeAction;

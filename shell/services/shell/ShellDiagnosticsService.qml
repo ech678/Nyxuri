@@ -122,6 +122,8 @@ Singleton {
             "samplingCpuPercent": root.samplingCpuPercent,
             "samplingRssKb": root.samplingRssKb,
             "samplingLastSampleMs": root.samplingLastSampleMs,
+            "samplingDeletedMemfdCount": MemoryPressureService.deletedMemfdCount,
+            "samplingWarningHighRss": MemoryPressureService.warningHighRss,
             "modules": root.buildModules(),
             "services": ShellStartupService.serviceReportList(),
             "dependencies": [
@@ -238,6 +240,11 @@ Singleton {
         root.lastExportPath = target;
         exportFile.path = target;
         exportFile.setText(json);
+    }
+
+    ServiceRef {
+        service: MemoryPressureService
+        active: root.samplingEnabled
     }
 
     Process {

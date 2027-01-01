@@ -109,7 +109,7 @@ Item {
         renderType: Fonts.renderType
         font.hintingPreference: Fonts.hintingPreference
         font.family: Fonts.expressive
-        font.pixelSize: NexusStyle.font.headlineLarge
+        font.pixelSize: M3Tokens.type.baseline.headlineLarge.size
         font.weight: Font.Black
         font.variableAxes: root.expressiveBoldAxes
 
@@ -276,7 +276,7 @@ Item {
             renderType: Fonts.renderType
             font.hintingPreference: Fonts.hintingPreference
             font.family: Fonts.expressive
-            font.pixelSize: NexusStyle.font.headlineMedium
+            font.pixelSize: M3Tokens.type.baseline.headlineMedium.size
             font.weight: Font.Black
             font.variableAxes: root.expressiveBoldAxes
             elide: Text.ElideRight

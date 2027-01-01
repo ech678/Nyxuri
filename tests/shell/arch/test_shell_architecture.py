@@ -344,7 +344,7 @@ class TestShellManagement(unittest.TestCase):
         ui_dir = os.path.join(shell_dir, "ui")
         ui_subdirs = sorted(e for e in os.listdir(ui_dir)
                             if os.path.isdir(os.path.join(ui_dir, e)))
-        self.assertEqual(ui_subdirs, ["containers", "effects", "legacy", "m3", "preferences", "shapes"])
+        self.assertEqual(ui_subdirs, ["containers", "effects", "m3", "preferences", "shapes"])
 
         # 4. KM4.6: fallback/ executed. The M3Shapes named-module shim (pure-QML
         # stand-in for the retired external plugin) lives beside the vendored
@@ -454,12 +454,9 @@ class TestShellManagement(unittest.TestCase):
         repo_root = str(REPO_ROOT)
         shell_dir = os.path.join(repo_root, "shell")
 
-        # 1. RippleButton exposes wheelAction and dispatches to onWheel
+        # 1. Retired RippleButton stays deleted after D5-5 migration to M3 primitives
         rb_path = os.path.join(shell_dir, "ui", "legacy", "RippleButton.qml")
-        with open(rb_path, "r", encoding="utf-8") as f:
-            rb_content = f.read()
-        self.assertIn("property var wheelAction", rb_content)
-        self.assertIn("root.wheelAction(wheel)", rb_content)
+        self.assertFalse(os.path.exists(rb_path))
 
         # 2. BarContent handles scroll actions with step brightness and volume
         bc_path = bar_file("BarContent.qml")

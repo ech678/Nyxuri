@@ -221,7 +221,7 @@ Item {
             chartActive: root.active
             updateInterval: root.chartUpdateInterval
             decorationSize: 50
-            valueSize: NexusStyle.font.headlineMedium
+            valueSize: M3Tokens.type.baseline.headlineMedium.size
             containerColor: root.surfaceColor(Appearance.m3colors.m3primaryContainer, Appearance.colors.colPrimaryContainer)
             foregroundColor: Appearance.colors.colOnPrimaryContainer
             accentColor: Appearance.colors.colPrimary
@@ -245,7 +245,7 @@ Item {
             updateInterval: root.chartUpdateInterval
             shapeOverride: MaterialShape.Gem
             decorationSize: 50
-            valueSize: NexusStyle.font.headlineMedium
+            valueSize: M3Tokens.type.baseline.headlineMedium.size
             containerColor: root.surfaceColor(Appearance.m3colors.m3secondaryContainer, Appearance.colors.colSecondaryContainer)
             foregroundColor: Appearance.colors.colOnSecondaryContainer
             accentColor: Appearance.colors.colSecondary

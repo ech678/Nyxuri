@@ -12,6 +12,7 @@ Item {
     property string widthVariant: "default" // "narrow" | "default" | "wide"
     property string variant: "standard"    // "filled" | "tonal" | "outlined" | "standard"
     property string tone: "default"        // "default" | "error" | "onErrorContainer"
+    property color contentColorOverride: "transparent"
     property string shape: "round"         // "round" | "square"
     property bool toggleable: false
     property bool autoToggle: true
@@ -137,7 +138,9 @@ Item {
 
     readonly property color _contentColor: {
         if (!root.enabled)
-            return Qt.alpha(M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledContent);
+            return Qt.alpha(root.contentColorOverride.a > 0 ? root.contentColorOverride : M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledContent);
+        if (root.contentColorOverride.a > 0)
+            return root.contentColorOverride;
         if (root.tone === "onErrorContainer")
             return M3Tokens.color.m3onErrorContainer;
         const isErr = root.tone === "error";
@@ -172,6 +175,8 @@ Item {
     }
 
     readonly property color _stateLayerColor: {
+        if (root.contentColorOverride.a > 0)
+            return root.contentColorOverride;
         if (!root.isSelected && root.tone === "default" && (root.variant === "outlined" || root.variant === "standard"))
             return M3Tokens.color.m3primary;
         return root._contentColor;

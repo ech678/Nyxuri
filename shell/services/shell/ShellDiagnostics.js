@@ -68,7 +68,9 @@ function buildDiagnostics(input) {
             "intervalMs": Math.round(Number(source.samplingIntervalMs) || 0),
             "cpuPercent": Number(source.samplingCpuPercent) || 0,
             "rssKb": Math.round(Number(source.samplingRssKb) || 0),
-            "lastSampleMs": Math.round(Number(source.samplingLastSampleMs) || 0)
+            "lastSampleMs": Math.round(Number(source.samplingLastSampleMs) || 0),
+            "deletedMemfdCount": Math.max(0, Math.round(Number(source.samplingDeletedMemfdCount) || 0)),
+            "warningHighRss": source.samplingWarningHighRss === true
         },
         "paths": {}
     };

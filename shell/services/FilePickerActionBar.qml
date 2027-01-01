@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import qs.commons
 import qs.ui
 import qs.commons.i18n
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
 Rectangle {
     id: root
@@ -58,7 +58,7 @@ Rectangle {
                     text: root.selectedPath === "" ? root.currentFolderIsSelection ? I18n.tr("Current folder: %1").arg(root.currentPath) : root.selectionPrompt : root.selectedIsDir ? I18n.tr("Double-click to open ") + root.selectedName : root.selectedName
                     color: Appearance.colors.colOnSurfaceVariant
                     font.family: Fonts.ui
-                    font.pixelSize: NexusStyle.font.bodySmall
+                    font.pixelSize: M3Tokens.type.baseline.bodySmall.size
                     elide: Text.ElideMiddle
                 }
             }
@@ -80,46 +80,72 @@ Rectangle {
         }
     }
 
-    component PickerActionButton: RippleButton {
+    component PickerActionButton: Item {
         id: actionButton
 
         required property string label
         property string iconName: ""
         property bool primary: false
 
+        signal clicked()
+
         implicitWidth: Math.max(92, actionContent.implicitWidth + 30)
         implicitHeight: 44
-        padding: 0
-        buttonRadius: Appearance.rounding.full
-        containerColor: primary ? Appearance.colors.colPrimary : Appearance.colors.colSurfaceContainerHighest
-        stateLayerColor: primary ? Appearance.colors.colPrimaryHover : Appearance.colors.colSurfaceContainerHighestHover
-        rippleColor: primary ? Appearance.colors.colOnPrimary : Appearance.colors.colOnSurface
 
-        contentItem: Item {
-            RowLayout {
-                id: actionContent
+        Rectangle {
+            anchors.fill: parent
+            radius: Math.min(width, height) / 2
+            color: !actionButton.enabled
+                ? Qt.alpha(M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledButtonContainer)
+                : (actionButton.primary ? M3Tokens.color.m3primary : M3Tokens.color.m3surfaceContainerHighest)
 
-                anchors.centerIn: parent
-                spacing: 7
-
-                MaterialSymbol {
-                    Layout.preferredWidth: actionButton.iconName === "" ? 0 : 19
-                    Layout.preferredHeight: 19
-                    visible: actionButton.iconName !== ""
-                    text: actionButton.iconName
-                    iconSize: 18
-                    color: actionButton.primary ? Appearance.colors.colOnPrimary : Appearance.colors.colOnSurface
-                }
-
-                StyledText {
-                    Layout.alignment: Qt.AlignVCenter
-                    text: actionButton.label
-                    color: actionButton.primary ? Appearance.colors.colOnPrimary : Appearance.colors.colOnSurface
-                    font.family: Fonts.ui
-                    font.pixelSize: NexusStyle.font.bodySmall
-                    font.weight: Font.DemiBold
-                }
+            M3.StateLayer {
+                id: actionState
+                anchors.fill: parent
+                enabled: actionButton.enabled
+                radius: Math.min(width, height) / 2
+                hovered: actionMouse.containsMouse
+                pressed: actionMouse.pressed
+                color: actionButton.primary ? M3Tokens.color.m3onPrimary : M3Tokens.color.m3onSurface
             }
+        }
+
+        RowLayout {
+            id: actionContent
+
+            anchors.centerIn: parent
+            spacing: 7
+            opacity: actionButton.enabled ? 1 : M3Tokens.stateOpacity.disabledContent
+
+            MaterialSymbol {
+                Layout.preferredWidth: actionButton.iconName === "" ? 0 : 19
+                Layout.preferredHeight: 19
+                visible: actionButton.iconName !== ""
+                text: actionButton.iconName
+                iconSize: 18
+                color: actionButton.primary ? M3Tokens.color.m3onPrimary : M3Tokens.color.m3onSurface
+            }
+
+            StyledText {
+                Layout.alignment: Qt.AlignVCenter
+                text: actionButton.label
+                color: actionButton.primary ? M3Tokens.color.m3onPrimary : M3Tokens.color.m3onSurface
+                font.family: Fonts.ui
+                font.pixelSize: M3Tokens.type.baseline.bodySmall.size
+                font.weight: Font.DemiBold
+            }
+        }
+
+        MouseArea {
+            id: actionMouse
+            anchors.fill: parent
+            enabled: actionButton.enabled
+            hoverEnabled: true
+            cursorShape: actionButton.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onPressed: mouse => actionState.startRipple(mouse.x, mouse.y)
+            onReleased: actionState.finishRipple()
+            onCanceled: actionState.clearRipple()
+            onClicked: actionButton.clicked()
         }
     }
 }

@@ -45,7 +45,7 @@ Rectangle {
             font.hintingPreference: Fonts.hintingPreference
             font {
                 family: root.calendarFamily
-                pixelSize: Math.min(NexusStyle.font.titleMedium, headingBand.height * 0.36)
+                pixelSize: Math.min(M3Tokens.type.baseline.titleMedium.size, headingBand.height * 0.36)
                 weight: Font.Bold
                 letterSpacing: 0.8
                 variableAxes: root.calendarAxes

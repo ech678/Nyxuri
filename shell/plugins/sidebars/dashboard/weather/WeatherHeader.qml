@@ -65,6 +65,7 @@ Item {
                 size: "s"
                 variant: "standard"
                 icon: "edit"
+                contentColorOverride: root.headerInk
                 accessibleName: I18n.tr("Edit weather location")
                 onClicked: root.editRequested()
             }
@@ -75,6 +76,7 @@ Item {
                 variant: "standard"
                 enabled: !root.loading
                 icon: "refresh"
+                contentColorOverride: root.headerInk
                 accessibleName: I18n.tr("Refresh weather")
                 onClicked: root.refreshRequested()
             }

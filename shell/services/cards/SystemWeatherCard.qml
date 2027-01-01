@@ -53,7 +53,7 @@ Item {
 
             font {
                 family: Fonts.expressive
-                pixelSize: NexusStyle.font.displayLarge
+                pixelSize: M3Tokens.type.baseline.displayLarge.size
                 weight: Font.Medium
             }
         }

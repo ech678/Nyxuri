@@ -10,7 +10,7 @@ APPENDIX: THIRD-PARTY LICENSES AND PROVENANCE
 | --- | --- | --- | --- |
 | [Clavis / StatIndet/quickshell](https://github.com/StatIndet/quickshell) (`15403b9`) | GPL-3.0 | — | Historical base and remaining derived files under `shell/` |
 | [end4-pC](https://github.com/pctrade/end4-pC) | GPL-3.0-or-later | — | `shell/plugins/bar/`, `shell/ui/`, `shell/commons/CoverScheme.qml` |
-| [Caelestia Shell](https://github.com/caelestia-dots/shell) | GPL-3.0 | — | `shell/commons/NexusStyle.qml`, `shell/plugins/launcher/`, `shell/plugins/lock/`, `shell/plugins/settings/` |
+| [Caelestia Shell](https://github.com/caelestia-dots/shell) | GPL-3.0 | — | `shell/commons/M3Tokens.qml`, `shell/plugins/launcher/`, `shell/plugins/lock/`, `shell/plugins/settings/` |
 | [iNiR](https://github.com/snowarch/inir) | GPL-3.0 | 2025-2026 snowarch | `shell/commons/`, `shell/plugins/bar/`, `shell/plugins/umbriel/`, `shell/plugins/sidebars/`, `shell/services/`, `shell/ui/` |
 | [Noctalia v5](https://github.com/noctalia-dev/noctalia) | MIT | 2026 Noctalia Authors | `shell/commons/assets/templates/` (alacritty, btop, cava, foot, ghostty, helix, kde, kitty, qt, starship), `tests/shell/fixtures/theme/golden/` |
 | [Noctalia legacy-v4](https://github.com/noctalia-dev/noctalia/tree/legacy-v4) | MIT | 2025 noctalia-dev | `shell/commons/assets/templates/` (fuzzel, walker, wezterm), `shell/plugins/bar/`, `shell/plugins/power/`, `shell/services/system/IdleInhibitorService.qml`, `shell/plugins/settings/sections/TemplateGridSection.qml` |

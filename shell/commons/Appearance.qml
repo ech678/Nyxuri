@@ -42,7 +42,7 @@ Singleton {
     property QtObject interaction
     // Font families only. D-1 retired the end4 pixelSize ladder that used to
     // live here (10/12/13/15/16/17/19/22): every surface now reads type from
-    // the single M3 scale in NexusStyle.font, bar included.
+    // the single M3 scale in M3Tokens.type.baseline, bar included.
     readonly property QtObject font: QtObject {
         readonly property string main: Fonts.ui
         readonly property string monospace: Fonts.mono

@@ -30,7 +30,6 @@ import qs.ui.containers
 import qs.ui.effects
 import qs.ui.m3
 import qs.ui.preferences
-import qs.ui.legacy
 
 // ShellRoot — the Omarchy microkernel host skeleton (P0 / lain-connect).
 // It owns assembly (slot Repeater), host-level intent sources (corner gestures),
@@ -63,7 +62,7 @@ ShellRoot {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             color: "#f4f4f8"
-            font.pixelSize: NexusStyle.font.bodyLarge
+            font.pixelSize: M3Tokens.type.baseline.bodyLarge.size
             text: I18n.tr("Unable to scan plugins") + "\n" + PluginRegistry.scanError
         }
 

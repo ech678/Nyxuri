@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import qs.commons
 import qs.ui
 import qs.commons.i18n
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
 Rectangle {
     id: root
@@ -107,7 +107,7 @@ Rectangle {
                                     text: "/"
                                     color: Appearance.colors.colOnSurfaceVariant
                                     font.family: Fonts.mono
-                                    font.pixelSize: NexusStyle.font.monoSmall
+                                    font.pixelSize: M3Tokens.type.monoSmall
                                 }
 
                                 BreadcrumbButton {
@@ -151,7 +151,7 @@ Rectangle {
                 verticalAlignment: TextInput.AlignVCenter
                 renderType: Fonts.renderType
                 font.family: Fonts.mono
-                font.pixelSize: NexusStyle.font.monoSmall
+                font.pixelSize: M3Tokens.type.monoSmall
                 font.hintingPreference: Fonts.hintingPreference
 
                 background: Rectangle {
@@ -177,7 +177,7 @@ Rectangle {
         }
     }
 
-    component BreadcrumbButton: RippleButton {
+    component BreadcrumbButton: Item {
         id: breadcrumbButton
 
         required property string label
@@ -187,44 +187,61 @@ Rectangle {
 
         implicitWidth: breadcrumbContent.implicitWidth + 22
         implicitHeight: 36
-        padding: 0
-        toggled: current
-        buttonRadius: Appearance.rounding.small
-        containerColor: breadcrumbButton.current ? Appearance.colors.colLayer3 : "transparent"
-        stateLayerColor: Appearance.colors.colLayer3Hover
-        rippleColor: Appearance.colors.colOnSurface
-        releaseAction: () => {
-            if (breadcrumbButton.current)
-                root.beginEditingRequested();
-            else
-                root.breadcrumbRequested(breadcrumbButton.path);
+
+        Rectangle {
+            anchors.fill: parent
+            radius: M3Tokens.shape.small
+            color: breadcrumbButton.current ? Appearance.colors.colLayer3 : "transparent"
+
+            M3.StateLayer {
+                id: bcState
+                anchors.fill: parent
+                radius: M3Tokens.shape.small
+                hovered: bcMouse.containsMouse
+                pressed: bcMouse.pressed
+                color: M3Tokens.color.m3onSurface
+            }
         }
 
-        contentItem: Item {
-            RowLayout {
-                id: breadcrumbContent
+        RowLayout {
+            id: breadcrumbContent
 
-                anchors.centerIn: parent
-                spacing: 6
+            anchors.centerIn: parent
+            spacing: 6
 
-                MaterialSymbol {
-                    Layout.preferredWidth: breadcrumbButton.iconName === "" ? 0 : 18
-                    Layout.preferredHeight: 18
-                    visible: breadcrumbButton.iconName !== ""
-                    text: breadcrumbButton.iconName
-                    iconSize: 17
-                    fill: 1
-                    color: Appearance.colors.colOnSurfaceVariant
-                }
+            MaterialSymbol {
+                Layout.preferredWidth: breadcrumbButton.iconName === "" ? 0 : 18
+                Layout.preferredHeight: 18
+                visible: breadcrumbButton.iconName !== ""
+                text: breadcrumbButton.iconName
+                iconSize: 17
+                fill: 1
+                color: M3Tokens.color.m3onSurfaceVariant
+            }
 
-                StyledText {
-                    Layout.alignment: Qt.AlignVCenter
-                    text: breadcrumbButton.label
-                    color: Appearance.colors.colOnSurface
-                    font.family: Fonts.ui
-                    font.pixelSize: NexusStyle.font.bodySmall
-                    font.weight: breadcrumbButton.current ? Font.DemiBold : Font.Medium
-                }
+            StyledText {
+                Layout.alignment: Qt.AlignVCenter
+                text: breadcrumbButton.label
+                color: M3Tokens.color.m3onSurface
+                font.family: Fonts.ui
+                font.pixelSize: M3Tokens.type.baseline.bodySmall.size
+                font.weight: breadcrumbButton.current ? Font.DemiBold : Font.Medium
+            }
+        }
+
+        MouseArea {
+            id: bcMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onPressed: mouse => bcState.startRipple(mouse.x, mouse.y)
+            onReleased: bcState.finishRipple()
+            onCanceled: bcState.clearRipple()
+            onClicked: {
+                if (breadcrumbButton.current)
+                    root.beginEditingRequested();
+                else
+                    root.breadcrumbRequested(breadcrumbButton.path);
             }
         }
     }

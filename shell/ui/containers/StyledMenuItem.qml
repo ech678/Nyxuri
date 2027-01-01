@@ -45,8 +45,8 @@ MenuItem {
             text: root.text
             textFormat: Text.PlainText
             font.family: Fonts.ui
-            font.pixelSize: NexusStyle.font.labelLarge
-            font.weight: NexusStyle.font.labelLargeWeight
+            font.pixelSize: M3Tokens.type.baseline.labelLarge.size
+            font.weight: M3Tokens.type.baseline.labelLarge.weight
             color: root.foreground
             elide: Text.ElideRight
         }
@@ -55,7 +55,7 @@ MenuItem {
             text: root.shortcutText
             textFormat: Text.PlainText
             font.family: Fonts.mono
-            font.pixelSize: NexusStyle.font.labelSmall
+            font.pixelSize: M3Tokens.type.baseline.labelSmall.size
             color: Appearance.colors.colOnSurfaceVariant
         }
         MaterialSymbol {

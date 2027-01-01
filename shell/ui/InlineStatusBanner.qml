@@ -34,7 +34,7 @@ Rectangle {
             text: root.message
             color: root.tone === "error" ? Appearance.colors.colOnErrorContainer : root.tone === "warning" ? Appearance.colors.colOnTertiaryContainer : Appearance.colors.colOnLayer2
             font.family: Fonts.ui
-            font.pixelSize: NexusStyle.font.bodySmall
+            font.pixelSize: M3Tokens.type.baseline.bodySmall.size
             wrapMode: Text.Wrap
         }
     }

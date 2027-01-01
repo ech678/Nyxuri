@@ -40,8 +40,7 @@ def _build_import_tree(root: Path) -> None:
     ui_dir = qs_dir / "ui"
     m3_dir = ui_dir / "m3"
     prefs_dir = ui_dir / "preferences"
-    legacy_dir = ui_dir / "legacy"
-    for d in (commons_dir, m3_dir, prefs_dir, legacy_dir):
+    for d in (commons_dir, m3_dir, prefs_dir):
         d.mkdir(parents=True)
 
     # Minimal Quickshell stub so Appearance.qml loads under plain Qt6 qml.
@@ -50,7 +49,7 @@ def _build_import_tree(root: Path) -> None:
     (quickshell_dir / "Singleton.qml").write_text("import QtQuick\nQtObject {}\n", encoding="utf-8")
     (quickshell_dir / "qmldir").write_text("module Quickshell\nSingleton 1.0 Singleton.qml\n", encoding="utf-8")
 
-    commons_names = ("Appearance.qml", "Fonts.qml", "M3Tokens.qml", "M3Motion.qml", "NexusStyle.qml")
+    commons_names = ("Appearance.qml", "Fonts.qml", "M3Tokens.qml", "M3Motion.qml")
     commons_files = []
     for name in commons_names:
         dst = commons_dir / name
@@ -92,17 +91,41 @@ def _build_import_tree(root: Path) -> None:
         encoding="utf-8",
     )
     ui_files.append(tooltip_stub)
-    for nav_name in ("NexusNavRow.qml", "NexusNavPane.qml"):
-        dst = ui_dir / nav_name
-        dst.symlink_to(SHELL / "plugins" / "settings" / nav_name)
-        ui_files.append(dst)
+    nav_dir = ui_dir / "nav"
+    nav_dir.mkdir(exist_ok=True)
+    for nav_name in ("NexusNavRow.qml", "NexusNavPane.qml", "NexusNavMath.js"):
+        dst = nav_dir / nav_name
+        dst.symlink_to(SHELL / "plugins" / "settings" / "nav" / nav_name)
     ui_comp_dir = ui_dir / "components"
     ui_comp_dir.mkdir(parents=True)
     for comp_name in ("NexusSearchBar.qml", "VerticalFadeFlickable.qml"):
         dst = ui_comp_dir / comp_name
         dst.symlink_to(SHELL / "plugins" / "settings" / "components" / comp_name)
     (ui_dir / "shapes").symlink_to(SHELL / "ui" / "shapes")
+    effects_dir = ui_dir / "effects"
+    effects_dir.mkdir(parents=True)
+    effect_files = []
+    for name in ("MaterialShapeCanvas.qml", "StyledRectangularShadow.qml"):
+        src = SHELL / "ui" / "effects" / name
+        if src.is_file():
+            dst = effects_dir / name
+            dst.symlink_to(src)
+            effect_files.append(dst)
+    _write_qmldir(effects_dir, "qs.ui.effects", effect_files)
+    containers_dir = ui_dir / "containers"
+    containers_dir.mkdir(parents=True)
+    container_files = []
+    for name in ("StyledFlickable.qml", "StyledListView.qml", "StyledScrollBar.qml", "WheelScrollController.qml"):
+        src = SHELL / "ui" / "containers" / name
+        if src.is_file():
+            dst = containers_dir / name
+            dst.symlink_to(src)
+            container_files.append(dst)
+    _write_qmldir(containers_dir, "qs.ui.containers", container_files)
     _write_qmldir(ui_dir, "qs.ui", ui_files)
+    with (ui_dir / "qmldir").open("a", encoding="utf-8") as fh:
+        fh.write("NexusNavRow 1.0 nav/NexusNavRow.qml\n")
+        fh.write("NexusNavPane 1.0 nav/NexusNavPane.qml\n")
 
     m3_files = []
     for src in sorted((SHELL / "ui" / "m3").glob("*.qml")):
@@ -117,13 +140,6 @@ def _build_import_tree(root: Path) -> None:
         dst.symlink_to(src)
         prefs_files.append(dst)
     _write_qmldir(prefs_dir, "qs.ui.preferences", prefs_files)
-
-    legacy_files = []
-    for src in sorted((SHELL / "ui" / "legacy").glob("*.qml")):
-        dst = legacy_dir / src.name
-        dst.symlink_to(src)
-        legacy_files.append(dst)
-    _write_qmldir(legacy_dir, "qs.ui.legacy", legacy_files)
 
 
 def _render_mode(

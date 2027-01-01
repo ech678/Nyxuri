@@ -3,29 +3,56 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.commons
 import qs.ui
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
-RippleButton {
+Item {
     id: root
 
     property string iconName: ""
     property string tooltipText: ""
     property bool active: false
+    readonly property bool pointerHovered: btnMouse.containsMouse
 
-    implicitWidth: 40
-    implicitHeight: 40
-    padding: 0
-    toggled: active
-    buttonRadius: Appearance.rounding.full
-    containerColor: root.active ? Appearance.colors.colSecondaryContainer : "transparent"
-    stateLayerColor: root.active ? Appearance.colors.colSecondaryContainerHover : Appearance.colors.colLayer3Hover
-    rippleColor: root.active ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurface
+    signal clicked()
 
-    contentItem: MaterialSymbol {
-        text: root.iconName
-        iconSize: 20
-        fill: root.active ? 1 : 0
-        color: root.active ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurface
+    implicitWidth: M3Tokens.dp(40)
+    implicitHeight: M3Tokens.dp(40)
+
+    Rectangle {
+        anchors.fill: parent
+        radius: Math.min(width, height) / 2
+        color: root.active ? M3Tokens.color.m3secondaryContainer : "transparent"
+
+        M3.StateLayer {
+            id: stateLayer
+            anchors.fill: parent
+            enabled: root.enabled
+            radius: Math.min(width, height) / 2
+            hovered: btnMouse.containsMouse
+            pressed: btnMouse.pressed
+            color: root.active ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
+        }
+
+        MaterialSymbol {
+            anchors.centerIn: parent
+            text: root.iconName
+            iconSize: M3Tokens.size.iconS
+            fill: root.active ? 1 : 0
+            color: root.active ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
+            opacity: root.enabled ? 1 : M3Tokens.stateOpacity.disabledContent
+        }
+    }
+
+    MouseArea {
+        id: btnMouse
+        anchors.fill: parent
+        enabled: root.enabled
+        hoverEnabled: true
+        cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onPressed: mouse => stateLayer.startRipple(mouse.x, mouse.y)
+        onReleased: stateLayer.finishRipple()
+        onCanceled: stateLayer.clearRipple()
+        onClicked: root.clicked()
     }
 
     PopupToolTip {

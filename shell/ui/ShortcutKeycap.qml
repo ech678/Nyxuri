@@ -34,7 +34,7 @@ Rectangle {
             renderType: Fonts.renderType
             font.hintingPreference: Fonts.hintingPreference
             font.family: Fonts.mono
-            font.pixelSize: NexusStyle.font.monoLarge
+            font.pixelSize: M3Tokens.type.monoLarge
             color: Appearance.colors.colOnSurface
         }
 

@@ -25,7 +25,6 @@ import qs.ui.containers
 import qs.ui.effects
 import qs.ui.m3
 import qs.ui.preferences
-import qs.ui.legacy
 import "commons/lib/BarGeometry.js" as BarGeometry
 import "services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 import "services/bar/BarDefaults.js" as BarDefaults

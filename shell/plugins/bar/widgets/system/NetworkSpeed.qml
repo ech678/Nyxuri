@@ -4,6 +4,7 @@ import qs.commons
 import qs.services
 import qs.services.system
 import qs.ui
+import ".."
 import "../../common"
 import qs.services.bar
 
@@ -30,8 +31,11 @@ MouseArea {
     property real downloadedBytes: SystemMonitorService.network?.receivedBytes ?? 0
     property real uploadedBytes: SystemMonitorService.network?.transmittedBytes ?? 0
 
-    Component.onCompleted: SystemMonitorService.setConsumerModules("bar-network-speed", ["network"])
-    Component.onDestruction: SystemMonitorService.clearConsumer("bar-network-speed")
+    property QtObject _lease: ResourceUsageMonitor {
+        target: root
+        ownerId: "shell.bar.networkSpeed"
+        modules: ["network"]
+    }
 
     implicitWidth: root.vertical ? Math.max(24, (root.compactCollapsed ? compactSym.implicitWidth : speedColumn.implicitWidth)) : (root.compactCollapsed ? compactSym.implicitWidth : speedColumn.implicitWidth)
     implicitHeight: root.vertical ? (root.compactCollapsed ? compactSym.implicitHeight : speedColumn.implicitHeight) : Math.max(20, root.compactCollapsed ? compactSym.implicitHeight : speedColumn.implicitHeight)

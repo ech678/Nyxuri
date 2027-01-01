@@ -51,7 +51,7 @@ Item {
             if (item instanceof Flickable) {
                 item.cancelFlick();
                 const point = target.mapToItem(item.contentItem, 0, 0);
-                item.contentY = Math.max(item.originY, Math.min(point.y - Metrics.spacingM, item.originY + Math.max(0, item.contentHeight - item.height)));
+                item.contentY = Math.max(item.originY, Math.min(point.y - M3Tokens.spacing.medium, item.originY + Math.max(0, item.contentHeight - item.height)));
             }
         }
         highlightOpacity = 1;
@@ -107,7 +107,7 @@ Item {
             y: -parent.y
             width: root.target ? root.target.width : 0
             height: root.target ? root.target.height : 0
-            radius: Metrics.cornerM
+            radius: M3Tokens.shape.large
             color: Appearance.applyAlpha(Appearance.colors.colPrimary, 0.10)
             border.width: 1
             border.color: Appearance.applyAlpha(Appearance.colors.colPrimary, 0.38)

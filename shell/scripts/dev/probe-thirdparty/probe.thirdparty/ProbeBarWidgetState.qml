@@ -30,7 +30,7 @@ Item {
     Text {
         anchors.centerIn: parent
         color: "#f4f4f8"
-        font.pixelSize: NexusStyle.font.bodySmall
+        font.pixelSize: M3Tokens.type.baseline.bodySmall.size
         text: "plugin bar"
     }
 

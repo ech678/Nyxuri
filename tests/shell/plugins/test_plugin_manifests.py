@@ -146,7 +146,7 @@ class TestHostClosure(unittest.TestCase):
         root = read("shell.qml")
         for module in ("qs.commons", "qs.commons.cards", "qs.commons.i18n",
                        "qs.services", "qs.services.cards", "qs.ui",
-                       "qs.ui.m3", "qs.ui.preferences", "qs.ui.legacy"):
+                       "qs.ui.m3", "qs.ui.preferences"):
             self.assertIn(f"import {module}", root,
                           f"shell.qml must import {module} (loader-form rule 3)")
 

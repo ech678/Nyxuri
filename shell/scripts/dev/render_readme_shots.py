@@ -563,7 +563,7 @@ Rectangle {
 
     width: %(width)d
     height: rows.implicitHeight + %(pad)d * 2
-    radius: NexusStyle.rounding.extraLarge
+    radius: M3Tokens.shape.extraLarge
     color: Appearance.colors.colLayer0Base
     border.width: 1
     border.color: Appearance.colors.colLayer0Border
@@ -1127,7 +1127,7 @@ def main() -> int:
             failures += 1
 
     print()
-    corner_radius = 28 * int(SCALE)  # NexusStyle.rounding.extraLarge
+    corner_radius = 28 * int(SCALE)  # M3Tokens.shape.extraLarge
     post = {
         "clipboard-masonry.png": {"radius": corner_radius, "crop": CROP_CLIPBOARD},
         "media-card.png": {"radius": corner_radius, "downscale": True},

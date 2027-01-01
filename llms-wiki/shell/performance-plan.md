@@ -44,6 +44,14 @@
 - qs-rs 引入结论以 [delayed-decisions](../delayed-decisions.md) 为准（2026-12-06 实机试用后定案引入）。
 - **A6/A8 仍未完成**：本文没有补充容器首帧/CPU/RSS/长稳态数据，完成判定不变。
 
+## 2027-01-01 ServiceRef 收尾与环境限制
+
+- `ServiceRef` 引用计数生命周期已覆盖 `IslandVisualizerService`（Cava）、`UpdatesService`、`KeyboardIndicators` 与 `MemoryPressureService`。
+- 修复 `shell/plugins/bar/widgets/system/NetworkSpeed.qml` 硬编码 `"bar-network-speed"` 租约问题：迁入 `ResourceUsageMonitor`（`ownerId: "shell.bar.networkSpeed"`, `modules: ["network"]`, `target: root`），消除多屏 bar 销毁互清且接入可见性门控。
+- `MemoryPressureService`（`/proc/self/status` VmRSS + `/proc/self/maps` `/memfd:...(deleted)` 监测）已通过 `ServiceRef { active: root.samplingEnabled }` 按需接入 `ShellDiagnosticsService.qml` 与 `ShellDiagnostics.js` 白名单（`deletedMemfdCount` / `warningHighRss`），关闭采样时零定时器开销；`LyricsService.qml` 已确认具备 O(log N) 二分 `LyricsMath.activeLineIndex` 与单次 `boundaryTimer`。
+- 静态盘点复核（`perf_static_audit.py`）：691 个源文件、106 singleton；`services/` 下 6 处 `running: true` 均为一次性 `mkdir -p` 或自销毁计时/进程，无常驻空转轮询；`audit-lifecycle.py` 报告 clean。
+- **环境阻断**：本机无 `podman`/`docker`/`sway`/`weston`，按 §0 硬约束未在宿主机直跑基准，容器长稳态与对比基线待隔离容器环境补测。
+
 
 ## 0. 硬约束
 

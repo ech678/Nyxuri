@@ -25,8 +25,9 @@ class BarWidgetWiring567Contracts(unittest.TestCase):
         widget = read("plugins/bar/widgets/system/NetworkSpeed.qml")
         for token in (
             "SystemMonitorService.network",
-            "setConsumerModules(\"bar-network-speed\", [\"network\"])",
-            "clearConsumer(\"bar-network-speed\")",
+            "ResourceUsageMonitor",
+            'ownerId: "shell.bar.networkSpeed"',
+            'modules: ["network"]',
             "NetworkSpeedPopup",
         ):
             self.assertIn(token, widget, "NetworkSpeed missing " + token)

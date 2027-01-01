@@ -85,7 +85,7 @@ Item {
         renderType: Fonts.renderType
         font.hintingPreference: Fonts.hintingPreference
         font.family: Fonts.expressive
-        font.pixelSize: NexusStyle.font.headlineLarge
+        font.pixelSize: M3Tokens.type.baseline.headlineLarge.size
         font.weight: Font.Black
         font.variableAxes: root.expressiveBoldAxes
 
@@ -206,7 +206,7 @@ Item {
                 color: root.rightForeground
                 verticalAlignment: Text.AlignVCenter
                 font.family: Fonts.expressive
-                font.pixelSize: NexusStyle.font.titleSmall
+                font.pixelSize: M3Tokens.type.baseline.titleSmall.size
                 font.weight: Font.Bold
                 elide: Text.ElideRight
             }
@@ -271,7 +271,7 @@ Item {
             renderType: Fonts.renderType
             font.hintingPreference: Fonts.hintingPreference
             font.family: Fonts.expressive
-            font.pixelSize: NexusStyle.font.headlineMedium
+            font.pixelSize: M3Tokens.type.baseline.headlineMedium.size
             font.weight: Font.Black
             font.variableAxes: root.expressiveBoldAxes
             elide: Text.ElideRight

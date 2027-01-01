@@ -3,7 +3,6 @@ import qs.commons
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
 Item {
     id: root
@@ -16,18 +15,68 @@ Item {
     signal chooseFile
     signal chooseColor
     signal clearWallpaper
-    component HoverActionButton: IconButton {
+
+    component HoverActionButton: Item {
         id: action
 
+        property string iconName: ""
+        property string tooltipText: ""
         property bool darkOverlay: false
+        property bool disabledHoverFeedback: false
+        readonly property bool hovered: actionMouse.containsMouse
 
-        controlSize: 32
-        iconSize: 18
-        iconFill: 1
-        iconColor: action.darkOverlay ? "white" : Appearance.colors.colOnSurface
-        normalContainerColor: action.darkOverlay ? Appearance.applyAlpha("white", 0.18) : Appearance.colors.colSurfaceContainerHigh
-        hoverStateLayerColor: action.darkOverlay ? Appearance.applyAlpha("white", 0.28) : Appearance.colors.colSurfaceContainerHighest
-        pressedStateLayerColor: action.darkOverlay ? Appearance.applyAlpha("white", 0.36) : Appearance.colors.colLayer3Active
+        signal clicked()
+
+        implicitWidth: M3Tokens.dp(32)
+        implicitHeight: M3Tokens.dp(32)
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Math.min(width, height) / 2
+            color: action.darkOverlay ? Qt.alpha("white", 0.18) : M3Tokens.color.m3surfaceContainerHigh
+            opacity: action.enabled ? 1 : M3Tokens.stateOpacity.disabledContent
+
+            M3.StateLayer {
+                id: actionState
+                anchors.fill: parent
+                enabled: action.enabled
+                radius: Math.min(width, height) / 2
+                hovered: action.hovered
+                pressed: actionMouse.pressed
+                color: action.darkOverlay ? "white" : M3Tokens.color.m3onSurface
+            }
+
+            MaterialSymbol {
+                anchors.centerIn: parent
+                text: action.iconName
+                iconSize: M3Tokens.dp(18)
+                fill: 1
+                color: action.darkOverlay ? "white" : M3Tokens.color.m3onSurface
+            }
+        }
+
+        MouseArea {
+            id: actionMouse
+            anchors.fill: parent
+            enabled: action.enabled || action.disabledHoverFeedback
+            hoverEnabled: true
+            cursorShape: action.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onPressed: mouse => {
+                if (action.enabled)
+                    actionState.startRipple(mouse.x, mouse.y);
+            }
+            onReleased: actionState.finishRipple()
+            onCanceled: actionState.clearRipple()
+            onClicked: {
+                if (action.enabled)
+                    action.clicked();
+            }
+        }
+
+        PopupToolTip {
+            extraVisibleCondition: action.hovered && action.tooltipText !== ""
+            text: action.tooltipText
+        }
     }
 
     HoverHandler {
@@ -41,7 +90,7 @@ Item {
         topRightRadius: root.topRadius
         bottomLeftRadius: root.bottomRadius
         bottomRightRadius: root.bottomRadius
-        color: Appearance.applyAlpha(Appearance.m3colors.m3scrim, 0.7)
+        color: Qt.alpha(M3Tokens.color.m3scrim, 0.7)
         opacity: overlayHover.hovered ? 1 : 0
 
         Behavior on opacity {
@@ -52,7 +101,7 @@ Item {
 
         Row {
             anchors.centerIn: parent
-            spacing: 4
+            spacing: M3Tokens.spacing.extraSmall
 
             HoverActionButton {
                 iconName: "folder_open"

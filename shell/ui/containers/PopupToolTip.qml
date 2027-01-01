@@ -24,7 +24,7 @@ Item {
 
     font {
         family: Fonts.ui
-        pixelSize: NexusStyle.font.bodySmall
+        pixelSize: M3Tokens.type.baseline.bodySmall.size
         hintingPreference: Font.PreferNoHinting
     }
 
@@ -204,7 +204,7 @@ Item {
                 color: Appearance.colors.colOnTooltip
                 wrapMode: Text.Wrap
                 font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.bodySmall
+                font.pixelSize: M3Tokens.type.baseline.bodySmall.size
                 font.hintingPreference: Font.PreferNoHinting
             }
         }

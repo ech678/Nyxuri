@@ -49,11 +49,12 @@ class StateLayerUnificationTest(unittest.TestCase):
                 self.assertEqual(re.findall(r"Appearance\.animation\.(\w+)", content), [], name)
 
     def test_ui_state_layer_carries_drag_state(self):
-        content = read(os.path.join(UI_DIR, "legacy", "StateLayer.qml"))
+        self.assertFalse(os.path.exists(os.path.join(UI_DIR, "legacy")))
+        content = read(os.path.join(UI_DIR, "m3", "StateLayer.qml"))
         self.assertIn("property bool dragged: false", content)
-        self.assertIn("dragOpacity: Appearance.interaction.dragStateLayerOpacity", content)
+        self.assertIn("M3Tokens.stateOpacity.dragged", content)
         # Priority: press > drag > hover > focus > selected.
-        self.assertLess(content.index("root.pressed ? root.pressedColor"), content.index("root.dragged ? root.dragColor"))
+        self.assertLess(content.index("root._tintPressed ? root.pressedColor"), content.index("root.dragged ? root.dragColor"))
 
     def test_interaction_tokens_match_contract(self):
         content = read(os.path.join(SHELL, "commons", "Appearance.qml"))
@@ -63,22 +64,14 @@ class StateLayerUnificationTest(unittest.TestCase):
         self.assertIn("dragStateLayerOpacity: 0.16", content)
         self.assertIn("selectedStateLayerOpacity: 0.10", content)
 
-    def test_ripple_button_opacity_chain_defaults_to_contract(self):
-        content = read(os.path.join(UI_DIR, "legacy", "RippleButton.qml"))
-        # The dead `stateLayerOpacity: 1` chain is gone; all four opacities
-        # default to the interaction tokens.
-        self.assertNotIn("property real stateLayerOpacity", content)
-        self.assertNotIn("hoverStateLayerOpacity: root.stateLayerOpacity", content)
-        for prop in ("hoverStateLayerOpacity", "focusStateLayerOpacity",
-                     "pressedStateLayerOpacity", "selectedStateLayerOpacity"):
-            self.assertRegex(content, rf"property real {prop}: Appearance\.interaction\.")
-
-    def test_ripple_button_toggled_colors_are_live(self):
-        """The tray-arrow bug: colBackgroundToggled* were plain dead
-        properties — assignments never reached the background."""
-        content = read(os.path.join(UI_DIR, "legacy", "RippleButton.qml"))
-        self.assertIn("color: root.toggled ? (root.pointerHovered ? root.colBackgroundToggledHover : root.colBackgroundToggled) : root.containerColor", content)
-        self.assertIn("color: root.toggled ? root.colRippleToggled : root.rippleColor", content)
+    def test_ripple_button_retired_with_legacy(self):
+        self.assertFalse(os.path.exists(os.path.join(UI_DIR, "legacy", "RippleButton.qml")))
+        self.assertFalse(os.path.exists(os.path.join(UI_DIR, "legacy", "StateLayer.qml")))
+        self.assertFalse(os.path.exists(os.path.join(UI_DIR, "legacy", "IconButton.qml")))
+        self.assertFalse(os.path.exists(os.path.join(UI_DIR, "legacy", "RippleEffect.qml")))
+        m3_tokens = read(os.path.join(SHELL, "commons", "M3Tokens.qml"))
+        for pin in ("hover: 0.08", "focus: 0.10", "pressed: 0.10", "dragged: 0.16", "selected: 0.10"):
+            self.assertIn(pin, m3_tokens)
 
     def test_workspaces_consume_the_m3_state_layer(self):
         content = read(bar_file("Workspaces.qml"))

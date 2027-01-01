@@ -16,7 +16,7 @@ import qs.services.theme
 import qs.commons.i18n
 import "FilePickerMath.js" as FilePickerMath
 import qs.ui.m3 as M3
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
 FloatingWindow {
     id: root
@@ -508,7 +508,7 @@ FloatingWindow {
                             text: root.dialogTitle
                             color: Appearance.colors.colOnSurface
                             font.family: Fonts.ui
-                            font.pixelSize: NexusStyle.font.bodyLarge
+                            font.pixelSize: M3Tokens.type.baseline.bodyLarge.size
                             font.weight: Font.DemiBold
                             elide: Text.ElideRight
                         }
@@ -518,7 +518,7 @@ FloatingWindow {
                             text: root.description
                             color: Appearance.colors.colSubtext
                             font.family: Fonts.ui
-                            font.pixelSize: NexusStyle.font.bodySmall
+                            font.pixelSize: M3Tokens.type.baseline.bodySmall.size
                             elide: Text.ElideRight
                         }
                     }
@@ -603,7 +603,7 @@ FloatingWindow {
                                 text: root.emptyStateText
                                 color: Appearance.colors.colSubtext
                                 font.family: Fonts.ui
-                                font.pixelSize: NexusStyle.font.bodyMedium
+                                font.pixelSize: M3Tokens.type.baseline.bodyMedium.size
                             }
                         }
 
@@ -650,7 +650,7 @@ FloatingWindow {
                                 height: M3Tokens.dp(24)
                             }
 
-                            delegate: RippleButton {
+                            delegate: Item {
                                 id: fileItem
 
                                 required property int index
@@ -665,19 +665,9 @@ FloatingWindow {
 
                                 width: fileGrid.cellWidth - 8
                                 height: fileGrid.cellHeight - 8
-                                padding: 0
                                 opacity: appeared ? 1 : 0
                                 scale: appeared ? 1 : 0.76
                                 rotation: appeared ? 0 : ((index % 3) - 1) * 3
-                                toggled: selected
-                                buttonRadius: Appearance.rounding.large
-                                containerColor: fileItem.selected ? Appearance.colors.colSecondaryContainer : "transparent"
-                                stateLayerColor: fileItem.selected ? Appearance.colors.colSecondaryContainerHover : Appearance.colors.colLayer3Hover
-                                rippleColor: fileItem.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurface
-                                releaseAction: () => {
-                                    root.selectEntry(filePath, fileName, fileIsDir);
-                                }
-                                doubleClickAction: () => root.openEntry(filePath, fileName, fileIsDir)
                                 transform: Translate {
                                     x: fileItem.appeared ? 0 : fileItem.initialX
                                     y: fileItem.appeared ? 0 : fileItem.initialY
@@ -706,7 +696,24 @@ FloatingWindow {
                                     onTriggered: fileItem.appeared = true
                                 }
 
-                                contentItem: Item {
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: M3Tokens.shape.large
+                                    color: fileItem.selected ? M3Tokens.color.m3secondaryContainer : "transparent"
+
+                                    M3.StateLayer {
+                                        id: fileState
+                                        anchors.fill: parent
+                                        radius: M3Tokens.shape.large
+                                        hovered: fileMouse.containsMouse
+                                        pressed: fileMouse.pressed
+                                        color: fileItem.selected ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
+                                    }
+                                }
+
+                                Item {
+                                    anchors.fill: parent
+
                                     Item {
                                         anchors.left: parent.left
                                         anchors.right: parent.right
@@ -788,13 +795,25 @@ FloatingWindow {
                                         anchors.rightMargin: 8
                                         anchors.bottomMargin: 9
                                         text: fileItem.fileName
-                                        color: fileItem.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurface
+                                        color: fileItem.selected ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
                                         font.family: Fonts.ui
-                                        font.pixelSize: NexusStyle.font.bodySmall
+                                        font.pixelSize: M3Tokens.type.baseline.bodySmall.size
                                         font.weight: fileItem.selected ? Font.DemiBold : Font.Normal
                                         horizontalAlignment: Text.AlignHCenter
                                         elide: Text.ElideMiddle
                                     }
+                                }
+
+                                MouseArea {
+                                    id: fileMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onPressed: mouse => fileState.startRipple(mouse.x, mouse.y)
+                                    onReleased: fileState.finishRipple()
+                                    onCanceled: fileState.clearRipple()
+                                    onClicked: root.selectEntry(filePath, fileName, fileIsDir)
+                                    onDoubleClicked: root.openEntry(filePath, fileName, fileIsDir)
                                 }
                             }
                         }

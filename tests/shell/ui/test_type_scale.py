@@ -1,10 +1,10 @@
-"""D-1 type-scale contract gates.
+"""D-1/D5-5 type-scale contract gates.
 
-The single library-wide type scale is NexusStyle.font (commons/, pinned
-value-by-value in test_preference_atoms.TestNexusStyleParity). These gates
-keep it single: literal pixelSize values, the retired Typography singleton
-and the retired end4 Appearance.font ladder may not come back. vendor/ trees
-are frozen upstream reference copies and stay exempt, like references/.
+The single library-wide type scale is M3Tokens.type (commons/, pinned
+value-by-value in test_m3e_design_gates.TestM3TokensContract). These gates
+keep it single: literal pixelSize values, retired singletons (Typography,
+NexusStyle, Metrics), and the retired end4 Appearance.font ladder may not
+come back.
 """
 from __future__ import annotations
 
@@ -19,6 +19,8 @@ SHELL = REPO_ROOT / "shell"
 
 RE_LITERAL = re.compile(r"(?:font\.)?pixelSize:\s*\d")
 RE_TYPOGRAPHY = re.compile(r"\bTypography\.")
+RE_NEXUSSTYLE = re.compile(r"\bNexusStyle\.")
+RE_METRICS = re.compile(r"\bMetrics\.")
 RE_END4_LADDER = re.compile(r"Appearance\.font\.pixelSize")
 
 
@@ -27,52 +29,49 @@ def qml_files() -> list[Path]:
 
 
 class TestSingleTypeScale(unittest.TestCase):
-    """One table everywhere: NexusStyle.font in commons/."""
+    """One table everywhere: M3Tokens.type in commons/."""
 
-    def test_nexusstyle_is_defined_exactly_once_in_commons(self):
-        hits = [p for p in qml_files() if p.name == "NexusStyle.qml"]
-        self.assertEqual(hits, [SHELL / "commons" / "NexusStyle.qml"],
-                         "NexusStyle must live exactly once, in the token home")
-
-    def test_retired_typography_singleton_stays_deleted(self):
+    def test_retired_singletons_stay_deleted(self):
         self.assertFalse((SHELL / "commons" / "Typography.qml").exists(),
-                         "Typography was retired by D-1; NexusStyle.font is the scale")
-        offenders = [str(p) for p in qml_files() if RE_TYPOGRAPHY.search(p.read_text(encoding="utf-8"))]
-        self.assertEqual(offenders, [], "Typography references must not come back")
+                         "Typography was retired by D-1; M3Tokens.type is the scale")
+        self.assertFalse((SHELL / "commons" / "NexusStyle.qml").exists(),
+                         "NexusStyle was retired by D5-5; M3Tokens.type is the scale")
+        self.assertFalse((SHELL / "commons" / "Metrics.qml").exists(),
+                         "Metrics was retired by D5-5; M3Tokens is the geometry source")
+        self.assertFalse((SHELL / "ui" / "legacy").exists(),
+                         "shell/ui/legacy/ was retired by D5-5")
+        for label, pattern in (("Typography", RE_TYPOGRAPHY), ("NexusStyle", RE_NEXUSSTYLE), ("Metrics", RE_METRICS)):
+            offenders = [str(p) for p in qml_files() if pattern.search(p.read_text(encoding="utf-8"))]
+            self.assertEqual(offenders, [], f"{label} references must not come back")
 
     def test_end4_appearance_font_ladder_stays_retired(self):
         offenders = [f"{p}:{i + 1}" for p in qml_files()
                      for i, line in enumerate(p.read_text(encoding="utf-8").splitlines())
                      if RE_END4_LADDER.search(line)]
         self.assertEqual(offenders, [],
-                         "bar type reads NexusStyle.font; the end4 ladder is gone")
+                         "bar type reads M3Tokens.type; the end4 ladder is gone")
 
     def test_no_literal_pixel_size_anywhere(self):
         offenders = [f"{p}:{i + 1}" for p in qml_files()
                      for i, line in enumerate(p.read_text(encoding="utf-8").splitlines())
                      if RE_LITERAL.search(line)]
         self.assertEqual(offenders, [],
-                         "every pixelSize must flow from NexusStyle tokens "
+                         "every pixelSize must flow from M3Tokens tokens "
                          "(type scale, mono or icon ladder)")
 
-    def test_nexusstyle_consumers_import_commons(self):
-        # NexusStyle lives in qs.commons (D-1 move from qs.ui). A consumer
-        # without the exact import resolves nothing at runtime — the binding
-        # dies with "NexusStyle is not defined" and geometry collapses (the
-        # 2026-11-21 settings-page overlap: qs.commons.i18n is a different
-        # module and must not substring-match this audit).
+    def test_m3tokens_consumers_import_commons(self):
         offenders = []
         for path in qml_files():
-            if path == SHELL / "commons" / "NexusStyle.qml":
+            if path == SHELL / "commons" / "M3Tokens.qml":
                 continue
             code_lines = [l for l in path.read_text(encoding="utf-8").splitlines()
                           if not l.lstrip().startswith("//")]
-            uses = any("NexusStyle." in l for l in code_lines)
+            uses = any("M3Tokens." in l for l in code_lines)
             has_import = any(re.match(r"\s*import qs\.commons\s*$", l) for l in code_lines)
             if uses and not has_import:
                 offenders.append(str(path))
         self.assertEqual(offenders, [],
-                         "NexusStyle consumers must import qs.commons (exact line)")
+                         "M3Tokens consumers must import qs.commons (exact line)")
 
 
 if __name__ == "__main__":

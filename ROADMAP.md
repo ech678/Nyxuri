@@ -6,11 +6,11 @@
 ## 进行中
 
 ### D5 跨表面统一 + 减法剪枝（[design-system](llms-wiki/shell/design-system.md) / [scope](llms-wiki/shell/scope.md)）
-- 红线：新代码只消费 `M3Tokens` / `M3Motion` / `M3.*`，禁向 `shell/ui/legacy/` 新增引用；先减法再迁旧件，每清零一表面下压棘轮并删旧件
+- 红线：新代码只消费 `M3Tokens` / `M3Motion` / `M3.*`；`shell/ui/legacy/`、`NexusStyle.qml`、`Metrics.qml` 均已物理删除，棘轮归零防反弹
 - [x] Phase 0–3、4–5、D5-Pre、D5-1、D5-2 已落（Settings/Wallpaper/Power/ui-preferences 清零，`legacy/` 14→10）
-- [ ] D5-3（收尾）：控制中心主面板与侧板已完成，物理删 4 旧件（`legacy/` 5→4）；仅剩 `WeatherHeader` 白天图标对比度（随天气极简重构一并清）
+- [x] D5-3 已收尾：控制中心主面板与侧板已完成；`M3.IconButton` 增 `contentColorOverride`，`WeatherHeader` 白天蓝天图标/副色对比度修复（`clear_day` 1.12→7.02:1 / muted 2.50→5.08:1）
 - [x] 减法剪枝（Wave 1 非受限项已完成）：已删 `PreferenceVisualPicker`、`BezierCurve*`、`ZenPalette*` + 4 个多余壁纸 shader、`ProfileBannerEditor`/`AccountProfileHeader`、`ClipboardMasonryView`、`DocktoPanel`、`CaelestiaLock`、`launcher/edge`、`cookieclock`/`SystemClockCard`/`SystemBatteryTank`/`SystemLiquidMetricCard`/`ToolCircularProgress`，合并 `TimeService→DateTime` 与 `TimerService→TimerState`；保留受限项（`FilePicker*`、天气二级简化、`HorizontalClock*`）留待用户实机核对
-- [ ] D5-4 / D5-5：Bar 已清零（`plugins/bar` 进 `ZERO_LEGACY_DIRS`）；剩 Dock(2) 换血 → `ui/` 收官，物理删除 `shell/ui/legacy/`、`NexusStyle.qml`、`Metrics.qml`（棘轮归零）
+- [x] D5-4 / D5-5 已收官：Bar、Dock(2)、`FilePicker*`(5)、`WallpaperActions`、`ui/`、`services/`、`commons/cards/`、`regionselector/`、`shell.qml`、`probe-bar.qml`、`probe-thirdparty/` 全量清零；物理删除 `shell/ui/legacy/`、`shell/commons/NexusStyle.qml`、`shell/commons/Metrics.qml`，`legacy_ui_imports`/`nexus_style_refs`/`metrics_refs` 棘轮归零（`appearance_rounding 73→39`、`hardcoded_spacing 120→118`）
 
 ### qs-rs 运行时切换（[delayed-decisions](llms-wiki/delayed-decisions.md)）
 - [x] 实机隔离跑通（bar/wallpaper/dock/IPC）
@@ -19,9 +19,9 @@
 - [ ] 全量 Shell 探针回归后切换默认运行时
 
 ### A6/A8 性能与 ServiceRef 收尾（[performance-plan](llms-wiki/shell/performance-plan.md)）
-- [ ] 引入 `ServiceRef` 引用计数生命周期，停掉无消费者时的监控/Cava/网速 `Timer` 与 `Process`
-- [ ] 评估引入 `MemoryPressureService`（V4 `(deleted)` memfd 泄漏监测）与 `LyricsService` 二分 `boundaryTimer`（若保留歌词）
-- [ ] 完成剩余资源治理收尾并补齐容器基线
+- [x] `ServiceRef` 引用计数生命周期已覆盖 Cava/Updates/KeyboardIndicators/MemoryPressure；`NetworkSpeed.qml` 迁入 `ResourceUsageMonitor`（唯一多屏租约 + 可见性门控）
+- [x] `MemoryPressureService`（V4 `(deleted)` memfd 监测）经 `ServiceRef` 按 `samplingEnabled` 门控接入 `ShellDiagnosticsService` + `ShellDiagnostics.js` 白名单；`LyricsService` 已内置 O(log N) 二分 `LyricsMath.activeLineIndex` 与单次 `boundaryTimer`
+- [ ] 容器基线复测（受限于本机无 `podman`/`docker`/`sway`/`weston`，留待隔离容器环境补跑）
 
 ## 待验收（实机过目，勾完归档）
 
