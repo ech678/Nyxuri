@@ -159,7 +159,7 @@ ColumnLayout {
             root.ensureRowVisible(row);
     }
 
-    spacing: M3Tokens.spacing.large
+    spacing: 0
 
     NexusSearchBar {
         id: searchBar
@@ -193,7 +193,7 @@ ColumnLayout {
 
             visible: !root.searchActive
             width: navList.width
-            spacing: M3Tokens.spacing.extraSmall
+            spacing: M3Tokens.dp(2)
 
             Repeater {
                 id: navRepeater
@@ -235,7 +235,7 @@ ColumnLayout {
 
             visible: root.searchActive
             width: navList.width
-            spacing: M3Tokens.spacing.extraSmall
+            spacing: M3Tokens.dp(2)
 
             Repeater {
                 id: searchRepeater

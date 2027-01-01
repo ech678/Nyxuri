@@ -190,7 +190,7 @@ class TestWindowShellIsReskinnedNotRewired(unittest.TestCase):
                       "current page must clamp when tabs shrink")
 
     def test_pane_stays_presentation_only(self):
-        pane = _read("NexusNavPane.qml")
+        pane = _read("nav/NexusNavPane.qml")
         self.assertNotIn("SettingsBackend", pane,
                          "the pane is presentation; behaviour stays with the window")
 
@@ -198,9 +198,9 @@ class TestWindowShellIsReskinnedNotRewired(unittest.TestCase):
 class TestNavPaneComposition(unittest.TestCase):
     """The master list is built from the M1 atoms, not a parallel system."""
 
-    def test_nav_files_live_in_the_settings_unit_root(self):
+    def test_nav_files_live_in_the_settings_nav_dir(self):
         for name in ("NexusNavPane.qml", "NexusNavRow.qml"):
-            self.assertTrue((SETTINGS / name).is_file(), f"{name} missing from plugins/settings")
+            self.assertTrue((SETTINGS / "nav" / name).is_file(), f"{name} missing from plugins/settings/nav")
             self.assertFalse((CONTROLS / name).exists(),
                              f"{name} must not leak into the atom pool")
 
@@ -218,7 +218,7 @@ class TestNavPaneComposition(unittest.TestCase):
                          "the old settings/controls pool must stay gone (S0-1)")
 
     def test_pane_composes_the_atoms(self):
-        source = _read("NexusNavPane.qml")
+        source = _read("nav/NexusNavPane.qml")
         for token in ("NexusSearchBar {", "NexusNavRow {", "VerticalFadeFlickable {"):
             self.assertIn(token, source, f"NavPane must compose {token}")
         self.assertNotIn("ScrollBar", source, "the original list fades at the edges, no scrollbar")
@@ -226,13 +226,13 @@ class TestNavPaneComposition(unittest.TestCase):
     def test_pane_carries_no_footer_actions(self):
         # Author decision (2026-10-25): the nav list is search + rows, pure
         # like the original — the configuration quick actions live in About.
-        source = _read("NexusNavPane.qml")
+        source = _read("nav/NexusNavPane.qml")
         for dead in ("PreferenceAction", "configEditRequested", "configCopyRequested",
                      "configPath", "justCopied"):
             self.assertNotIn(dead, source, f"footer remnant in the nav pane: {dead}")
 
     def test_search_is_a_stub_like_the_original(self):
-        source = _read("NexusNavPane.qml")
+        source = _read("nav/NexusNavPane.qml")
         for token in ("property var searchEntries:", "filteredSearchResults",
                       "signal searchEntryActivated("):
             self.assertIn(token, source,
@@ -241,14 +241,16 @@ class TestNavPaneComposition(unittest.TestCase):
         self.assertNotIn("MultiEffect", source)
 
     def test_categories_are_purely_geometric(self):
-        source = _read("NexusNavPane.qml")
+        source = _read("nav/NexusNavPane.qml")
         self.assertNotIn("PreferenceHeader", source)
         self.assertNotIn("groupTitle", source,
                          "original sidebar uses pure geometric grouping with no text headers")
         self.assertIn("groupStart", source,
                       "category starts drive the extra gap plus connected rounding")
         self.assertIn("NexusNavMath.buildNavModel(root.routes, root.showActiveIndicator ? root.currentIndex : -1)",
-                      source, "an active pill only breaks its group when the indicator is shown")
+                      source, "an active pill softens neighboring meeting corners only when shown")
+        self.assertIn("spacing: M3Tokens.dp(2)", source,
+                      "segmented list gap matches M3E List.SegmentedGap (2dp)")
         # Repeater must bind to the stable `root.routes` array so changing
         # `currentIndex` reuses delegates instead of tearing them down and
         # triggering ensureRowVisible() on orphaned items with parent === null.
@@ -258,7 +260,7 @@ class TestNavPaneComposition(unittest.TestCase):
         self.assertIn("const maxY = Math.max(minY, navList.originY + navList.contentHeight - navList.height + navList.bottomMargin);", source)
 
     def _nav_model(self, routes, active_index):
-        source = (SETTINGS / "NexusNavMath.js").read_text(encoding="utf-8")
+        source = (SETTINGS / "nav" / "NexusNavMath.js").read_text(encoding="utf-8")
         script = "\n".join([
             "const vm = require('vm');",
             "const ctx = {};",
@@ -271,7 +273,7 @@ class TestNavPaneComposition(unittest.TestCase):
         result = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
         return {row["id"]: row for row in json.loads(result.stdout)}
 
-    def test_active_row_breaks_connected_corners(self):
+    def test_active_row_softens_neighbor_corners(self):
         routes = [
             {"id": "network", "group": "connectivity"},
             {"id": "connected-devices", "group": "connectivity"},
@@ -286,7 +288,7 @@ class TestNavPaneComposition(unittest.TestCase):
         self.assertTrue(grouped["clipboard"]["last"])
         active = self._nav_model(routes, 3)
         self.assertTrue(active["spotlight"]["last"],
-                        "the row above an active pill must round its bottom corners")
+                        "the row above an active pill rounds its bottom corners to avoid a notch")
         self.assertTrue(active["spotlight"]["first"])
         self.assertTrue(active["clipboard"]["last"])
         chain = [
@@ -304,17 +306,20 @@ class TestNavPaneComposition(unittest.TestCase):
         last = self._nav_model(chain, 2)
         self.assertTrue(last["b"]["last"])
 
-    def test_row_matches_the_caelestia_shape(self):
-        source = re.sub(r"\s+", " ", _read("NexusNavRow.qml"))
+    def test_row_matches_android_expressive_tokens(self):
+        source = re.sub(r"\s+", " ", _read("nav/NexusNavRow.qml"))
         self.assertIn("ConnectedRect {", source)
         self.assertIn("M3.StateLayer {", source)
         self.assertIn("property string description:", source)
         self.assertIn("M3Tokens.shape.full", source)
-        self.assertIn("M3Tokens.shape.extraLargeIncreased", source)
-        self.assertIn("M3Tokens.shape.medium", source)
+        self.assertIn("M3Tokens.shape.largeIncreased", source)
+        self.assertNotIn("M3Tokens.shape.extraLargeIncreased", source)
+        self.assertNotIn("M3Tokens.shape.medium", source)
         self.assertIn("M3Tokens.color.m3secondaryContainer", source)
+        self.assertIn("M3Tokens.color.m3onSecondaryContainer", source)
         self.assertIn("M3Tokens.color.m3surfaceContainerHigh", source)
         self.assertIn("M3Tokens.type.baseline.bodyMedium", source)
+        self.assertIn("M3Tokens.type.emphasized.bodyMedium", source)
         self.assertIn("M3Tokens.type.baseline.labelSmall", source)
         self.assertNotIn("badgeRestColor", source,
                          "sidebar badges keep one restrained tonal color instead of group colors")
@@ -326,7 +331,7 @@ class TestNavPaneComposition(unittest.TestCase):
         # no host-side table left to keep in sync, so the contract is every
         # top-level route declaring a group plus the table staying dead.
         # S0-3a: the route set is the union of every plugin manifest.
-        pane = _read("NexusNavPane.qml")
+        pane = _read("nav/NexusNavPane.qml")
         self.assertNotIn("groupTable", pane, "the host-side grouping table must stay dead")
         top_level = []
         for domain in sorted(d.name for d in SETTINGS.parent.iterdir() if d.is_dir()):
@@ -337,7 +342,7 @@ class TestNavPaneComposition(unittest.TestCase):
         self.assertEqual(missing, [], f"routes without a manifest group: {missing}")
 
     def test_no_hardcoded_colors_in_the_new_chrome(self):
-        for name in ("ControlCenterWindow.qml", "NexusNavPane.qml", "NexusNavRow.qml"):
+        for name in ("ControlCenterWindow.qml", "nav/NexusNavPane.qml", "nav/NexusNavRow.qml"):
             self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,8}\b", _read(name)),
                               f"{name} hardcodes a hex color")
 
@@ -356,11 +361,11 @@ class TestAboutPage(unittest.TestCase):
         route = next((entry for entry in manifest["settings"] if entry["id"] == "about"), None)
         self.assertIsNotNone(route, "about route missing")
         self.assertEqual(route["icon"], "info")
-        self.assertEqual(route["source"], "AboutPage.qml")
+        self.assertEqual(route["source"], "pages/AboutPage.qml")
         self.assertTrue(route["description"].strip())
 
     def test_page_is_built_from_atoms_and_identity_service(self):
-        source = _read("AboutPage.qml")
+        source = _read("pages/AboutPage.qml")
         for token in ("NexusPageBase {", "ConnectedRect {", "PreferenceHeader {",
                       "PreferenceGroup {", "PreferenceAction {", "GridLayout {"):
             self.assertIn(token, source)
@@ -373,7 +378,7 @@ class TestAboutPage(unittest.TestCase):
     def test_configuration_quick_actions_live_here(self):
         # Relocated from the retired NavPane footer (author decision
         # 2026-10-25): edit/copy ride the page-service pattern like ShellPage.
-        source = _read("AboutPage.qml")
+        source = _read("pages/AboutPage.qml")
         self.assertIn('text: I18n.tr("Edit configuration file")', source)
         self.assertIn('text: I18n.tr("Copy configuration path")', source)
         self.assertIn("ApplicationService.openUrl(Paths.fileUrl(PersonalizationConfig.filePath))",
@@ -383,7 +388,7 @@ class TestAboutPage(unittest.TestCase):
     def test_external_commands_have_exact_shapes(self):
         # Views never spawn processes; the only About-related probe lives in
         # SystemIdentityService with a fixed argv.
-        self.assertNotIn("Process {", _read("AboutPage.qml"),
+        self.assertNotIn("Process {", _read("pages/AboutPage.qml"),
                          "views route I/O through services, not their own processes")
         service = (SHELL / "services" / "system" / "SystemIdentityService.qml").read_text(encoding="utf-8")
         self.assertIn('command: ["quickshell", "--version"]', service)

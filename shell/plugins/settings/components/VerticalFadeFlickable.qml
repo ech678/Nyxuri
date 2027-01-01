@@ -13,19 +13,34 @@ import qs.ui.containers
 StyledFlickable {
     id: root
 
-    property real fadeAmount: 0.2
+    property real fadeHeight: M3Tokens.dp(40)
+    readonly property real fadeFraction: Math.max(0.001, Math.min(0.5, fadeHeight / Math.max(1, height)))
+    property real _lastTopMargin: topMargin
 
     property real topFadeOpacity: fadeShouldBeActive(true) ? 0 : 1
     property real bottomFadeOpacity: fadeShouldBeActive(false) ? 0 : 1
 
     function fadeShouldBeActive(isStart: bool): bool {
-        // When content is smaller than flickable size, hide fade when rebound starts
-        if (contentHeight + topMargin + bottomMargin < height && rebound && rebound.running && ((isStart ? verticalOvershoot > 0 : verticalOvershoot < 0)))
+        if (height <= 0)
             return false;
-
+        const totalHeight = contentHeight + topMargin + bottomMargin;
+        if (totalHeight <= height + 0.5)
+            return false;
         if (isStart)
-            return visibleArea.yPosition > 0;
-        return visibleArea.yPosition + visibleArea.heightRatio < 1;
+            return contentY > originY - topMargin + 0.5;
+        return contentY + height < originY + contentHeight + bottomMargin - 0.5;
+    }
+
+    onTopMarginChanged: {
+        if (contentY === originY - _lastTopMargin)
+            contentY = originY - topMargin;
+        _lastTopMargin = topMargin;
+    }
+
+    Component.onCompleted: {
+        _lastTopMargin = topMargin;
+        if (topMargin > 0 && contentY > originY - topMargin && contentY <= originY)
+            contentY = originY - topMargin;
     }
 
     flickableDirection: Flickable.VerticalFlick
@@ -54,11 +69,11 @@ StyledFlickable {
                     color: Qt.rgba(0, 0, 0, root.topFadeOpacity)
                 }
                 GradientStop {
-                    position: root.fadeAmount
+                    position: root.fadeFraction
                     color: Qt.rgba(0, 0, 0, 1)
                 }
                 GradientStop {
-                    position: 1 - root.fadeAmount
+                    position: 1 - root.fadeFraction
                     color: Qt.rgba(0, 0, 0, 1)
                 }
                 GradientStop {

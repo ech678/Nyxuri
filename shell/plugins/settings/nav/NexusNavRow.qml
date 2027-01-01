@@ -5,11 +5,11 @@ import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.preferences
 
-// Two-line navigation row (Caelestia Nexus NavLocations item on M3Tokens):
-// uniform circular secondaryContainer icon badge, bodyMedium label, labelSmall
-// description. Active row fills with secondaryContainer and morphs into a
-// full-height pill (extraLargeIncreased); pressing any row collapses corners
-// to medium. Text keeps its calm resting colours and weight in every state.
+// Two-line expressive segmented nav row (Android 16 QPR1 capsule on M3Tokens):
+// inherits ConnectedRect's 28dp outer / 4dp inner corners; active row morphs
+// into a full capsule pill while adjacent rows softly round their meeting edge
+// to 28dp (avoiding a harsh triangular notch); press compresses to 20dp.
+// Circular icon badge flips tonal fill + outlined → filled symbol on selection.
 ConnectedRect {
     id: root
 
@@ -26,13 +26,13 @@ ConnectedRect {
     interactive: true
     pressed: rowPress.pressed
     surfaceColor: root.active ? M3Tokens.color.m3secondaryContainer : M3Tokens.color.m3surfaceContainerHigh
-    uniformRadius: rowPress.pressed ? M3Tokens.shape.medium : (root.active ? M3Tokens.shape.extraLargeIncreased : -1)
+    uniformRadius: rowPress.pressed ? M3Tokens.shape.largeIncreased : (root.active ? M3Tokens.shape.full : -1)
 
     M3.StateLayer {
         id: stateLayer
 
         anchors.fill: parent
-        color: M3Tokens.color.m3onSurface
+        color: root.active ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
         hovered: rowPress.containsMouse || root.highlighted
         pressed: rowPress.pressed
     }
@@ -79,8 +79,9 @@ ConnectedRect {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: 1
                 iconSize: M3Tokens.size.iconM
-                fill: 1
-                grade: 25
+                fill: root.active ? 1 : 0
+                grade: root.active ? 25 : 0
+                animateFill: true
                 text: root.icon
                 color: root.active ? M3Tokens.color.m3onPrimary : M3Tokens.color.m3onSecondaryContainer
 
@@ -99,20 +100,32 @@ ConnectedRect {
             StyledText {
                 Layout.fillWidth: true
                 text: root.title
-                color: M3Tokens.color.m3onSurface
+                color: root.active ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
                 font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
-                font.weight: M3Tokens.type.baseline.bodyMedium.weight
+                font.weight: root.active ? M3Tokens.type.emphasized.bodyMedium.weight : M3Tokens.type.baseline.bodyMedium.weight
                 elide: Text.ElideRight
+
+                Behavior on color {
+                    M3.ColorAnim {
+                        speed: M3Motion.fast
+                    }
+                }
             }
 
             StyledText {
                 Layout.fillWidth: true
                 visible: text.length > 0
                 text: root.description
-                color: M3Tokens.color.m3onSurfaceVariant
+                color: root.active ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurfaceVariant
                 font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
                 font.weight: M3Tokens.type.baseline.labelSmall.weight
                 elide: Text.ElideRight
+
+                Behavior on color {
+                    M3.ColorAnim {
+                        speed: M3Motion.fast
+                    }
+                }
             }
         }
     }
