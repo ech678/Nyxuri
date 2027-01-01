@@ -1,6 +1,6 @@
 module qs.ui
 BarWidgetCatalog 1.0 BarWidgetCatalog.qml
-BluetoothDeviceIcon 1.0 BluetoothDeviceIcon.qml
+singleton BluetoothDeviceIcon 1.0 BluetoothDeviceIcon.qml
 CompositorSetupPrompt 1.0 CompositorSetupPrompt.qml
 InlineStatusBanner 1.0 InlineStatusBanner.qml
 MaterialSymbol 1.0 MaterialSymbol.qml

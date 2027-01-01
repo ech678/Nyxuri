@@ -29,7 +29,7 @@ Item {
                     required property string modelData
                     readonly property string action: PersonalizationConfig.hotCornerActions[modelData] || "disabled"
                     readonly property bool blocked: !CompositorDriver.connected || root.locked
-                    readonly property bool fullscreenHidden: !!(CompositorDriver.fullscreenOutputs || {})[String(corner.screen ? corner.screen.name : "")]
+                    readonly property bool fullscreenHidden: !!(CompositorDriver.fullscreenOutputs || {})[String(output.modelData ? output.modelData.name : "")]
 
                     screen: output.modelData
                     implicitWidth: Metrics.hotCornerSize

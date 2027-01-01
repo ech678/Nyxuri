@@ -690,6 +690,32 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
+                    // 1. Staggered Masonry Notes View
+                    ClipboardMasonryView {
+                        id: masonryView
+                        anchors.fill: parent
+                        visible: root.notesMode && root.available && root.filteredEntries.length > 0
+                        entries: root.filteredEntries
+                        currentIndex: root.currentIndex
+                        hoverEnabled: !root.keyboardNavActive
+                        altHeld: root.altHeld
+                        actionRunning: root._actionBusy
+                        actionEntryId: root.actionEntryId
+                        actionState: root.actionState
+                        canPaste: ClipboardService.canPaste
+                        onCurrentIndexChangedRequested: idx => root.setCurrentIndex(idx)
+                        onPasteRequested: idx => root.activateAt(idx, false, false, true)
+                        onCopyRequested: idx => root.activateAt(idx, false, false, false)
+                        onPinRequested: idx => root.pinAt(idx)
+                        onDeleteRequested: idx => root.deleteAt(idx)
+                        onPreviewRequested: idx => {
+                            root.setCurrentIndex(idx);
+                            root.quickPreviewOpen = true;
+                        }
+                        onContextMenuRequested: (idx, sx, sy) => root.openContextMenu(idx, sx, sy)
+                        onPointerMoved: root.keyboardNavActive = false
+                    }
+
                     ClipboardEntryList {
                         id: entryList
                         entries: root.filteredEntries

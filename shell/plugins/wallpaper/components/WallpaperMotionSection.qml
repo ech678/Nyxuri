@@ -219,25 +219,6 @@ ColumnLayout {
                         Layout.alignment: Qt.AlignTop | Qt.AlignLeft
                         spacing: M3Tokens.padding.medium
 
-                        EasingActionGroup {
-                            Layout.alignment: Qt.AlignLeft
-                            playing: easingCurveEditor.playing
-                            flipEnabled: easingCurveEditor.editable
-                            onPlayClicked: easingCurveEditor.togglePlayback()
-                            onReplayClicked: easingCurveEditor.reversePlayback()
-                            onFlipClicked: easingCurveEditor.flipCurve()
-                        }
-
-                        M3.Button {
-                            Layout.alignment: Qt.AlignLeft
-                            size: "s"
-                            variant: "tonal"
-                            icon: "edit"
-                            text: I18n.tr("Edit Bézier curve")
-                            enabled: easingCurveEditor.editable
-                            onClicked: easingCurveEditor.openCoordinateEditor()
-                        }
-
                         SplitMenuButton {
                             Layout.alignment: Qt.AlignLeft
                             minimumWidth: M3Tokens.dp(140)
