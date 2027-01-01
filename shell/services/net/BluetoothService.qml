@@ -311,31 +311,6 @@ Singleton {
         root._applyDiscovery();
     }
 
-    function requestDiscovery() {
-        if (!root.available) {
-            root.lastError = I18n.tr("No Bluetooth adapter detected or BlueZ is unavailable");
-            root.operationFailed("discovery", root.lastError);
-            return;
-        }
-        if (!root.enabled) {
-            root.lastError = I18n.tr("The Bluetooth adapter is off");
-            root.operationFailed("discovery", root.lastError);
-            return;
-        }
-        root.lastError = "";
-        root._manualDiscoveryActive = true;
-        manualDiscoveryReleaseTimer.restart();
-        root._applyDiscovery();
-        root.operationStarted("discovery");
-        root.operationSucceeded("discovery");
-    }
-
-    function stopDiscovery() {
-        root._manualDiscoveryActive = false;
-        manualDiscoveryReleaseTimer.stop();
-        root._applyDiscovery();
-    }
-
     function _applyDiscovery() {
         const requested = root._manualDiscoveryActive || Object.keys(root._discoveryOwners).length > 0;
         for (const nativeAdapter of root._nativeAdapters) {
@@ -400,16 +375,6 @@ Singleton {
         const nativeDevice = root._beginDeviceOperation("pair", device, true);
         if (nativeDevice)
             nativeDevice.pair();
-    }
-
-    function cancelPairing(device) {
-        const current = root._resolveDevice(device);
-        if (current && !current.pairing)
-            return;
-
-        const nativeDevice = root._beginDeviceOperation("cancel-pair", device, false);
-        if (nativeDevice)
-            nativeDevice.cancelPair();
     }
 
     function forgetDevice(device) {

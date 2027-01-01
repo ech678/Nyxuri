@@ -37,6 +37,10 @@ Item {
     implicitWidth: !root.barWidgetVisible ? 0 : (root.vertical ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : lockFlow.implicitWidth + 6)
     implicitHeight: !root.barWidgetVisible ? 0 : (root.vertical ? lockFlow.implicitHeight + 6 : PersonalizationConfig.resolvedBarHeight(root.barAxes))
 
+    ServiceRef {
+        service: KeyboardIndicators
+    }
+
     Flow {
         id: lockFlow
         anchors.centerIn: parent

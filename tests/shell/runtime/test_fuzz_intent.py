@@ -72,7 +72,7 @@ class IntentRoutingRegressionTest(unittest.TestCase):
         self.assertIn("function requestHostSettings(host)", gateway)
         self.assertIn('const route = host && host.settingsRouteId ? String(host.settingsRouteId) : "";', gateway)
         self.assertIn('return route !== "" ? root.requestSettingsOpen(route) : false;', gateway)
-        self.assertIn("return root.requestHostSettings(root.powerHost);", gateway)
+        self.assertNotIn("function requestPowerSettings()", gateway)
         self.assertNotIn('requestSettingsOpen("power")', gateway)
         self.assertIn('readonly property string settingsRouteId: "power"', self.read("plugins/power/IdleBackend.qml"))
         content = self.read("plugins/sidebars/quicksettings/IdleContent.qml")

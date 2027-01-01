@@ -33,7 +33,6 @@ import qs.commons.i18n
 import qs.ui
 import "../common"
 import "../settings"
-import "../common/lib/BarWidgetFiles.js" as BarWidgetFiles
 import "../common/lib/SegmentRoles.js" as SegmentRoles
 import "../common/lib/OverflowLayout.js" as OverflowLayout
 import "../common/lib/BarStyle.js" as BarStyle
@@ -280,20 +279,6 @@ Item {
     readonly property bool centerLaneFilled: root.effectiveMiddleLayout.length > 0
     readonly property bool rightLaneFilled: root.effectiveRightLayout.length > 0
 
-    function getWidgetUrl(id) {
-        const pluginUrl = BarWidgetRegistry.sourceUrl(id);
-        if (pluginUrl !== "")
-            return pluginUrl;
-        const file = BarWidgetFiles.fileFor(id);
-        if (!file) {
-            // Normalization rejects unknown ids at load, so this is a
-            // registration regression, not a user-config problem.
-            console.warn("[BarContent] no component registered for widget id:", id);
-            return "";
-        }
-        return Qt.resolvedUrl("../" + file);
-    }
-
     function widgetAvailable(id) {
         return BarWidgetRegistry.isAvailable(id);
     }
@@ -459,6 +444,7 @@ Item {
         offset: Qt.vector2d(0, 2)
         spread: 1
         color: Qt.alpha(Appearance.colors.colShadow, root.axes.shadowOpacity ?? 0.45)
+        cached: true
     }
 
     Rectangle {
@@ -491,6 +477,7 @@ Item {
         offset: Qt.vector2d(0, 2)
         spread: 1
         color: Qt.alpha(Appearance.colors.colShadow, root.axes.shadowOpacity ?? 0.45)
+        cached: true
     }
 
     Rectangle {
@@ -611,6 +598,7 @@ Item {
                 offset: Qt.vector2d(0, 2)
                 spread: 1
                 color: Qt.alpha(Appearance.colors.colShadow, root.axes.shadowOpacity ?? 0.45)
+                cached: true
             }
 
             Rectangle {
@@ -720,6 +708,7 @@ Item {
                 offset: Qt.vector2d(0, 2)
                 spread: 1
                 color: Qt.alpha(Appearance.colors.colShadow, root.axes.shadowOpacity ?? 0.45)
+                cached: true
             }
 
             Rectangle {
@@ -830,6 +819,7 @@ Item {
                 offset: Qt.vector2d(0, 2)
                 spread: 1
                 color: Qt.alpha(Appearance.colors.colShadow, root.axes.shadowOpacity ?? 0.45)
+                cached: true
             }
 
             Rectangle {

@@ -896,7 +896,7 @@ class TestQmlTransparencyContracts(unittest.TestCase):
             self.assertIn(token, source, token)
 
     def test_control_service_diagnostics_include_theme_scan_service_and_template_errors(self):
-        source = (REPO_ROOT / "shell" / "plugins" / "settings" / "ShellControlService.qml").read_text(encoding="utf-8")
+        source = (REPO_ROOT / "shell" / "services" / "shell" / "ShellDiagnosticsService.qml").read_text(encoding="utf-8")
         for token in (
             '"source": "theme-generation"',
             '"source": "plugin-scan"',

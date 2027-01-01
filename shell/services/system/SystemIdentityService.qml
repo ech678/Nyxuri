@@ -189,7 +189,7 @@ Singleton {
             uptimeFile.path = "";
         }
     }
-    Component.onCompleted: root.initialize()
+    Component.onCompleted: ShellStartupService.scheduleBackground("system-identity", () => root.initialize())
 
     Timer {
         interval: 1000

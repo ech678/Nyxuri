@@ -33,6 +33,11 @@ Item {
     }
     onActiveChanged: root.syncWeatherLease()
 
+    ServiceRef {
+        service: KeyboardIndicators
+        active: root.active
+    }
+
     readonly property var player: MediaService.active
     readonly property string title: player && player.trackTitle ? player.trackTitle : I18n.tr("No media")
     readonly property real batteryPercent: Math.max(0, Math.min(100, PowerService.percentage * 100))

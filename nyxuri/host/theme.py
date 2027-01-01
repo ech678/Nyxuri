@@ -22,7 +22,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from nyxuri.system.env import get_env, get_env_var, timed_run
+from nyxuri.system.env import get_env, get_env_var, log_msg, timed_run
 from nyxuri.system import ask
 from nyxuri.system.compositors import detect_preferred_wm, get_compositor
 from nyxuri.system.shell_config import load_shell_config
@@ -459,6 +459,9 @@ def sync(mode: str = "sync") -> int:
         # Reload the currently active compositor
         active_comp = get_compositor(detect_preferred_wm())
         _reload_compositor(active_comp, timeout=1.5)
+
+        origin = os.environ.get("NYXURI_THEME_SOURCE") or "cli"
+        log_msg("INFO", f"theme sync: requested={mode} landed={current} channel={channel} source={origin}")
 
         if (sys.stdout.isatty() or not ask.owns_tty()) and mode != "sync":
             channel_label = {"noctalia": "shell: noctalia",

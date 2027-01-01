@@ -78,13 +78,16 @@ Singleton {
         Qt.callLater(ColorExtractionService.regenerateFromCurrentWallpaper);
     }
 
-    function setThemeMode(value, syncExternal) {
+    function setThemeMode(value, syncExternal, source) {
         if (syncExternal === undefined)
             syncExternal = true;
+        const origin = source || (syncExternal ? "ui" : "poller");
         // Same-value no-op: the CLI delegates back over IPC after we spawn
         // it, and without this guard that round trip would loop forever.
-        if (PersonalizationConfig.themeMode === value)
+        const prev = PersonalizationConfig.themeMode;
+        if (prev === value)
             return;
+        LogService.info("theme", "mode change: " + prev + " -> " + value + " source=" + origin + " syncExternal=" + syncExternal);
         PersonalizationConfig.setThemeMode(value);
         root.applyConfigToAppearance();
         if (syncExternal) {
@@ -96,7 +99,7 @@ Singleton {
     }
 
     function toggleThemeMode() {
-        root.setThemeMode(PersonalizationConfig.themeMode === "dark" ? "light" : "dark");
+        root.setThemeMode(PersonalizationConfig.themeMode === "dark" ? "light" : "dark", true, "toggle");
     }
 
     Component.onCompleted: {

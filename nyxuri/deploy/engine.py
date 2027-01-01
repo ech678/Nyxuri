@@ -76,6 +76,7 @@ class Step:
     plugin: str
     ok: bool
     detail: str = ""
+    hook_failed: bool = False
 
 
 # --- plugin-changed event port ----------------------------------------------
@@ -722,15 +723,17 @@ def _enable_one_plugin(
     if err is not None:
         return err
     hook_note = ""
+    hook_failed = False
     if manifest.post_install and not run_plugin_hook(uid, manifest, manifest.post_install):
         hook_note = f"; hook-failed: {manifest.post_install}"
+        hook_failed = True
     if not manifest.is_runtime and not manifest.is_hook_only and not manifest.merge:
         files = snapshot_files(dest, manifest)
         for rel in carried_rels:
             files.pop(rel, None)
     store.set_plugin(uid, state="enabled", form=_active_form_name(uid), files=files, vault=None)
     _emit(uid, "enabled")
-    return Step(uid, True, "enabled" + hook_note)
+    return Step(uid, True, "enabled" + hook_note, hook_failed=hook_failed)
 
 
 def plugin_on(
@@ -750,7 +753,14 @@ def plugin_on(
             return [Step(plugin_id, False, "missing-packages: " + ", ".join(missing))]
         if manifest.post_install:
             replayed = run_plugin_hook(plugin_id, manifest, manifest.post_install)
-            results.append(Step(plugin_id, replayed, "hook-replayed" if replayed else f"hook-failed: {manifest.post_install}"))
+            results.append(
+                Step(
+                    plugin_id,
+                    replayed,
+                    "hook-replayed" if replayed else f"hook-failed: {manifest.post_install}",
+                    hook_failed=not replayed,
+                )
+            )
         return results
     if form is not None and not is_safe_leaf_name(form):
         return [Step(plugin_id, False, "invalid-form: " + str(form))]
@@ -799,8 +809,10 @@ def plugin_off(plugin_id: str, *, cascade: bool = False) -> List[Step]:
         foreign = [] if (runtime or declaration_only) else _wipe_plugin(uid, dest, rec, manifest,
                                                                         drifted_out=drifted)
         detail = "disabled"
+        hook_failed = False
         if manifest.post_remove and not run_plugin_hook(uid, manifest, manifest.post_remove):
             detail += f"; hook-failed: {manifest.post_remove}"
+            hook_failed = True
         if archived:
             detail += f"; archived: {len(archived)}"
         if drifted:
@@ -824,7 +836,7 @@ def plugin_off(plugin_id: str, *, cascade: bool = False) -> List[Step]:
             vault=str(vault_dir(uid)) if (archived or drifted) else None,
         )
         _emit(uid, "disabled")
-        results.append(Step(uid, True, detail))
+        results.append(Step(uid, True, detail, hook_failed=hook_failed))
     return results
 
 

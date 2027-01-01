@@ -296,7 +296,6 @@ Singleton {
 
     Component.onCompleted: {
         root.refresh();
-        root.probeScope();
     }
 
     Component.onDestruction: {

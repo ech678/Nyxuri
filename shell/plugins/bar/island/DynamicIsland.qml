@@ -95,6 +95,11 @@ Item {
         return !winScreen || winScreen === primary;
     }
 
+    ServiceRef {
+        service: KeyboardIndicators
+        active: root.isPrimaryScreen
+    }
+
     Component.onCompleted: {
         root._lyricsHoldActive = root.lyricsFaceWanted;
         if (root.isPrimaryScreen) {

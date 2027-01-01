@@ -121,14 +121,17 @@ def shell_running() -> Tuple[str, Optional[int]]:
     return shell_bridge.probe_running_shell()
 
 
-def _parse_diagnostics_snapshot(diagnostics: object) -> Tuple[List[dict], List[dict], List[dict]]:
+def _parse_diagnostics_snapshot(diagnostics: object) -> Tuple[List[dict], List[dict], List[dict], List[dict]]:
     services: List[dict] = []
+    hosts: List[dict] = []
     failed_plugins: List[dict] = []
     diagnostics_errors: List[dict] = []
     if not isinstance(diagnostics, dict):
-        return services, failed_plugins, diagnostics_errors
+        return services, hosts, failed_plugins, diagnostics_errors
     if isinstance(diagnostics.get("services"), list):
         services = [e for e in diagnostics["services"] if isinstance(e, dict)]
+    if isinstance(diagnostics.get("hosts"), list):
+        hosts = [e for e in diagnostics["hosts"] if isinstance(e, dict)]
     if isinstance(diagnostics.get("errors"), list):
         for entry in diagnostics["errors"]:
             if not isinstance(entry, dict):
@@ -140,7 +143,7 @@ def _parse_diagnostics_snapshot(diagnostics: object) -> Tuple[List[dict], List[d
             diagnostics_errors.append({"source": source, "message": message})
             if source.startswith("plugin:"):
                 failed_plugins.append({"id": source.split(":", 1)[1], "error": message})
-    return services, failed_plugins, diagnostics_errors
+    return services, hosts, failed_plugins, diagnostics_errors
 
 
 def shell_snapshot() -> Dict[str, object]:
@@ -170,13 +173,13 @@ def shell_snapshot() -> Dict[str, object]:
     elif isinstance(startup, dict) and str(startup.get("log_path") or "").strip():
         log_path = str(startup["log_path"]).strip()
         log_tail = shell_bridge.read_shell_log_tail("nyxuri-shell", max_lines=5) or []
-    services, failed_plugins, diagnostics_errors = _parse_diagnostics_snapshot(diagnostics)
+    services, hosts, failed_plugins, diagnostics_errors = _parse_diagnostics_snapshot(diagnostics)
     assessment = shell_bridge.assess_shell_state(current, running_name, running_pid, runtime, ipc_resolved=ipc_resolved, startup_record=startup, diagnostics=diagnostics)
     return {
         "active": current, "custom_bin": cbin, "effective_bin": effective_bin,
         "bin_ready": bool(effective_bin and os.path.isfile(effective_bin) and os.access(effective_bin, os.X_OK)),
         "running_name": running_name, "running_pid": running_pid, "runtime": runtime,
-        "ipc_resolved": ipc_resolved, "diagnostics": diagnostics, "services": services,
+        "ipc_resolved": ipc_resolved, "diagnostics": diagnostics, "services": services, "hosts": hosts,
         "failed_plugins": failed_plugins, "diagnostics_errors": diagnostics_errors,
         "startup": startup, "issues": assessment["issues"], "status": assessment["status"],
         "exit_code": assessment["exit_code"], "log_path": log_path, "log_tail": log_tail,
@@ -214,6 +217,7 @@ def shell_status_payload(snapshot: Dict[str, object]) -> Dict[str, object]:
             "ready": bool(runtime is not None) if snapshot.get("running_name") == "nyxuri-shell" else None,
         },
         "services": snapshot.get("services") if isinstance(snapshot.get("services"), list) else [],
+        "hosts": snapshot.get("hosts") if isinstance(snapshot.get("hosts"), list) else [],
         "failed_plugins": snapshot.get("failed_plugins") if isinstance(snapshot.get("failed_plugins"), list) else [],
         "diagnostics": {
             "available": diag_available,

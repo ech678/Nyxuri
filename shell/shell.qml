@@ -202,10 +202,19 @@ ShellRoot {
                     && !hotReloading && !serviceRestarting
                 source: modelData.entryUrl
                     + (modelData.sourceRevision ? "?v=" + encodeURIComponent(modelData.sourceRevision) : "")
-                onActiveChanged: ShellStartupService.updateQmlLoader(modelData.unitId, modelData.id, delegate)
-                onStatusChanged: ShellStartupService.updateQmlLoader(modelData.unitId, modelData.id, delegate)
+                onActiveChanged: {
+                    ShellStartupService.updateQmlLoader(modelData.unitId, modelData.id, delegate);
+                    root.armHealFor(delegate, modelData);
+                }
+                onStatusChanged: {
+                    ShellStartupService.updateQmlLoader(modelData.unitId, modelData.id, delegate);
+                    root.armHealFor(delegate, modelData);
+                }
                 onTrippedChanged: ShellStartupService.updateQmlLoader(modelData.unitId, modelData.id, delegate)
-                onItemChanged: ShellStartupService.updateQmlLoader(modelData.unitId, modelData.id, delegate)
+                onItemChanged: {
+                    ShellStartupService.updateQmlLoader(modelData.unitId, modelData.id, delegate);
+                    root.armHealFor(delegate, modelData);
+                }
                 Component.onCompleted: ShellStartupService.registerQmlLoader(modelData.unitId, modelData.id, delegate)
                 Component.onDestruction: ShellStartupService.unregisterQmlLoader(modelData.unitId, modelData.id)
                 onLoaded: {
@@ -214,6 +223,8 @@ ShellRoot {
                     ShellStartupService.clearUnitTripped(modelData.unitId);
                     if (item) {
                         root.watchFirstFrame(item, modelData.id);
+                    } else {
+                        root.armHealFor(delegate, modelData);
                     }
                 }
             }
@@ -240,6 +251,15 @@ ShellRoot {
         readonly property int healPassLimit: 2
         property int _healPasses: 0
 
+        function armHealFor(loader, unit) {
+            if (!loader || !loader.active || !unit)
+                return;
+            if (loader.status === Loader.Loading)
+                return;
+            if (loader.status === Loader.Error || loader.item === null)
+                healTimer.restart();
+        }
+
         function noteUnitChanged() {
             _healPasses = 0;
             ShellStartupService.clearAllTrippedUnits();
@@ -258,7 +278,7 @@ ShellRoot {
 
             interval: 4000
             repeat: true
-            running: true
+            running: false
 
             onTriggered: {
                 root._healPasses += 1;
@@ -417,7 +437,7 @@ ShellRoot {
             function set(mode: string): string {
                 if (mode !== "dark" && mode !== "light")
                     return "INVALID_MODE";
-                ThemeService.setThemeMode(mode);
+                ThemeService.setThemeMode(mode, true, "ipc");
                 return "OK";
             }
 
@@ -452,17 +472,18 @@ ShellRoot {
 
             // Sanitized diagnostics (no env, no config contents, home paths masked)
             function diagnostics(): string {
-                const host = ActionGateway.settingsHost;
-                if (!host)
+                try {
+                    const payload = ShellDiagnosticsService.diagnosticsJson();
+                    return typeof payload === "string" && payload.length > 0 ? payload : JSON.stringify({
+                        status: "unavailable",
+                        reason: "diagnostics payload empty"
+                    });
+                } catch (err) {
                     return JSON.stringify({
                         status: "unavailable",
-                        reason: "settings host is not loaded"
+                        reason: "diagnostics failed: " + String(err)
                     });
-                const payload = host.diagnosticsJson();
-                return typeof payload === "string" && payload.length > 0 ? payload : JSON.stringify({
-                    status: "unavailable",
-                    reason: "diagnostics payload empty"
-                });
+                }
             }
 
             // Structured session log (LogService ring)

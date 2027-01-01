@@ -87,7 +87,9 @@ Singleton {
     property var pendingExport: null
     property var baselineExport: null
     property bool systemThemeWriteQueued: false
-    property bool requestedDarkMode: false
+    property bool requestedDarkMode: PersonalizationConfig.themeMode === "dark"
+    property bool _lastSyncedDarkMode: PersonalizationConfig.themeMode === "dark"
+    property bool _systemThemeWritePendingAck: false
     property bool startupAligned: false
     property string systemThemeLastError: ""
     property bool _systemThemeWriterStarted: false
@@ -412,6 +414,7 @@ Singleton {
         const enabled = !!value;
         root.darkMode = enabled;
         root.requestedDarkMode = enabled;
+        root._systemThemeWritePendingAck = true;
         root.save();
         root.systemThemeWriteQueued = true;
         themePoller.running = false;
@@ -433,10 +436,6 @@ Singleton {
 
     onPreferencesReadyChanged: root._startSystemThemePollingIfReady()
 
-    function toggleDarkMode() {
-        root.setDarkMode(!root.darkMode);
-    }
-
     function writeSystemColorScheme() {
         if (systemThemeWriter.running) {
             root.systemThemeWriteQueued = true;
@@ -457,17 +456,6 @@ Singleton {
         root.systemCards = nextCards;
         root.drawerGridLayout = nextLayout;
         SessionState.setCardLayouts(nextCards, nextLayout);
-    }
-
-    function setSystemCards(cards) {
-        try {
-            const nextCards = JSON.parse(JSON.stringify(cards || {}));
-            root.systemCards = nextCards;
-            SessionState.setCardLayouts(nextCards, undefined);
-        } catch (error) {
-            console.warn("UiPreferences rejected system card state:", error);
-            return;
-        }
     }
 
     function normalizedLocalPath(value) {
@@ -688,22 +676,34 @@ Singleton {
                 if (!prefersDark && !prefersLight)
                     return;
                 if (!root.startupAligned) {
+                    if (!PersonalizationConfig.loaded)
+                        return;
                     root.startupAligned = true;
-                    if (PersonalizationConfig.loaded) {
-                        const userDark = PersonalizationConfig.themeMode === "dark";
-                        if (userDark !== prefersDark) {
-                            root.setDarkMode(userDark);
-                            return;
-                        }
+                    const userDark = PersonalizationConfig.themeMode === "dark";
+                    root.requestedDarkMode = userDark;
+                    if (userDark !== prefersDark) {
+                        LogService.info("theme", "startup align system scheme: " + (prefersDark ? "dark" : "light") + " -> " + (userDark ? "dark" : "light"));
+                        root.setDarkMode(userDark);
+                        return;
                     }
+                    root._lastSyncedDarkMode = prefersDark;
+                    root._systemThemeWritePendingAck = false;
                 }
                 if (prefersDark !== root.requestedDarkMode) {
-                    if (systemThemeWriter.running)
+                    if (systemThemeWriter.running || root._systemThemeWritePendingAck) {
+                        LogService.info("theme", "ignoring stale system scheme " + (prefersDark ? "dark" : "light") + " while awaiting " + (root.requestedDarkMode ? "dark" : "light"));
                         return;
+                    }
                     root.systemThemeLastError = "";
                 }
+                const observedMode = prefersDark ? "dark" : "light";
+                if (prefersDark !== root._lastSyncedDarkMode || root.darkMode !== prefersDark)
+                    LogService.info("theme", "system scheme observed: " + observedMode + " (requested=" + (root.requestedDarkMode ? "dark" : "light") + ")");
+                root._lastSyncedDarkMode = prefersDark;
+                root.requestedDarkMode = prefersDark;
+                root._systemThemeWritePendingAck = false;
                 root.darkMode = prefersDark;
-                root.systemThemeModeObserved(prefersDark ? "dark" : "light");
+                root.systemThemeModeObserved(observedMode);
             }
         }
         onExited: exitCode => {
@@ -728,7 +728,13 @@ Singleton {
             if (exitCode !== 0) {
                 root.systemThemeLastError = systemThemeWriteError.text.trim() || I18n.tr("Unable to sync the system color scheme");
                 console.warn("UiPreferences failed to set system color scheme:", root.systemThemeLastError);
+                LogService.warn("theme", "system scheme writer failed (exit=" + exitCode + "): " + root.systemThemeLastError);
+                if (root.systemThemeWriteQueued)
+                    root.writeSystemColorScheme();
+                return;
             }
+            root._lastSyncedDarkMode = root.requestedDarkMode;
+            root._systemThemeWritePendingAck = false;
             if (root.systemThemeWriteQueued) {
                 root.writeSystemColorScheme();
                 return;
@@ -753,7 +759,7 @@ Singleton {
             root.systemThemeWriteQueued = false;
             root.systemThemeLastError = I18n.tr("Unable to sync the system color scheme");
             console.warn("UiPreferences system color scheme writer could not start");
-            themeDebounce.restart();
+            LogService.warn("theme", "system scheme writer timed out before start");
         }
     }
 

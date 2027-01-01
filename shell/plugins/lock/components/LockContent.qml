@@ -565,6 +565,10 @@ Item {
         onTriggered: now = new Date()
     }
 
+    ServiceRef {
+        service: KeyboardIndicators
+    }
+
     Component.onDestruction: {
         clockTimer.stop();
     }

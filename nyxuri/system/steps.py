@@ -7,7 +7,9 @@ from nyxuri.system.i18n import msg
 
 
 def steps_succeeded(steps: Sequence[Any]) -> bool:
-    return bool(steps) and all(step.ok for step in steps)
+    return bool(steps) and all(
+        step.ok and not getattr(step, "hook_failed", False) for step in steps
+    )
 
 
 def describe_steps(steps: Sequence[Any]) -> List[Tuple[str, str]]:
@@ -37,18 +39,23 @@ def describe_steps(steps: Sequence[Any]) -> List[Tuple[str, str]]:
         elif head == "deploy-failed":
             key, kind = "cli_step_deploy_failed", "fail"
         elif head.startswith("missing-packages: "):
-            key, arg = "cli_step_missing_packages", head.split(": ", 1)[1]
+            key, arg, kind = "cli_step_missing_packages", head.split(": ", 1)[1], "fail"
         elif head.startswith("blocked-by-enabled-dependents: "):
-            key, arg = "cli_step_blocked", head.split(": ", 1)[1]
+            key, arg, kind = "cli_step_blocked", head.split(": ", 1)[1], "fail"
         elif head.startswith("invalid-form: "):
             key, arg, kind = "cli_step_invalid_form", head.split(": ", 1)[1], "fail"
         elif head.startswith("form-not-found: "):
             key, arg, kind = "cli_step_form_not_found", head.split(": ", 1)[1], "fail"
         else:
             key, kind = "cli_step_failed", "fail"
+        if not step.ok:
+            kind = "fail"
         notes = []
+        hook_failures = []
         for part in extra:
-            if part.startswith("archived: "):
+            if part.startswith("hook-failed: "):
+                hook_failures.append(part.split(": ", 1)[1])
+            elif part.startswith("archived: "):
                 notes.append(msg("cli_step_archived", part.split(": ", 1)[1]))
             elif part.startswith("foreign-left: "):
                 notes.append(msg("cli_step_foreign", part.split(": ", 1)[1]))
@@ -60,6 +67,8 @@ def describe_steps(steps: Sequence[Any]) -> List[Tuple[str, str]]:
         if notes:
             line += " (" + "; ".join(notes) + ")"
         out.append((kind, line))
+        for hook in hook_failures:
+            out.append(("fail", msg("cli_step_hook_failed", step.plugin, hook)))
     return out
 
 

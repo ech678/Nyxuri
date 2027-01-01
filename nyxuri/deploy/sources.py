@@ -16,7 +16,7 @@ from typing import Any
 from nyxuri.system.env import assert_contained, get_env, log_msg, timed_run
 from nyxuri.system.fs import remove_tree
 from nyxuri.system.pkg import plugin_package_installer
-from nyxuri.system.steps import steps_succeeded
+from nyxuri.system.steps import describe_steps, steps_succeeded
 from nyxuri.state import store
 from nyxuri.deploy import catalog, engine, host_contract
 from nyxuri.deploy.source_utils import (
@@ -272,11 +272,13 @@ def remove(plugin_id: str) -> dict[str, Any]:
     """
     src = require_third_party(plugin_id)
     rec = store.get_plugin(plugin_id)
+    off_steps: list[Any] = []
     if rec and rec.get("state") == "enabled":
-        steps = engine.plugin_off(plugin_id, cascade=False)
-        if steps and not steps_succeeded(steps):
+        off_steps = engine.plugin_off(plugin_id, cascade=False)
+        if off_steps and not steps_succeeded(off_steps):
             return {"id": plugin_id, "dir": None, "backup": None,
-                    "off_failed": True}
+                    "off_failed": True, "off_steps": off_steps,
+                    "vault": _existing_vault(plugin_id)}
     backup: Path | None = None
     origin = store.get_source(plugin_id) or {}
     is_subpath_git = bool(origin.get("subpath") and origin.get("commit"))
@@ -293,7 +295,16 @@ def remove(plugin_id: str) -> dict[str, Any]:
     store.forget_plugin(plugin_id)
     _invalidate()
     return {"id": plugin_id, "dir": str(src),
-            "backup": str(backup) if backup else None, "off_failed": False}
+            "backup": str(backup) if backup else None, "off_failed": False,
+            "off_steps": off_steps, "vault": _existing_vault(plugin_id)}
+
+
+def _existing_vault(plugin_id: str) -> str | None:
+    try:
+        vault = engine.vault_dir(plugin_id)
+    except ValueError:
+        return None
+    return str(vault) if vault.is_dir() else None
 
 
 # --- update -------------------------------------------------------------------
@@ -443,18 +454,26 @@ def update_apply(plugin_id: str, preview: dict[str, Any]) -> dict[str, Any]:
         _apply_subpath_update(plugin_id, src, old_commit, subpath, preview)
     else:
         _apply_git_update(plugin_id, src, old_commit, preview)
-    redeployed = False
+    redeploy_ok: bool | None = None
+    redeploy_steps: list[Any] = []
     rec = store.get_plugin(plugin_id)
     if rec and rec.get("state") == "enabled":
-        engine.plugin_on(
+        form = rec.get("form") or "default"
+        redeploy_steps = engine.plugin_on(
             plugin_id,
-            form=rec.get("form") or "default",
+            form=form,
             install_packages=lambda uid, miss: plugin_package_installer(
                 uid, miss, manifest_loader=catalog.load_plugin
             ),
         )
-        redeployed = True
-    return {"id": plugin_id, "applied": True, "redeployed": redeployed}
+        redeploy_ok = steps_succeeded(redeploy_steps)
+    return {
+        "id": plugin_id,
+        "applied": True,
+        "redeployed": bool(redeploy_ok),
+        "redeploy_ok": redeploy_ok,
+        "redeploy_steps": redeploy_steps,
+    }
 
 
 # --- inspection & batch operations --------------------------------------------
@@ -610,14 +629,22 @@ def update_all(*, only_ids: list[str] | None = None) -> list[dict[str, Any]]:
             preview_ref = str(preview.get("ref") or "")
             applied = update_apply(pid, preview)
             preview = None  # consumed (and cleaned) by update_apply
-            results.append(
-                {
-                    "id": pid,
-                    "status": "updated",
-                    "ref": preview_ref,
-                    "redeployed": bool(applied.get("redeployed", False)),
-                }
-            )
+            redeploy_ok = applied.get("redeploy_ok")
+            row: dict[str, Any] = {
+                "id": pid,
+                "status": "updated",
+                "ref": preview_ref,
+                "redeployed": bool(applied.get("redeployed", False)),
+                "redeploy_ok": redeploy_ok,
+            }
+            if redeploy_ok is False:
+                failed = [
+                    line
+                    for kind, line in describe_steps(applied.get("redeploy_steps") or [])
+                    if kind == "fail"
+                ]
+                row["redeploy_error"] = "; ".join(failed) or "redeploy failed"
+            results.append(row)
         except (KeyError, ValueError, OSError) as exc:
             if preview is not None:
                 staged_repo = preview.get("staged_repo")

@@ -832,9 +832,7 @@ console.log(JSON.stringify({
             "function option(widgetId, entry, key)",
         ):
             self.assertIn(token, bar_registry)
-        for rel in ("host/BarContent.qml", "host/BarCapsule.qml"):
-            content = _read("plugins", "bar", *rel.split("/"))
-            self.assertIn("BarWidgetRegistry.sourceUrl(", content)
+        self.assertIn("BarWidgetRegistry.sourceUrl(", _read("plugins", "bar", "host", "BarCapsule.qml"))
         self.assertNotIn("PanelWindow", _read("commons", "lib", "CompositorSession.js"))
 
     def test_capability_and_tool_rows_wiring(self):

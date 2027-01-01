@@ -58,7 +58,8 @@ def backup_configs(
     base_dir = get_backup_base_dir()
     base_dir.mkdir(parents=True, exist_ok=True)
 
-    print(msg("backing_up"))
+    if interactive:
+        print(msg("backing_up"))
     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     backup_dir = base_dir / f"snapshot_{timestamp}"
     suffix = 1

@@ -21,7 +21,7 @@ Singleton {
     readonly property string language: Qt.uiLanguage
     property var actionExecutor: null
     property bool islandAvailable: false
-    readonly property bool keyboardLockAvailable: KeyboardIndicators.available
+    readonly property bool keyboardLockAvailable: true
 
     // id -> {title, description, context}: the translated lookup surface.
     property var _index: ({})

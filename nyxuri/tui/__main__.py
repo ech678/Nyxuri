@@ -17,12 +17,10 @@ def _main() -> int:
     acquire_lock()
     init_logger()
     get_env()
-    try:
-        from nyxuri.deploy.atomic import recover_interrupted_swaps
+    from nyxuri.host.workflows import recover_startup_swaps
 
-        recover_interrupted_swaps()
-    except (OSError, ValueError):
-        pass
+    for line in recover_startup_swaps():
+        print(line, file=sys.stderr)
     from nyxuri.host import shell as bridge
     bridge.wire()
     ensure_nyxuri_symlink()

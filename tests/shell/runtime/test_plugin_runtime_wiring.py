@@ -34,7 +34,8 @@ class RuntimeExtensionWiringTest(unittest.TestCase):
             "property bool hotReloading: false",
             "property bool serviceRestarting: false",
             "&& !hotReloading && !serviceRestarting",
-            "onItemChanged: ShellStartupService.updateQmlLoader(modelData.unitId, modelData.id, delegate)",
+            "ShellStartupService.updateQmlLoader(modelData.unitId, modelData.id, delegate);",
+            "root.armHealFor(delegate, modelData);",
             "?v=\" + encodeURIComponent(modelData.sourceRevision)",
             "target: \"plugin\"",
             "function rescan(): string",
@@ -121,10 +122,12 @@ class RuntimeExtensionWiringTest(unittest.TestCase):
             "function serviceReportList()",
         ):
             self.assertIn(token, startup)
-        diagnostics = _read(SHELL_DIR / "plugins" / "settings" / "pages" / "ShellDiagnostics.js")
+        diagnostics = _read(SHELL_DIR / "services" / "shell" / "ShellDiagnostics.js")
         self.assertIn('"services": []', diagnostics)
-        control = _read(SHELL_DIR / "plugins" / "settings" / "ShellControlService.qml")
+        self.assertIn('"hosts": []', diagnostics)
+        control = _read(SHELL_DIR / "services" / "shell" / "ShellDiagnosticsService.qml")
         self.assertIn('"services": ShellStartupService.serviceReportList()', control)
+        self.assertIn('"hosts": ActionGateway.hostRoles()', control)
 
     def test_service_health_rearms_on_ledger_and_plugin_changes(self):
         health = _read(SERVICE_HEALTH)
@@ -341,7 +344,7 @@ class DiagnosticsServicesSanitizeTest(unittest.TestCase):
         node = shutil.which("node")
         if not node:
             self.skipTest("node required")
-        code = _read(SHELL_DIR / "plugins" / "settings" / "pages" / "ShellDiagnostics.js").replace(
+        code = _read(SHELL_DIR / "services" / "shell" / "ShellDiagnostics.js").replace(
             ".pragma library", "")
         script = code + """
 const payload = buildDiagnostics({

@@ -28,6 +28,10 @@ Item {
     property bool _trippedHere: false
     property string _reportedUnit: ""
     property bool _enabled: false
+    property var slotLoader: null
+    property int _slotRetries: 0
+    readonly property int activeTickInterval: 500
+    readonly property int settledTickInterval: 5000
 
     function _report(state) {
         if (!root.unit)
@@ -47,6 +51,26 @@ Item {
         return root.supervised && !!root.unit && StateProjection.isEnabledUnit(root.unit.unitId);
     }
 
+    function _tickAt(intervalMs) {
+        if (tick.interval !== intervalMs)
+            tick.interval = intervalMs;
+        if (!tick.running)
+            tick.start();
+    }
+
+    function _bindSlot() {
+        const loader = root.slot();
+        if (root.slotLoader !== loader)
+            root.slotLoader = loader;
+        return loader;
+    }
+
+    function _onLoaderChanged() {
+        if (!root._enabledNow() || root._trippedHere)
+            return;
+        Qt.callLater(root.evaluate);
+    }
+
     function _rearm() {
         const enabled = root._enabledNow();
         root._enabled = enabled;
@@ -54,16 +78,20 @@ Item {
         root._armedAt = 0;
         root.restarts = 0;
         root._trippedHere = false;
+        root._slotRetries = 0;
         if (root.unit && root.unit.unitId)
             ShellStartupService.clearUnitTripped(root.unit.unitId);
         root.lastVerdict = "";
-        const loader = root.slot();
+        const loader = root._bindSlot();
         if (loader && loader.tripped === true && enabled)
             loader.tripped = false;
-        if (enabled)
+        if (enabled) {
+            tick.interval = root.activeTickInterval;
             tick.start();
-        else
+        } else {
             tick.stop();
+        }
+        slotRetry.stop();
         Qt.callLater(root.evaluate);
     }
 
@@ -115,27 +143,44 @@ Item {
             root._trippedHere = false;
             root._clearReport();
             tick.stop();
+            slotRetry.stop();
             return;
         }
-        const loader = root.slot();
-        if (!loader || !loader.active) {
+        if (root._trippedHere) {
+            tick.stop();
+            slotRetry.stop();
+            return;
+        }
+        const loader = root._bindSlot();
+        if (!loader) {
             root._armedAt = 0;
             root._report("inactive");
+            tick.stop();
+            if (root._slotRetries < 20) {
+                root._slotRetries += 1;
+                slotRetry.restart();
+            }
+            return;
+        }
+        root._slotRetries = 0;
+        slotRetry.stop();
+        if (!loader.active) {
+            root._armedAt = 0;
+            root._report("inactive");
+            tick.stop();
             return;
         }
         const item = loader.item;
         if (item === null) {
             root._armedAt = 0;
-            if (!tick.running)
-                tick.start();
+            root._tickAt(root.activeTickInterval);
             return;
         }
         if (root._armedAt === 0)
             root._armedAt = Date.now();
         if (root._armedAt > Date.now()) {
             root._report("waiting");
-            if (!tick.running)
-                tick.start();
+            root._tickAt(root.activeTickInterval);
             return;
         }
         const state = {
@@ -156,12 +201,12 @@ Item {
             }
             root.restarts = 0;
             root._report("ready");
+            root._tickAt(root.settledTickInterval);
             return;
         }
         if (verdict === "wait") {
             root._report("waiting");
-            if (!tick.running)
-                tick.start();
+            root._tickAt(root.activeTickInterval);
             return;
         }
         if (verdict === "restart") {
@@ -173,8 +218,7 @@ Item {
                 if (!root || !loader)
                     return;
                 loader.serviceRestarting = false;
-                if (!tick.running)
-                    tick.start();
+                root._tickAt(root.activeTickInterval);
             });
             LogService.warn("service", "unit " + root.unit.unitId + " not ready; restarting ("
                 + root.restarts + "/" + root.maxRestarts + ")");
@@ -188,10 +232,12 @@ Item {
             LogService.error("service", "unit " + root.unit.unitId
                 + " failed its [service] health contract; tripped until the unit is toggled");
             tick.stop();
+            slotRetry.stop();
             return;
         }
         root._report("disabled");
         tick.stop();
+        slotRetry.stop();
     }
 
     Timer {
@@ -201,6 +247,30 @@ Item {
         repeat: true
         running: false
         onTriggered: root.evaluate()
+    }
+
+    Timer {
+        id: slotRetry
+
+        interval: 250
+        repeat: false
+        onTriggered: root.evaluate()
+    }
+
+    Connections {
+        target: root.slotLoader
+
+        function onActiveChanged() {
+            root._onLoaderChanged();
+        }
+
+        function onItemChanged() {
+            root._onLoaderChanged();
+        }
+
+        function onStatusChanged() {
+            root._onLoaderChanged();
+        }
     }
 
     onUnitChanged: {
@@ -230,6 +300,7 @@ Item {
 
     Component.onDestruction: {
         tick.stop();
+        slotRetry.stop();
         root._clearReport();
     }
 }

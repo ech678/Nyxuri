@@ -232,8 +232,13 @@ class TestShellContractsR(unittest.TestCase):
             self.assertTrue(ok)
             mock_kill.assert_any_call(12345, signal.SIGTERM)
 
-        # 3. Crash recovery rolls back ledger and restores old shell
-        with patch("nyxuri.host.shell.probe_running_shells", return_value=[("noctalia", 1111)]), \
+        # 3. Crash recovery rolls back ledger and restores old shell (strictly isolated)
+        with TempEnv(), \
+             patch("nyxuri.host.shell.ensure_compositor_gateway_scripts"), \
+             patch("nyxuri.host.shell.capture_active_theme_state", return_value=("dark", None)), \
+             patch("nyxuri.host.shell.handoff_theme_state") as mock_handoff, \
+             patch("nyxuri.host.shell.write_startup_record"), \
+             patch("nyxuri.host.shell.probe_running_shells", return_value=[("noctalia", 1111)]), \
              patch("nyxuri.host.shell.stop_all_shell_instances", return_value=True), \
              patch("nyxuri.host.shell.stop_shell_process", return_value=True), \
              patch("nyxuri.host.shell.spawn_shell") as mock_spawn, \
@@ -249,6 +254,7 @@ class TestShellContractsR(unittest.TestCase):
             self.assertFalse(ok)
             self.assertIn("failed readiness probe", msg)
             self.assertEqual(active_shell(), "noctalia")
+            mock_handoff.assert_called_once()
 
     def test_r3_brand_paths_and_toml_i18n_contracts(self):
         """R3 Contract: Brand convergence, nyxuri namespace, and TOML translation dictionaries."""
@@ -1089,7 +1095,7 @@ class TestShellContractsR(unittest.TestCase):
         self.assertNotIn('target: "control-center"', app)
         self.assertIn('target: "unit"', app)
         self.assertIn('target: "theme"', app)
-        self.assertIn("ThemeService.setThemeMode(mode)", app)
+        self.assertIn('ThemeService.setThemeMode(mode, true, "ipc")', app)
         self.assertIn("ThemeService.toggleThemeMode()", app)
         self.assertIn("PersonalizationConfig.themeMode;", app)
 
@@ -1201,30 +1207,33 @@ class TestShellContractsR(unittest.TestCase):
         self.assertNotIn("Quickshell.Io", page)
         self.assertNotIn("Timer {", page)
 
-        # 3. The service owns the only sampler and the only export writer.
+        # 3. ShellControlService owns sampling; ShellDiagnosticsService owns host diagnostics & export.
         service = read("plugins/settings/ShellControlService.qml")
-        self.assertIn("import \"pages/ShellDiagnostics.js\" as ShellDiagnostics", service)
         self.assertIn("import \"pages/ShellSamplerMath.js\" as SamplerMath", service)
         self.assertIn("readonly property bool samplingActive: pageMounted && UiPreferences.controlPlaneResourceSampling",
                       service)
         self.assertIn("interval: root.sampleIntervalMs", service)
         self.assertIn('path: "/proc/self/status"', service)
         self.assertIn('path: "/proc/self/stat"', service)
-        self.assertIn("atomicWrites: true", service)
         self.assertIn("Component.onDestruction:", service)
+
+        diagnostics_service = read("services/shell/ShellDiagnosticsService.qml")
+        self.assertIn("import \"ShellDiagnostics.js\" as ShellDiagnostics", diagnostics_service)
+        self.assertIn("atomicWrites: true", diagnostics_service)
+        self.assertIn("Component.onDestruction:", diagnostics_service)
         # External command only through the argv-array Process, never a shell
         # string and never execDetached outside the gateway.
-        self.assertIn('["mkdir", "-p", root.diagnosticsDir]', service)
-        self.assertNotIn("execDetached", service)
-        self.assertNotIn('"sh"', service)
-        self.assertNotIn('"bash"', service)
+        self.assertIn('["mkdir", "-p", root.diagnosticsDir]', diagnostics_service)
+        self.assertNotIn("execDetached", diagnostics_service)
+        self.assertNotIn('"sh"', diagnostics_service)
+        self.assertNotIn('"bash"', diagnostics_service)
 
         # 4. Sampling math and diagnostics sanitization are pure JS seams.
         sampler_math = read("plugins/settings/pages/ShellSamplerMath.js")
         self.assertIn(".pragma library", sampler_math)
         self.assertNotIn("Quickshell", sampler_math)
         self.assertNotIn("XMLHttpRequest", sampler_math)
-        diagnostics_js = read("plugins/settings/pages/ShellDiagnostics.js")
+        diagnostics_js = read("services/shell/ShellDiagnostics.js")
         self.assertIn(".pragma library", diagnostics_js)
         self.assertNotIn("Quickshell", diagnostics_js)
         self.assertNotIn("XMLHttpRequest", diagnostics_js)
@@ -1255,11 +1264,10 @@ class TestShellContractsR(unittest.TestCase):
         self.assertIn("readonly property bool reconnecting: reconnectTimer.running", umbriel)
         self.assertIn("function reconnect()", umbriel)
 
-        # 7. IPC diagnostics() delegates; shell.qml stays a thin assembler.
+        # 7. IPC diagnostics() delegates to host-owned ShellDiagnosticsService.
         app = read("shell.qml")
         self.assertIn("function diagnostics(): string", app)
-        self.assertIn("const host = ActionGateway.settingsHost;", app)
-        self.assertIn("host.diagnosticsJson()", app)
+        self.assertIn("ShellDiagnosticsService.diagnosticsJson()", app)
         self.assertNotIn("JSON.stringify(ShellControlService.buildDiagnostics()", app)
 
         # 8. The manifest search anchors carry the new route and sections

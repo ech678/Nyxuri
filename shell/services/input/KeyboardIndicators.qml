@@ -19,6 +19,10 @@ Singleton {
 
     property list<string> capsLockPaths: []
     property list<string> numLockPaths: []
+    property int _refCount: 0
+    readonly property bool hasConsumers: root._refCount > 0
+    readonly property bool active: !root._destroying && root.hasConsumers
+    property bool _popupReady: false
     property var _capsLockStates: ({})
     property var _numLockStates: ({})
     property string _knownLayoutName: ""
@@ -48,6 +52,30 @@ Singleton {
     readonly property string numMaterialIcon: "dialpad"
     readonly property string popupMaterialIcon: root.popupKind === "layout" ? "language" : root.popupKind === "caps" ? root.capsMaterialIcon : root.popupKind === "submap" ? "keyboard" : root.numMaterialIcon
 
+    function acquire() {
+        root._refCount += 1;
+        if (root._refCount === 1 && !root._destroying)
+            root.refreshLedPaths();
+    }
+
+    function release() {
+        root._refCount = Math.max(0, root._refCount - 1);
+        if (!root.hasConsumers)
+            root._stopMonitoring();
+    }
+
+    function _stopMonitoring() {
+        ledDiscoveryProc.running = false;
+        root._capsLockStates = ({});
+        root._numLockStates = ({});
+        root._numLockReliable = false;
+        root._lastRawNumLockState = null;
+        root.capsLock = false;
+        root.numLock = false;
+        root.capsLockPaths = [];
+        root.numLockPaths = [];
+    }
+
     function refreshLedPaths() {
         if (!ledDiscoveryProc.running)
             ledDiscoveryProc.running = true;
@@ -68,7 +96,7 @@ Singleton {
     }
 
     function _setPopup(kind, active, text) {
-        if (!root.ready)
+        if (!root._popupReady)
             return;
         if (kind === "layout" && !root.showLayoutPopup)
             return;
@@ -225,7 +253,7 @@ Singleton {
     // FileView watch above still gives instant feedback where it works.
     Timer {
         interval: 500
-        running: !root._destroying && (root.capsLockPaths.length + root.numLockPaths.length) > 0
+        running: root.active && (root.capsLockPaths.length + root.numLockPaths.length) > 0
         repeat: true
         onTriggered: {
             for (let index = 0; index < capsViews.count; index += 1) {
@@ -244,7 +272,7 @@ Singleton {
     Instantiator {
         id: capsViews
 
-        model: root.capsLockPaths
+        model: root.active ? root.capsLockPaths : []
         delegate: FileView {
             required property string modelData
 
@@ -259,7 +287,7 @@ Singleton {
     Instantiator {
         id: numViews
 
-        model: root.numLockPaths
+        model: root.active ? root.numLockPaths : []
         delegate: FileView {
             required property string modelData
 
@@ -273,16 +301,17 @@ Singleton {
 
     Timer {
         interval: 8000
-        running: !root._destroying
+        running: root.active
         repeat: true
         onTriggered: root.refreshLedPaths()
     }
 
     Timer {
         interval: 1200
-        running: true
+        running: !root._popupReady
         repeat: false
         onTriggered: {
+            root._popupReady = true;
             root.ready = true;
             root._knownLayoutName = root.currentLayoutName;
         }
@@ -315,13 +344,13 @@ Singleton {
 
     Component.onCompleted: {
         root._knownLayoutName = root.currentLayoutName;
-        root.refreshLedPaths();
+        if (root.active)
+            root.refreshLedPaths();
     }
 
     Component.onDestruction: {
         root._destroying = true;
-        ledDiscoveryProc.running = false;
-        root.capsLockPaths = [];
-        root.numLockPaths = [];
+        root._refCount = 0;
+        root._stopMonitoring();
     }
 }

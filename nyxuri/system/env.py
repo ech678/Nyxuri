@@ -377,8 +377,15 @@ atexit.register(release_lock)
 # --- Rolling Log Engine ---
 
 
-def init_logger() -> None:
+def init_logger(*, append_only: bool = False) -> None:
     env = get_env()
+    if append_only:
+        _STATE.log_file = env.state_dir / "install.log"
+        try:
+            env.state_dir.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            pass
+        return
     env.state_dir.mkdir(parents=True, exist_ok=True)
     _STATE.log_file = env.state_dir / "install.log"
 
