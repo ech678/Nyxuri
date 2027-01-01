@@ -14,19 +14,24 @@ class SidebarScrollChromeTest(unittest.TestCase):
     def test_quick_settings_uses_unified_sheet_and_scroll_mask(self):
         qs_sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
         qs_panel = (QUICKSETTINGS / "QuickSettings.qml").read_text(encoding="utf-8")
-        # Android 16 QPR1 layout: one full-height M3 sheet, no nested cards.
+        # Android 16/17 layout: borderless sheet (Plan B) or true frameless floating
+        # controls (Plan A), with detached media island beneath the QS panel.
         self.assertNotIn("FloatingCardSurface {", qs_sidebar)
+        self.assertNotIn("id: unifiedIsland", qs_sidebar)
         self.assertIn("SidebarSheetFrame {", qs_sidebar)
-        self.assertIn("FloatingIsland {", qs_sidebar)
+        self.assertIn("id: mediaIsland", qs_sidebar)
+        self.assertIn("id: subViewSurface", qs_sidebar)
         self.assertIn("QuickSettings {", qs_sidebar)
         self.assertIn("SidebarFlickable {", qs_panel)
         self.assertIn("maskCornerRadius: M3Tokens.shape.large", qs_panel)
-        self.assertIn("maskBottomCorners: true", qs_panel)
+        self.assertIn("maskBottomCorners: !root.frameless || contentHeight > height + 1", qs_panel)
         self.assertIn("contentHeight: contentColumn.implicitHeight", qs_panel)
-        # Main content order: header actions -> sliders -> tile grid -> fixed media.
-        self.assertLess(qs_panel.index("id: editButton"), qs_panel.index("QuickSliders {"))
+        # Main content order: compact top strip -> headerless paired sliders -> tile grid.
+        self.assertIn("id: headerRow", qs_panel)
+        self.assertNotIn("MediaPlayerCard {", qs_panel)
+        self.assertLess(qs_panel.index("id: headerRow"), qs_panel.index("QuickSliders {"))
         self.assertLess(qs_panel.index("QuickSliders {"), qs_panel.index("AndroidQuickPanel {"))
-        self.assertLess(qs_panel.index("AndroidQuickPanel {"), qs_panel.index("MediaPlayerCard {"))
+        self.assertLess(qs_sidebar.index("SidebarSheetFrame {"), qs_sidebar.index("id: mediaIsland"))
         flickable = (SIDEBARS / "common" / "SidebarFlickable.qml").read_text(encoding="utf-8")
         self.assertIn("layer.enabled: root.maskCornerRadius > 0 && (root.maskTopCorners || root.maskBottomCorners)", flickable)
         self.assertIn("maskSource: Rectangle", flickable)
@@ -47,7 +52,7 @@ class SidebarScrollChromeTest(unittest.TestCase):
         self.assertIn("M3Tokens.dp(PersonalizationConfig.quickSettingsWidth)", text)
         self.assertIn('readonly property bool fullHeight: PersonalizationConfig.quickSettingsHeightMode === "full"', text)
         self.assertIn("property real sheetHeight: root.fullHeight", text)
-        self.assertIn("Math.min(root.availableTotalHeight, Math.max(M3Tokens.dp(260), root.desiredContentHeight))", text)
+        self.assertIn("Math.min(root.maxSheetHeight, Math.max(M3Tokens.dp(260), root.subViewFloorHeight, root.desiredContentHeight))", text)
         self.assertIn("quickSettingsLoader.item ? Math.ceil(quickSettingsLoader.item.desiredHeight) : 0", text)
         self.assertIn("readonly property alias blurBackgroundItem: sheetFrame.blurItem", text)
         settings = (SIDEBARS / "SidebarAppearanceSection.qml").read_text(encoding="utf-8")

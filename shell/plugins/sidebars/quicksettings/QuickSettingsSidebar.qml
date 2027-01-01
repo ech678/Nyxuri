@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.commons
 import qs.services
 import qs.services.bar
+import qs.services.media
 import qs.ui
 import qs.ui.m3 as M3
 import "../common"
@@ -10,7 +11,7 @@ import "../common"
 Item {
     id: root
 
-    signal presentationClosed()
+    signal presentationClosed
 
     property string roleId: "quicksettings"
     property var panelScreen: null
@@ -63,11 +64,15 @@ Item {
     onTopClearanceChanged: root.scheduleAvailableHeightRefresh()
     onBottomClearanceChanged: root.scheduleAvailableHeightRefresh()
 
+    readonly property bool mediaVisible: root.panelPresented && MediaService.active !== null && mediaLoader.item !== null
+    readonly property real mediaGap: M3Tokens.spacing.medium
+    readonly property real mediaReserve: root.mediaVisible ? (mediaLoader.item.implicitHeight + root.mediaGap) : 0
+    readonly property real maxSheetHeight: Math.max(0, root.availableTotalHeight - root.mediaReserve)
+    readonly property real subViewFloorHeight: root.hasSubView ? Math.min(root.maxSheetHeight, M3Tokens.dp(460)) : 0
+
     readonly property bool fullHeight: PersonalizationConfig.quickSettingsHeightMode === "full"
     readonly property real desiredContentHeight: quickSettingsLoader.item ? Math.ceil(quickSettingsLoader.item.desiredHeight) : 0
-    property real sheetHeight: root.fullHeight
-        ? root.availableTotalHeight
-        : Math.min(root.availableTotalHeight, Math.max(M3Tokens.dp(260), root.desiredContentHeight))
+    property real sheetHeight: root.fullHeight ? root.maxSheetHeight : Math.min(root.maxSheetHeight, Math.max(M3Tokens.dp(260), root.subViewFloorHeight, root.desiredContentHeight))
 
     Behavior on sheetHeight {
         enabled: root.panelPresented && root.revealProgress >= 0.99
@@ -81,9 +86,14 @@ Item {
 
     readonly property alias blurBackgroundItem: sheetFrame.blurItem
     readonly property var blurBackgroundItems: {
-        if (root.framed)
-            return sheetFrame.blurItem ? [sheetFrame.blurItem] : [];
-        return unifiedIsland.blurItem ? [unifiedIsland.blurItem] : [];
+        const items = [];
+        if (root.framed && sheetFrame.blurItem)
+            items.push(sheetFrame.blurItem);
+        else if (!root.framed && root.hasSubView && subViewBlurAnchor)
+            items.push(subViewBlurAnchor);
+        if (root.mediaVisible && mediaIsland.blurItem)
+            items.push(mediaIsland.blurItem);
+        return items;
     }
 
     property bool panelPresented: false
@@ -92,7 +102,7 @@ Item {
     readonly property real revealProgress: revealController.spatialProgress
     readonly property bool contentReady: quickSettingsLoader.status === Loader.Ready && quickSettingsLoader.item !== null && quickSettingsLoader.item.readyForPresentation
     readonly property bool contentOperational: root.panelPresented
-    readonly property var mediaCard: quickSettingsLoader.item ? quickSettingsLoader.item.mediaCard : null
+    readonly property var mediaCard: mediaLoader.item
 
     function preparePresentation() {
         root.contentRetained = true;
@@ -134,7 +144,7 @@ Item {
     function containsPoint(hostX, hostY) {
         if (!root.panelPresented)
             return false;
-        return sheetFrame.containsPoint(root, hostX, hostY);
+        return sheetFrame.containsPoint(root, hostX, hostY) || (root.mediaVisible && mediaIsland.containsPoint(root, hostX, hostY));
     }
 
     Component.onCompleted: {
@@ -195,20 +205,47 @@ Item {
         width: root.sidebarWidth
         height: root.sheetHeight
 
-        FloatingIsland {
-            id: unifiedIsland
+        // Frameless mode (Plan A): main QS floats directly with zero outer box.
+        // Dense list subviews raise a soft borderless tonal sheet only while open.
+        Item {
+            id: subViewBlurAnchor
+
+            readonly property real radius: sheetFrame.sheetRadius
+
+            anchors.fill: parent
+            opacity: (!root.framed && root.hasSubView && PersonalizationConfig.sidebarBlurEnabled && root.panelPresented && width > 0 && height > 0 && revealController.effectsProgress >= 0.98) ? 1 : 0
+        }
+
+        M3.Elevation {
+            anchors.fill: subViewSurface
+            visible: !root.framed && subViewSurface.opacity > 0.001
+            level: (!root.framed && root.hasSubView) ? 1 : 0
+            radius: subViewSurface.radius
+            opacity: subViewSurface.opacity
+        }
+
+        M3.Surface {
+            id: subViewSurface
 
             z: 0
             anchors.fill: parent
-            visible: !root.framed
-            active: !root.framed && root.panelPresented
-            originEdge: root.originEdge
-            staggerIndex: 0
-            revealProgress: root.revealProgress
-            spatialProgress: revealController.spatialProgress
-            effectsProgress: revealController.effectsProgress
-            islandRadius: M3Tokens.shape.extraLarge
-            blurEnabled: PersonalizationConfig.sidebarBlurEnabled
+            radius: sheetFrame.sheetRadius
+            tonalElevation: 1
+            surfaceColor: sheetFrame.resolvedSurfaceColor
+            border.width: 0
+            border.color: "transparent"
+            clip: true
+            opacity: (!root.framed && root.hasSubView) ? 1 : 0
+            visible: opacity > 0.001
+            animateRadius: false
+            animateColor: false
+
+            Behavior on opacity {
+                enabled: M3Motion.activeFor(root)
+                M3.EffectsAnim {
+                    speed: M3Motion.fast
+                }
+            }
         }
 
         Item {
@@ -255,6 +292,35 @@ Item {
         }
     }
 
+    // Android 17 modular media island detached beneath the QS panel (auto-hidden when no active player).
+    FloatingIsland {
+        id: mediaIsland
+
+        x: root.cardX
+        y: root.topClearance + root.sheetHeight + root.mediaGap
+        width: root.sidebarWidth
+        height: mediaLoader.item ? mediaLoader.item.implicitHeight : 0
+        active: root.mediaVisible
+        originEdge: root.originEdge
+        staggerIndex: 2
+        revealProgress: root.revealProgress
+        spatialProgress: revealController.spatialProgress
+        effectsProgress: revealController.effectsProgress
+        islandRadius: sheetFrame.sheetRadius
+        borderWidth: 0
+        surfaceColor: sheetFrame.resolvedSurfaceColor
+        blurEnabled: PersonalizationConfig.sidebarBlurEnabled
+
+        Loader {
+            id: mediaLoader
+
+            anchors.fill: parent
+            active: root.contentRetained
+            asynchronous: true
+            sourceComponent: mediaCardComponent
+        }
+    }
+
     Component {
         id: quickSettingsComponent
 
@@ -262,7 +328,17 @@ Item {
             roleId: root.roleId
             screen: root.panelScreen
             foreground: root.contentOperational && !root.hasSubView
-            mediaActive: root.contentOperational
+            frameless: !root.framed
+        }
+    }
+
+    Component {
+        id: mediaCardComponent
+
+        MediaPlayerCard {
+            activeTracking: root.mediaVisible
+            expanded: !PersonalizationConfig.sidebarMediaCardCompact
+            cardRadius: mediaIsland.islandRadius
         }
     }
 

@@ -244,22 +244,46 @@ class TestSidebarsRefresh(unittest.TestCase):
     def test_restored_quicksettings_places_media_card_at_bottom(self):
         qs_sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
         qs_panel = (QUICKSETTINGS / "QuickSettings.qml").read_text(encoding="utf-8")
+        qs_toggle = (QUICKSETTINGS / "QuickToggleButton.qml").read_text(encoding="utf-8")
+        qs_sliders = (QUICKSETTINGS / "QuickSliders.qml").read_text(encoding="utf-8")
+        sheet_frame = (COMMON / "SidebarSheetFrame.qml").read_text(encoding="utf-8")
         host_win = (SIDEBARS / "SidebarHostWindow.qml").read_text(encoding="utf-8")
-        # One unified M3 sheet (framed SidebarSheetFrame, or frameless
-        # FloatingIsland) hosts both the main panel and lazy subviews.
+        # Borderless M3 sheet (framed) or true frameless floating controls,
+        # with a detached FloatingIsland media card below the QS panel.
         self.assertIn("SidebarSheetFrame {", qs_sidebar)
-        self.assertIn("FloatingIsland {", qs_sidebar)
+        self.assertNotIn("id: unifiedIsland", qs_sidebar)
+        self.assertIn("id: mediaIsland", qs_sidebar)
+        self.assertNotIn("id: shadeScrim", qs_sidebar)
+        self.assertIn("id: subViewSurface", qs_sidebar)
         self.assertIn("QuickSettings {", qs_sidebar)
         self.assertIn("quickSettingsLoader", qs_sidebar)
         self.assertIn("subViewLoader", qs_sidebar)
-        self.assertIn("readonly property var mediaCard: quickSettingsLoader.item ? quickSettingsLoader.item.mediaCard : null", qs_sidebar)
-        # Fixed media card at the bottom of the sheet, below the scrollable
-        # sliders and tile grid; actions live in the header row for desktop ergonomics.
+        self.assertIn("readonly property var mediaCard: mediaLoader.item", qs_sidebar)
+        self.assertIn("mediaIsland.blurItem", qs_sidebar)
+        self.assertIn("mediaIsland.containsPoint(root, hostX, hostY)", qs_sidebar)
+        # Compact Android 16 Desktop top strip (no title/clock/battery/embedded media) -> paired sliders -> tile grid.
+        self.assertIn("id: headerRow", qs_panel)
+        self.assertNotIn("MediaPlayerCard {", qs_panel)
+        self.assertNotIn("batteryPill", qs_panel)
+        self.assertNotIn('I18n.tr("Quick Settings")', qs_panel)
         self.assertLess(qs_panel.index("id: headerRow"), qs_panel.index("id: sidebarScroll"))
-        self.assertLess(qs_panel.index("id: sidebarScroll"), qs_panel.index("id: mediaCardItem"))
         self.assertIn("id: editButton", qs_panel)
         self.assertIn("id: settingsButton", qs_panel)
         self.assertIn("id: powerButton", qs_panel)
+        self.assertIn("id: nightButton", qs_sliders)
+        self.assertIn("id: audioDetailsButton", qs_sliders)
+        # Android 16 QPR1 monolithic dual-target tile & headerless M3E sliders.
+        self.assertIn("readonly property bool dualTarget:", qs_toggle)
+        self.assertIn("id: iconBox", qs_toggle)
+        self.assertIn("M3Tokens.innerRadius(root.bodyRadius, root.innerPad)", qs_toggle)
+        self.assertIn("Qt.alpha(M3Tokens.color.m3scrim, 0.30)", qs_toggle)
+        self.assertNotIn("splitLayout", qs_toggle)
+        self.assertNotIn("chevron_right", qs_toggle)
+        self.assertNotIn("SliderHeader", qs_sliders)
+        self.assertIn('insetIconAnchor: "end"', qs_sliders)
+        # Borderless soft tonal sheet (no harsh 1px outline or Lowest dark slab).
+        self.assertIn("border.width: 0", sheet_frame)
+        self.assertIn("borderWidth: 0", qs_sidebar)
         # Host blur & Esc contract
         self.assertIn("backgroundItem: root.primaryBlurBackgroundItem()", host_win)
         self.assertIn("additionalBackgroundItems: root.blurBackgroundItems()", host_win)
@@ -359,9 +383,10 @@ Item {
     }
 
     Component.onCompleted: {
-        // SidebarSheetFrame: 32dp radius, 16dp padding (concentric 16dp inner), dark mode Lowest surface
+        // SidebarSheetFrame: 32dp radius, 16dp padding (concentric 16dp inner), borderless warm Low surface
         if (!sheet.visible || !sheet.blurItem || sheet.sheetRadius !== 32 || sheet.contentPadding !== 16) { Qt.exit(10); return; }
-        if (sheet.surfaceItem.surfaceColor.r !== M3Tokens.color.m3surfaceContainerLowest.r) { Qt.exit(11); return; }
+        if (sheet.surfaceItem.surfaceColor.r !== M3Tokens.color.m3surfaceContainerLow.r) { Qt.exit(11); return; }
+        if (sheet.surfaceItem.border.width !== 0) { Qt.exit(16); return; }
         sheet.framed = false;
         if (sheet.contentPadding !== 0) { Qt.exit(12); return; }
         // SegmentedGroup syncs first/last edges and highlighted row uses primaryContainer

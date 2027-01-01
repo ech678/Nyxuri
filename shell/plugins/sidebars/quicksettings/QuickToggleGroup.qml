@@ -13,12 +13,12 @@ Rectangle {
 
     function firstButtonRadius() {
         const buttons = row.buttonItems();
-        return buttons.length > 0 ? buttons[0].radius + root.padding : Appearance.rounding.small;
+        return buttons.length > 0 ? buttons[0].radius + root.padding : M3Tokens.shape.small;
     }
 
     function lastButtonRadius() {
         const buttons = row.buttonItems();
-        return buttons.length > 0 ? buttons[buttons.length - 1].radius + root.padding : Appearance.rounding.small;
+        return buttons.length > 0 ? buttons[buttons.length - 1].radius + root.padding : M3Tokens.shape.small;
     }
 
     color: "transparent"
@@ -34,7 +34,7 @@ Rectangle {
         id: row
         anchors.fill: parent
         anchors.margins: root.padding
-        spacing: 6
+        spacing: M3Tokens.spacing.small
 
         property int clickIndex: -1
         property int childrenCount: 0

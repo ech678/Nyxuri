@@ -113,7 +113,7 @@ class TestMediaClickSurfaceContracts(unittest.TestCase):
         self.assertIn('popupMode: "dock"', defaults)
         options = _read("plugins/bar/options/MediaOptions.qml")
         self.assertIn('label: I18n.tr("Sidebar media controls")', options)
-        self.assertIn("MediaPlayerCard {", _read("plugins/sidebars/quicksettings/QuickSettings.qml"))
+        self.assertIn("MediaPlayerCard {", _read("plugins/sidebars/quicksettings/QuickSettingsSidebar.qml"))
 
     def test_bar_mode_keeps_the_anchored_popup(self):
         media = _read("plugins/bar/widgets/media/Media.qml")

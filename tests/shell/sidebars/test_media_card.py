@@ -88,13 +88,13 @@ class TestMediaCardContracts(unittest.TestCase):
         self.assertNotIn("primaryPlayer", card)
         self.assertIn("function closeOutputs()", card)
         self.assertIn("mediaCard.closeOutputs()", sidebar)
-        # The card is embedded in the unified Quick Settings sheet and reached
-        # through the lazy panel loader.
-        self.assertIn("MediaPlayerCard {", panel)
-        self.assertIn("activeTracking: root.mediaActive", panel)
-        self.assertIn("mediaActive: root.contentOperational", sidebar)
-        self.assertIn("readonly property var mediaCard: quickSettingsLoader.item ? quickSettingsLoader.item.mediaCard : null", sidebar)
-        self.assertIn("cardRadius: M3Tokens.innerRadius(M3Tokens.shape.extraLargeIncreased, root.outerPadding)", panel)
+        # The card lives in a detached FloatingIsland beneath the QS panel.
+        self.assertNotIn("MediaPlayerCard {", panel)
+        self.assertIn("MediaPlayerCard {", sidebar)
+        self.assertIn("id: mediaIsland", sidebar)
+        self.assertIn("activeTracking: root.mediaVisible", sidebar)
+        self.assertIn("readonly property var mediaCard: mediaLoader.item", sidebar)
+        self.assertIn("cardRadius: mediaIsland.islandRadius", sidebar)
         self.assertIn("antialiasing: true", sheet_frame)
         self.assertIn("VolumeService.outputDevices", card)
         self.assertIn("MediaSeekBar {", card)
@@ -129,7 +129,7 @@ class TestMediaCardContracts(unittest.TestCase):
 
     def test_media_card_supports_compact_mode(self):
         card = (QUICKSETTINGS / "MediaPlayerCard.qml").read_text(encoding="utf-8")
-        panel = (QUICKSETTINGS / "QuickSettings.qml").read_text(encoding="utf-8")
+        sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
         sidebars_dir = SHELL / "plugins" / "sidebars"
         settings_page = "\n".join(
             p.read_text(encoding="utf-8")
@@ -137,7 +137,7 @@ class TestMediaCardContracts(unittest.TestCase):
         )
         self.assertIn("implicitHeight: expanded ? 172 : 124", card)
         self.assertIn("seekBar.cancelSeek()", card)
-        self.assertIn("expanded: !PersonalizationConfig.sidebarMediaCardCompact", panel)
+        self.assertIn("expanded: !PersonalizationConfig.sidebarMediaCardCompact", sidebar)
         self.assertIn("PersonalizationConfig.sidebarMediaCardCompact", settings_page)
         self.assertIn("PersonalizationConfig.setSidebarMediaCardCompact", settings_page)
 

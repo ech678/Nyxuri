@@ -19,14 +19,38 @@ Singleton {
 
     function defaultToggles() {
         return [
-            { "type": "network", "size": 2 },
-            { "type": "bluetooth", "size": 2 },
-            { "type": "night", "size": 2 },
-            { "type": "audio", "size": 1 },
-            { "type": "mic", "size": 1 },
-            { "type": "caffeine", "size": 2 },
-            { "type": "theme", "size": 1 },
-            { "type": "dnd", "size": 1 }
+            {
+                "type": "network",
+                "size": 2
+            },
+            {
+                "type": "bluetooth",
+                "size": 2
+            },
+            {
+                "type": "night",
+                "size": 2
+            },
+            {
+                "type": "audio",
+                "size": 1
+            },
+            {
+                "type": "mic",
+                "size": 1
+            },
+            {
+                "type": "caffeine",
+                "size": 2
+            },
+            {
+                "type": "theme",
+                "size": 1
+            },
+            {
+                "type": "dnd",
+                "size": 1
+            }
         ];
     }
 
@@ -88,6 +112,37 @@ Singleton {
             "size": current.size === 2 ? 1 : 2
         };
         root.refreshBindings();
+    }
+
+    function setSize(type, size) {
+        const index = root.indexOfType(type);
+        if (index === -1)
+            return;
+
+        const normalized = Number(size) === 2 ? 2 : 1;
+        const current = root.toggles[index];
+        if (current.size === normalized)
+            return;
+
+        root.toggles[index] = {
+            "type": current.type,
+            "size": normalized
+        };
+        root.refreshBindings();
+    }
+
+    function swap(fromType, toType) {
+        const fromIndex = root.indexOfType(fromType);
+        const toIndex = root.indexOfType(toType);
+        if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex)
+            return;
+
+        const next = root.toggles.slice();
+        const temp = next[fromIndex];
+        next[fromIndex] = next[toIndex];
+        next[toIndex] = temp;
+        root.toggles = next;
+        root.save();
     }
 
     function move(type, offset) {

@@ -1,3 +1,6 @@
+// Android 16 Desktop compact Quick Settings panel (no title/clock/battery):
+// minimal top strip (bare edit + settings left, calm tonal power right) ->
+// paired headerless sliders with companion buttons -> 4-column recessed tile grid.
 import QtQuick
 import QtQuick.Layouts
 import qs.commons
@@ -16,12 +19,13 @@ Item {
     property string roleId: "quicksettings"
     property var screen: null
     property bool foreground: false
-    property bool mediaActive: true
     property bool editMode: false
+    property bool frameless: false
+    property string _feedbackText: ""
 
     readonly property string defaultView: SidebarPolicy.defaultView(root.roleId)
     readonly property string activeView: WidgetState.sidebarView(root.roleId) || root.defaultView
-    readonly property alias mediaCard: mediaCardItem
+    readonly property bool darkMode: Appearance.m3colors.darkmode
 
     function toggleView(view) {
         WidgetState.setSidebarView(root.roleId, root.activeView === view ? root.defaultView : view);
@@ -32,6 +36,14 @@ Item {
         root.toggleView(view);
         if (openSidebar)
             WidgetState.setSidebarOpen(root.roleId, true);
+    }
+
+    function showFeedback(message) {
+        root._feedbackText = String(message || "");
+        if (root._feedbackText.length > 0)
+            feedbackTimer.restart();
+        else
+            feedbackTimer.stop();
     }
 
     readonly property string displayColorConsumerId: root.roleId + "." + String(root.screen ? root.screen.name : "default")
@@ -46,12 +58,19 @@ Item {
 
     readonly property bool readyForPresentation: true
     readonly property bool capturesWheel: quickPanel.capturesWheel
-    readonly property real outerPadding: M3Tokens.padding.large
-    readonly property real desiredHeight: Math.ceil(root.outerPadding * 2 + headerRow.implicitHeight + M3Tokens.spacing.medium + contentColumn.implicitHeight + M3Tokens.spacing.medium + mediaCardItem.implicitHeight)
+    readonly property real outerPadding: root.frameless ? 0 : M3Tokens.padding.large
+    readonly property real desiredHeight: Math.ceil(root.outerPadding * 2 + headerRow.implicitHeight + M3Tokens.spacing.small + contentColumn.implicitHeight)
 
     function capturesWheelAt(x, y) {
         const pt = quickPanel.mapFromItem(root, x, y);
         return quickPanel.capturesWheelAt(pt.x, pt.y);
+    }
+
+    Timer {
+        id: feedbackTimer
+
+        interval: 2000
+        onTriggered: root._feedbackText = ""
     }
 
     implicitHeight: desiredHeight
@@ -65,54 +84,13 @@ Item {
             id: headerRow
 
             Layout.fillWidth: true
-            spacing: M3Tokens.spacing.small
-
-            M3.Label {
-                Layout.fillWidth: true
-                role: "titleLarge"
-                emphasized: true
-                text: I18n.tr("Quick Settings")
-                color: M3Tokens.color.m3onSurface
-                elide: Text.ElideRight
-                maximumLineCount: 1
-            }
-
-            M3.Surface {
-                id: batteryPill
-
-                visible: Battery.available
-                implicitWidth: batteryRow.implicitWidth + M3Tokens.padding.small * 2
-                implicitHeight: M3Tokens.dp(32)
-                radius: height / 2
-                surfaceColor: Battery.isCharging ? M3Tokens.color.m3primaryContainer : M3Tokens.color.m3surfaceContainerHigh
-                animateRadius: false
-                animateColor: false
-
-                RowLayout {
-                    id: batteryRow
-
-                    anchors.centerIn: parent
-                    spacing: M3Tokens.spacing.extraSmall
-
-                    MaterialSymbol {
-                        text: Battery.isCharging ? "battery_charging_full" : "battery_std"
-                        iconSize: M3Tokens.dp(16)
-                        color: Battery.isCharging ? M3Tokens.color.m3onPrimaryContainer : M3Tokens.color.m3onSurfaceVariant
-                    }
-
-                    M3.Label {
-                        role: "labelMedium"
-                        text: Math.round(Battery.percentage) + "%"
-                        color: Battery.isCharging ? M3Tokens.color.m3onPrimaryContainer : M3Tokens.color.m3onSurfaceVariant
-                    }
-                }
-            }
+            spacing: M3Tokens.spacing.extraSmall
 
             M3.IconButton {
                 id: editButton
 
                 size: "xs"
-                variant: "tonal"
+                variant: root.editMode ? "tonal" : "standard"
                 toggleable: true
                 autoToggle: false
                 checked: root.editMode
@@ -130,7 +108,7 @@ Item {
                 id: settingsButton
 
                 size: "xs"
-                variant: "tonal"
+                variant: "standard"
                 icon: "settings"
                 accessibleName: I18n.tr("Settings")
                 onClicked: {
@@ -144,19 +122,73 @@ Item {
                 }
             }
 
-            M3.IconButton {
+            Item {
+                Layout.fillWidth: true
+                implicitHeight: M3Tokens.dp(32)
+
+                M3.Label {
+                    anchors.centerIn: parent
+                    width: Math.min(implicitWidth, Math.max(0, parent.width - M3Tokens.padding.small))
+                    role: "bodySmall"
+                    text: root._feedbackText
+                    color: M3Tokens.color.m3onSurfaceVariant
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                    opacity: (!root.editMode && root._feedbackText.length > 0) ? 1 : 0
+                    visible: opacity > 0.001
+
+                    Behavior on opacity {
+                        enabled: M3Motion.activeFor(root)
+                        M3.EffectsAnim {
+                            speed: M3Motion.fast
+                        }
+                    }
+                }
+            }
+
+            M3.Surface {
                 id: powerButton
 
-                size: "xs"
-                variant: "tonal"
-                tone: "error"
-                icon: "power_settings_new"
-                accessibleName: I18n.tr("Power")
-                onClicked: ActionGateway.requestSessionOpen(root.screen)
+                implicitWidth: M3Tokens.dp(56)
+                implicitHeight: M3Tokens.dp(36)
+                radius: powerMouse.pressed ? M3Tokens.shape.medium : height / 2
+                surfaceColor: root.darkMode ? Qt.alpha(M3Tokens.color.m3scrim, 0.30) : Qt.alpha(M3Tokens.color.m3onSurface, 0.06)
+                tonalElevation: 0
+                animateRadius: true
+                animateColor: true
+                radiusAnimSpeed: M3Motion.fast
+                colorAnimSpeed: M3Motion.fast
+                Accessible.role: Accessible.Button
+                Accessible.name: I18n.tr("Power")
+
+                M3.StateLayer {
+                    anchors.fill: parent
+                    hovered: powerMouse.containsMouse
+                    pressed: powerMouse.pressed
+                    color: M3Tokens.color.m3onSurface
+                    pressX: powerMouse.mouseX
+                    pressY: powerMouse.mouseY
+                }
+
+                MaterialSymbol {
+                    anchors.centerIn: parent
+                    text: "power_settings_new"
+                    iconSize: M3Tokens.dp(20)
+                    color: M3Tokens.color.m3onSurface
+                }
+
+                MouseArea {
+                    id: powerMouse
+
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: ActionGateway.requestSessionOpen(root.screen)
+                }
 
                 PopupToolTip {
-                    extraVisibleCondition: powerButton.hovered
-                    text: powerButton.accessibleName
+                    extraVisibleCondition: powerMouse.containsMouse
+                    text: I18n.tr("Power")
                 }
             }
         }
@@ -166,10 +198,10 @@ Item {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.topMargin: M3Tokens.spacing.medium
+            Layout.topMargin: M3Tokens.spacing.small
             maskCornerRadius: M3Tokens.shape.large
             maskTopCorners: false
-            maskBottomCorners: true
+            maskBottomCorners: !root.frameless || contentHeight > height + 1
             contentWidth: width
             contentHeight: contentColumn.implicitHeight
             boundsBehavior: Flickable.StopAtBounds
@@ -178,13 +210,14 @@ Item {
                 id: contentColumn
 
                 width: sidebarScroll.width
-                spacing: M3Tokens.spacing.medium
+                spacing: M3Tokens.spacing.small
 
                 QuickSliders {
                     id: sliders
 
                     Layout.fillWidth: true
                     screen: root.screen
+                    frameless: root.frameless
                     onSubViewRequested: (view, openSidebar) => root.applySubViewRequest(view, openSidebar)
                 }
 
@@ -194,19 +227,11 @@ Item {
                     Layout.fillWidth: true
                     Layout.bottomMargin: root.editMode ? M3Tokens.padding.small : 0
                     editMode: root.editMode
+                    frameless: root.frameless
                     onSubViewRequested: (view, openSidebar) => root.applySubViewRequest(view, openSidebar)
+                    onStatusFeedback: message => root.showFeedback(message)
                 }
             }
-        }
-
-        MediaPlayerCard {
-            id: mediaCardItem
-
-            Layout.fillWidth: true
-            Layout.topMargin: M3Tokens.spacing.medium
-            activeTracking: root.mediaActive
-            expanded: !PersonalizationConfig.sidebarMediaCardCompact
-            cardRadius: M3Tokens.innerRadius(M3Tokens.shape.extraLargeIncreased, root.outerPadding)
         }
     }
 }

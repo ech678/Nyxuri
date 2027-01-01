@@ -20,12 +20,15 @@ Item {
     property bool showValueIndicator: true
     property var valueFormatter: null
     property string insetIcon: ""
+    property string insetIconAnchor: "start" // "start" | "end"
     property bool wheelEnabled: false
     property bool autoUpdateValue: true
     property bool forcePressed: false
     property string accessibleName: ""
     property color activeColorOverride: "transparent"
     property color activeOnColorOverride: "transparent"
+    property color inactiveColorOverride: "transparent"
+    property color inactiveOnColorOverride: "transparent"
     property real markerRatio: -1.0
     property bool showMarker: true
     property real outerCornerOverride: -1
@@ -39,15 +42,41 @@ Item {
     readonly property var _spec: {
         switch (root.size) {
         case "s":
-            return { track: 24, handleLen: 44, outerRad: M3Tokens.shape.small, insetIcon: 0 };
+            return {
+                track: 24,
+                handleLen: 44,
+                outerRad: M3Tokens.shape.small,
+                insetIcon: 0
+            };
         case "m":
-            return { track: 40, handleLen: 52, outerRad: M3Tokens.shape.medium, insetIcon: 24 };
+            return {
+                track: 40,
+                handleLen: 52,
+                outerRad: M3Tokens.shape.medium,
+                insetIcon: 24
+            };
         case "l":
-            return { track: 56, handleLen: 68, outerRad: M3Tokens.shape.large, insetIcon: 24 };
+            return {
+                track: 56,
+                handleLen: 68,
+                outerRad: M3Tokens.shape.large,
+                insetIcon: 24
+            };
         case "xl":
-            return { track: 96, handleLen: 108, outerRad: M3Tokens.shape.extraLarge, insetIcon: 32 };
-        default: // "xs"
-            return { track: 16, handleLen: 44, outerRad: M3Tokens.shape.small, insetIcon: 0 };
+            return {
+                track: 96,
+                handleLen: 108,
+                outerRad: M3Tokens.shape.extraLarge,
+                insetIcon: 32
+            };
+        default:
+            // "xs"
+            return {
+                track: 16,
+                handleLen: 44,
+                outerRad: M3Tokens.shape.small,
+                insetIcon: 0
+            };
         }
     }
 
@@ -74,36 +103,20 @@ Item {
     readonly property real trackLength: Math.max(root.handleLength, root.isHorizontal ? root.width : root.height)
     readonly property real _edgeInset: M3Tokens.dp(2)
     readonly property real _usableLength: Math.max(1, root.trackLength - root._edgeInset * 2)
-    readonly property real handlePos: root.isHorizontal
-        ? (root._edgeInset + root.displayNormalized * root._usableLength)
-        : (root.trackLength - root._edgeInset - root.displayNormalized * root._usableLength)
+    readonly property real handlePos: root.isHorizontal ? (root._edgeInset + root.displayNormalized * root._usableLength) : (root.trackLength - root._edgeInset - root.displayNormalized * root._usableLength)
     readonly property real centerPos: root.trackLength / 2
 
     readonly property real _gapHalf: root.handleThickness / 2 + root.handleGap
 
     // Active / Inactive segment geometry (1D along main axis)
-    readonly property real _stdActiveLen: root.isHorizontal
-        ? Math.max(0, root.handlePos - root._gapHalf)
-        : Math.max(0, root.trackLength - (root.handlePos + root._gapHalf))
-    readonly property real _stdInactiveStart: root.isHorizontal
-        ? (root.handlePos + root._gapHalf)
-        : 0
-    readonly property real _stdInactiveLen: root.isHorizontal
-        ? Math.max(0, root.trackLength - root._stdInactiveStart)
-        : Math.max(0, root.handlePos - root._gapHalf)
+    readonly property real _stdActiveLen: root.isHorizontal ? Math.max(0, root.handlePos - root._gapHalf) : Math.max(0, root.trackLength - (root.handlePos + root._gapHalf))
+    readonly property real _stdInactiveStart: root.isHorizontal ? (root.handlePos + root._gapHalf) : 0
+    readonly property real _stdInactiveLen: root.isHorizontal ? Math.max(0, root.trackLength - root._stdInactiveStart) : Math.max(0, root.handlePos - root._gapHalf)
 
-    readonly property color _activeColor: root.enabled
-        ? (root.activeColorOverride.a > 0 ? root.activeColorOverride : M3Tokens.color.m3primary)
-        : Qt.alpha(M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledContent)
-    readonly property color _inactiveColor: root.enabled
-        ? M3Tokens.color.m3secondaryContainer
-        : Qt.alpha(M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledContainer)
-    readonly property color _activeStopColor: root.enabled
-        ? (root.activeOnColorOverride.a > 0 ? root.activeOnColorOverride : M3Tokens.color.m3onPrimary)
-        : Qt.alpha(M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledContent)
-    readonly property color _inactiveStopColor: root.enabled
-        ? M3Tokens.color.m3onSecondaryContainer
-        : Qt.alpha(M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledContent)
+    readonly property color _activeColor: root.enabled ? (root.activeColorOverride.a > 0 ? root.activeColorOverride : M3Tokens.color.m3primary) : Qt.alpha(M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledContent)
+    readonly property color _inactiveColor: root.enabled ? (root.inactiveColorOverride.a > 0 ? root.inactiveColorOverride : M3Tokens.color.m3secondaryContainer) : Qt.alpha(M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledContainer)
+    readonly property color _activeStopColor: root.enabled ? (root.activeOnColorOverride.a > 0 ? root.activeOnColorOverride : M3Tokens.color.m3onPrimary) : Qt.alpha(M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledContent)
+    readonly property color _inactiveStopColor: root.enabled ? (root.inactiveOnColorOverride.a > 0 ? root.inactiveOnColorOverride : M3Tokens.color.m3onSecondaryContainer) : Qt.alpha(M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledContent)
 
     readonly property int discreteStopCount: {
         if (root.stepSize <= 0)
@@ -126,8 +139,8 @@ Item {
 
     signal moved(real value)
     signal committed(real value)
-    signal lockedInteraction()
-    signal resetRequested()
+    signal lockedInteraction
+    signal resetRequested
 
     onNormalizedValueChanged: {
         root._visualNormalized = root.normalizedValue;
@@ -151,9 +164,7 @@ Item {
     }
 
     function _setFromPointer(px, py) {
-        const ratio = root.isHorizontal
-            ? (px - root._edgeInset) / root._usableLength
-            : 1.0 - (py - root._edgeInset) / root._usableLength;
+        const ratio = root.isHorizontal ? (px - root._edgeInset) / root._usableLength : 1.0 - (py - root._edgeInset) / root._usableLength;
         const next = root._snapValue(root.from + Math.max(0, Math.min(1, ratio)) * root.rangeSpan);
         const changed = next !== root.effectiveValue;
         if (root._dragging)
@@ -193,7 +204,8 @@ Item {
     Component.onCompleted: {
         root._visualNormalized = root.normalizedValue;
         Qt.callLater(() => {
-            if (root) root._ready = true;
+            if (root)
+                root._ready = true;
         });
     }
 
@@ -292,9 +304,7 @@ Item {
                 Rectangle {
                     id: ctrInactiveStart
 
-                    readonly property real endPos: root.handlePos <= root.centerPos
-                        ? Math.max(0, root.handlePos - root._gapHalf)
-                        : root.centerPos
+                    readonly property real endPos: root.handlePos <= root.centerPos ? Math.max(0, root.handlePos - root._gapHalf) : root.centerPos
                     readonly property bool touchesHandle: root.handlePos <= root.centerPos
 
                     visible: endPos > 0.5
@@ -312,9 +322,7 @@ Item {
                 Rectangle {
                     id: ctrInactiveEnd
 
-                    readonly property real startPos: root.handlePos >= root.centerPos
-                        ? Math.min(root.trackLength, root.handlePos + root._gapHalf)
-                        : root.centerPos
+                    readonly property real startPos: root.handlePos >= root.centerPos ? Math.min(root.trackLength, root.handlePos + root._gapHalf) : root.centerPos
                     readonly property real segLen: Math.max(0, root.trackLength - startPos)
                     readonly property bool touchesHandle: root.handlePos >= root.centerPos
 
@@ -334,12 +342,8 @@ Item {
                     id: ctrActiveBar
 
                     readonly property bool atStart: root.handlePos < root.centerPos
-                    readonly property real aStart: atStart
-                        ? Math.min(root.centerPos, root.handlePos + root._gapHalf)
-                        : root.centerPos
-                    readonly property real aEnd: atStart
-                        ? root.centerPos
-                        : Math.max(root.centerPos, root.handlePos - root._gapHalf)
+                    readonly property real aStart: atStart ? Math.min(root.centerPos, root.handlePos + root._gapHalf) : root.centerPos
+                    readonly property real aEnd: atStart ? root.centerPos : Math.max(root.centerPos, root.handlePos - root._gapHalf)
                     readonly property real segLen: Math.max(0, aEnd - aStart)
 
                     visible: segLen > 0.5
@@ -363,15 +367,9 @@ Item {
             delegate: Rectangle {
                 required property int index
 
-                readonly property real stopRatio: root.discreteStopCount > 0
-                    ? (index / (root.discreteStopCount - 1))
-                    : (root.isCentered ? (index === 0 ? 0.0 : 1.0) : 1.0)
-                readonly property real posAlong: root.isHorizontal
-                    ? (root.stopInset + stopRatio * (root.trackLength - root.stopInset * 2))
-                    : (root.trackLength - root.stopInset - stopRatio * (root.trackLength - root.stopInset * 2))
-                readonly property bool isActiveSide: root.isCentered
-                    ? (Math.abs(stopRatio - 0.5) <= Math.abs(root.displayNormalized - 0.5) && (stopRatio - 0.5) * (root.displayNormalized - 0.5) >= 0)
-                    : (stopRatio <= root.displayNormalized)
+                readonly property real stopRatio: root.discreteStopCount > 0 ? (index / (root.discreteStopCount - 1)) : (root.isCentered ? (index === 0 ? 0.0 : 1.0) : 1.0)
+                readonly property real posAlong: root.isHorizontal ? (root.stopInset + stopRatio * (root.trackLength - root.stopInset * 2)) : (root.trackLength - root.stopInset - stopRatio * (root.trackLength - root.stopInset * 2))
+                readonly property bool isActiveSide: root.isCentered ? (Math.abs(stopRatio - 0.5) <= Math.abs(root.displayNormalized - 0.5) && (stopRatio - 0.5) * (root.displayNormalized - 0.5) >= 0) : (stopRatio <= root.displayNormalized)
                 readonly property bool nearHandle: Math.abs(posAlong - root.handlePos) < (root._gapHalf + root.stopSize)
 
                 visible: !nearHandle
@@ -388,9 +386,7 @@ Item {
         Rectangle {
             id: markerDot
 
-            readonly property real posAlong: root.isHorizontal
-                ? (root.stopInset + root.markerRatio * (root.trackLength - root.stopInset * 2))
-                : (root.trackLength - root.stopInset - root.markerRatio * (root.trackLength - root.stopInset * 2))
+            readonly property real posAlong: root.isHorizontal ? (root.stopInset + root.markerRatio * (root.trackLength - root.stopInset * 2)) : (root.trackLength - root.stopInset - root.markerRatio * (root.trackLength - root.stopInset * 2))
             readonly property bool nearHandle: Math.abs(posAlong - root.handlePos) < (root._gapHalf + M3Tokens.dp(4))
 
             visible: root.showMarker && root.markerRatio > 0.02 && root.markerRatio < 0.98 && !nearHandle
@@ -403,26 +399,35 @@ Item {
             y: root.isHorizontal ? (root.trackThickness - height) / 2 : (posAlong - height / 2)
         }
 
-        // --- Inset icon (standard M/L/XL only; flips side if active segment too narrow) ---
+        // --- Inset icon (standard M/L/XL only; flips side if segment too narrow) ---
         MaterialSymbol {
             id: insetIconItem
 
-            readonly property bool fitsInActive: root._stdActiveLen >= (root.insetIconSize + M3Tokens.dp(16))
+            readonly property bool endAnchored: root.insetIconAnchor === "end"
             readonly property real pad: M3Tokens.dp(10)
+            readonly property bool fitsInActive: root._stdActiveLen >= (root.insetIconSize + M3Tokens.dp(16))
+            readonly property bool fitsInInactive: root._stdInactiveLen >= (root.insetIconSize + pad * 2)
+            readonly property bool onActiveSide: endAnchored ? !fitsInInactive : fitsInActive
 
             visible: root.canShowInsetIcon
             text: root.insetIcon
             iconSize: root.insetIconSize
-            color: fitsInActive
-                ? (root.activeOnColorOverride.a > 0 ? root.activeOnColorOverride : M3Tokens.color.m3onPrimary)
-                : M3Tokens.color.m3onSecondaryContainer
+            color: onActiveSide ? root._activeStopColor : root._inactiveStopColor
             fill: 1
-            x: root.isHorizontal
-                ? (fitsInActive ? pad : Math.min(root.trackLength - pad - width, root._stdInactiveStart + pad))
-                : (root.trackThickness - width) / 2
-            y: root.isHorizontal
-                ? (root.trackThickness - height) / 2
-                : (fitsInActive ? (root.trackLength - pad - height) : Math.max(pad, root.handlePos - root._gapHalf - pad - height))
+            x: {
+                if (!root.isHorizontal)
+                    return (root.trackThickness - width) / 2;
+                if (endAnchored)
+                    return fitsInInactive ? (root.trackLength - pad - width) : Math.max(pad, root._stdActiveLen - pad - width);
+                return fitsInActive ? pad : Math.min(root.trackLength - pad - width, root._stdInactiveStart + pad);
+            }
+            y: {
+                if (root.isHorizontal)
+                    return (root.trackThickness - height) / 2;
+                if (endAnchored)
+                    return fitsInInactive ? pad : Math.min(root.trackLength - pad - height, root.handlePos + root._gapHalf + pad);
+                return fitsInActive ? (root.trackLength - pad - height) : Math.max(pad, root.handlePos - root._gapHalf - pad - height);
+            }
 
             Behavior on color {
                 enabled: root._ready && M3Motion.activeFor(root)
@@ -488,12 +493,8 @@ Item {
             height: M3Tokens.dp(44)
             radius: height / 2
             color: M3Tokens.color.m3inverseSurface
-            x: root.isHorizontal
-                ? Math.max(0, Math.min(root.width - width, root.handlePos - width / 2))
-                : (sideX >= -M3Tokens.dp(4) ? sideX : (handle.x + handle.width + pillGap))
-            y: root.isHorizontal
-                ? (handle.y - pillGap - height)
-                : Math.max(0, Math.min(root.height - height, root.handlePos - height / 2))
+            x: root.isHorizontal ? Math.max(0, Math.min(root.width - width, root.handlePos - width / 2)) : (sideX >= -M3Tokens.dp(4) ? sideX : (handle.x + handle.width + pillGap))
+            y: root.isHorizontal ? (handle.y - pillGap - height) : Math.max(0, Math.min(root.height - height, root.handlePos - height / 2))
 
             Label {
                 id: pillLabel
@@ -514,9 +515,7 @@ Item {
         hoverEnabled: true
         preventStealing: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        cursorShape: !root.enabled
-            ? Qt.ArrowCursor
-            : (root.locked ? Qt.ForbiddenCursor : (root._dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor))
+        cursorShape: !root.enabled ? Qt.ArrowCursor : (root.locked ? Qt.ForbiddenCursor : (root._dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor))
 
         onPressed: mouse => {
             root.forceActiveFocus();

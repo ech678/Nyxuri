@@ -6,12 +6,11 @@ import qs.ui.m3 as M3
 
 // Unified toggleable outer card frame (M3 Side Sheet) shared by Control Center
 // and Dashboard sidebars.
-//   - framed == true  : single 32dp rounded side sheet with 16dp padding
-//                       (optical concentric inner radius = 16dp) and a single
-//                       compositor blur anchor. Dark mode uses
-//                       m3surfaceContainerLowest so bright pills pop cleanly.
+//   - framed == true  : borderless 32dp rounded tonal side sheet with 16dp
+//                       padding (optical concentric inner radius = 16dp) and a
+//                       single compositor blur anchor.
 //   - framed == false : transparent borderless shell so child blocks float
-//                       independently over the wallpaper with their own blur.
+//                       independently over the wallpaper.
 Item {
     id: root
 
@@ -34,11 +33,10 @@ Item {
     readonly property alias blurItem: blurGeometryAnchor
 
     readonly property real resolvedOpacity: {
-        const cfg = PersonalizationConfig.sidebarOpacity >= 0
-            ? PersonalizationConfig.sidebarOpacity
-            : PersonalizationConfig.shellBackgroundOpacity;
+        const cfg = PersonalizationConfig.sidebarOpacity >= 0 ? PersonalizationConfig.sidebarOpacity : PersonalizationConfig.shellBackgroundOpacity;
         return Math.max(0, Math.min(1, cfg));
     }
+    readonly property color resolvedSurfaceColor: Qt.alpha(M3Tokens.color.m3surfaceContainerLow, root.resolvedOpacity)
 
     readonly property real localEffects: Math.max(0, Math.min(1, root.effectsProgress))
     readonly property real localSpatial: M3Motion.reducedMotion ? 1 : root.spatialProgress
@@ -97,12 +95,12 @@ Item {
         radius: root.framed ? root.sheetRadius : 0
         antialiasing: true
         tonalElevation: root.framed ? 1 : 0
-        surfaceColor: root.framed ? Qt.alpha(Appearance.m3colors.darkmode ? M3Tokens.color.m3surfaceContainerLowest : M3Tokens.color.m3surfaceContainerLow, root.resolvedOpacity) : "transparent"
+        surfaceColor: root.framed ? root.resolvedSurfaceColor : "transparent"
         animateRadius: false
         animateColor: M3Motion.activeFor(root)
         colorAnimSpeed: M3Motion.fast
-        border.width: root.framed ? 1 : 0
-        border.color: root.framed ? Qt.alpha(M3Tokens.color.m3outlineVariant, 0.25) : "transparent"
+        border.width: 0
+        border.color: "transparent"
         clip: root.clipContent
         opacity: root.localEffects
         scale: root.animScale
