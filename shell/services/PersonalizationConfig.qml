@@ -312,7 +312,7 @@ Singleton {
     property real shellGlobalBorderOpacity: 0.35
     property bool shellBlurEnabled: true
     property bool shellBlurXray: true
-    property bool keepSidebarsLoaded: true
+    property bool keepSidebarsLoaded: false
     property int sidebarWidth: 420
     property bool sidebarFramed: true
     property int dashboardSidebarWidth: 420

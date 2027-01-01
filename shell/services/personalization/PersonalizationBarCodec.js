@@ -413,7 +413,7 @@ function bind(host, barDefaults, barWidgetDefaults, configService, fontService, 
         // from storage reads as the default lane; an explicitly empty lane
         // stays empty.
         root.barConfigs = root.normalizeBarConfigs(bar.configs);
-        root.keepSidebarsLoaded = sidebar.keepLoaded === undefined ? true : !!sidebar.keepLoaded;
+        root.keepSidebarsLoaded = sidebar.keepLoaded === undefined ? false : !!sidebar.keepLoaded;
         root.sidebarPositions = SidebarPolicy.restoredPositions(sidebar);
         root.hotCornerActions = root.normalizedHotCornerActions(source.hotCorners);
         root.desktopCardGridSnapEnabled = desktopCards.gridSnapEnabled === undefined ? true : !!desktopCards.gridSnapEnabled;

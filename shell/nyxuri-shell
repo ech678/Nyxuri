@@ -105,6 +105,12 @@ EOF
     fi
 }
 
+prepare_memory_env() {
+    if [ -z "${MALLOC_CONF:-}" ]; then
+        export MALLOC_CONF="background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:1000,narenas:4,tcache_max:4096,oversize_threshold:1048576,thp:never"
+    fi
+}
+
 prepare_timezone_env() {
     [ "${TZ+x}" = "x" ] && return 0
     local target zone=""
@@ -268,6 +274,7 @@ if [ -n "$ACTION" ]; then
             fi
             prepare_qml_cache
             prepare_qt_font_env
+            prepare_memory_env
             prepare_timezone_env
             qs -p "${SHELL_DIR}" --no-duplicate >/dev/null 2>&1 &
             poll=0
@@ -369,5 +376,6 @@ fi
 # Default: start Nyxuri Shell via quickshell
 prepare_qml_cache
 prepare_qt_font_env
+prepare_memory_env
 prepare_timezone_env
 exec qs -p "${SHELL_DIR}" --no-duplicate "$@"

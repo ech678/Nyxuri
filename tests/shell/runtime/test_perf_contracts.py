@@ -132,6 +132,43 @@ class PerformanceContractTest(unittest.TestCase):
         ):
             self.assertIn(token, qs)
 
+    def test_memory_env_configures_jemalloc_and_disables_thp(self):
+        launcher = LAUNCHER.read_text(encoding="utf-8")
+        for token in (
+            "prepare_memory_env() {",
+            'if [ -z "${MALLOC_CONF:-}" ]; then',
+            'export MALLOC_CONF="background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:1000,narenas:4,tcache_max:4096,oversize_threshold:1048576,thp:never"',
+        ):
+            self.assertIn(token, launcher)
+        self.assertGreaterEqual(launcher.count("prepare_memory_env"), 3)
+
+    def test_idle_windows_and_variable_symbols_are_bounded(self):
+        popup = (SHELL_DIR / "plugins" / "bar" / "common" / "StyledPopup.qml").read_text(encoding="utf-8")
+        self.assertIn("property LazyLoader _clickOutsideBackdrop: LazyLoader {", popup)
+        self.assertIn("active: root.wantOpen && root.closeOnOutsideClick", popup)
+
+        symbol = (SHELL_DIR / "ui" / "MaterialSymbol.qml").read_text(encoding="utf-8")
+        self.assertNotIn("Number(fill).toFixed(1)", symbol)
+        self.assertNotIn("Number(grade).toFixed(1)", symbol)
+        self.assertIn("Math.round(Math.max(0, Math.min(1, Number(fill) || 0)) * 2) / 2", symbol)
+
+        viewport = (SHELL_DIR / "services" / "surfaces" / "WallpaperImageViewport.qml").read_text(encoding="utf-8")
+        self.assertIn("cache: false", viewport)
+        self.assertIn("retainWhileLoading: root.sourceIsImage", viewport)
+
+        hot_corners = (SHELL_DIR / "services" / "surfaces" / "HotCorners.qml").read_text(encoding="utf-8")
+        self.assertEqual(hot_corners.count("PanelWindow {"), 1)
+        self.assertIn("root.anyCornerEnabled", hot_corners)
+        self.assertIn("top: root.hasTopCorner", hot_corners)
+        self.assertIn("bottom: root.hasBottomCorner", hot_corners)
+        self.assertIn("left: root.hasLeftCorner", hot_corners)
+        self.assertIn("right: root.hasRightCorner", hot_corners)
+
+        cfg = (SHELL_DIR / "services" / "PersonalizationConfig.qml").read_text(encoding="utf-8")
+        self.assertIn("property bool keepSidebarsLoaded: false", cfg)
+        codec = (SHELL_DIR / "services" / "personalization" / "PersonalizationBarCodec.js").read_text(encoding="utf-8")
+        self.assertIn("sidebar.keepLoaded === undefined ? false : !!sidebar.keepLoaded", codec)
+
     def test_large_banner_avatar_and_preview_images_are_decode_bounded(self):
         for path in (
             SHELL_DIR / "plugins" / "settings" / "sections" / "ThemeProfileSection.qml",

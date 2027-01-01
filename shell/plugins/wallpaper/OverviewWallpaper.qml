@@ -64,10 +64,11 @@ Variants {
                 transitionDurationMs: PersonalizationConfig.transitionDurationMs
                 transitionEasingMode: PersonalizationConfig.transitionEasingMode
                 transitionBezierCurve: PersonalizationConfig.transitionBezierCurve
-                textureWidth: Math.min(Math.max(1, Math.round(root.width)), 8192)
-                textureHeight: Math.min(Math.max(1, Math.round(root.height)), 8192)
+                textureWidth: Math.min(Math.max(1, Math.round(root.width * Math.max(1, Number(modelData?.devicePixelRatio) || 1))), 8192)
+                textureHeight: Math.min(Math.max(1, Math.round(root.height * Math.max(1, Number(modelData?.devicePixelRatio) || 1))), 8192)
 
                 layer.enabled: PersonalizationConfig.overviewBlurRadius > 0 || PersonalizationConfig.overviewSaturation !== 1 || PersonalizationConfig.overviewContrast !== 1
+                layer.textureSize: PersonalizationConfig.overviewBlurRadius > 0 ? Qt.size(Math.max(1, Math.round(renderer.width / 2)), Math.max(1, Math.round(renderer.height / 2))) : Qt.size(0, 0)
                 layer.effect: MultiEffect {
                     blurEnabled: PersonalizationConfig.overviewBlurRadius > 0
                     blur: PersonalizationConfig.overviewBlurRadius / 100

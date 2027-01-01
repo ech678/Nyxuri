@@ -5,6 +5,7 @@ import QtQuick.Controls
 import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
+import qs.services.shell
 import qs.ui
 import ".."
 import qs.ui.m3 as M3
@@ -150,11 +151,10 @@ GridView {
 
                 Image {
                     anchors.fill: parent
-                    source: wallpaperDelegate.entry.preview || ""
-                    sourceSize.width: Math.ceil(previewFrame.width * 2)
-                    sourceSize.height: Math.ceil(previewFrame.height * 2)
+                    source: WallpaperThumbnailService.revision >= 0 ? WallpaperThumbnailService.thumbnailUrl(wallpaperDelegate.entry.path || "", 480, 320) : ""
+                    sourceSize: Qt.size(Math.max(1, Math.ceil(previewFrame.width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(previewFrame.height * Screen.devicePixelRatio)))
                     asynchronous: true
-                    cache: true
+                    cache: false
                     smooth: true
                     fillMode: Image.PreserveAspectCrop
                     scale: wallpaperMouse.containsMouse || wallpaperDelegate.selected ? root.style.wallpaperHoverScale : 1

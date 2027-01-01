@@ -85,8 +85,8 @@ Item {
             source: root.sourceIsImage ? root.imageUrl(root.sourcePath) : ""
             fillMode: root.panoramaGeometry.active ? Image.PreserveAspectCrop : root.imageFillMode
             asynchronous: true
-            cache: true
-            retainWhileLoading: true
+            cache: false
+            retainWhileLoading: root.sourceIsImage
             smooth: true
             sourceSize: root.panoramaEnabled ? Qt.size(0, root.textureHeight) : Qt.size(root.textureWidth, root.textureHeight)
 

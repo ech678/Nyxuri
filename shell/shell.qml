@@ -39,35 +39,37 @@ import qs.ui.preferences
 ShellRoot {
     id: shellRoot
 
-    PanelWindow {
-        id: pluginScanFallback
+    LazyLoader {
+        active: PluginRegistry.scanError !== "" && PluginRegistry.units.length === 0
 
-        visible: PluginRegistry.scanError !== "" && PluginRegistry.units.length === 0
-        screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
-        color: "#121216"
+        component: PanelWindow {
+            id: pluginScanFallback
 
-        anchors {
-            left: true
-            right: true
-            top: true
-            bottom: true
-        }
+            visible: true
+            screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
+            color: "#121216"
 
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            anchors {
+                left: true
+                right: true
+                top: true
+                bottom: true
+            }
 
-        StyledText {
-            anchors.centerIn: parent
-            width: Math.min(parent.width - 96, 680)
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            color: "#f4f4f8"
-            font.pixelSize: M3Tokens.type.baseline.bodyLarge.size
-            text: I18n.tr("Unable to scan plugins") + "\n" + PluginRegistry.scanError
-        }
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-        onVisibleChanged: {
-            if (visible) {
+            StyledText {
+                anchors.centerIn: parent
+                width: Math.min(parent.width - 96, 680)
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                color: "#f4f4f8"
+                font.pixelSize: M3Tokens.type.baseline.bodyLarge.size
+                text: I18n.tr("Unable to scan plugins") + "\n" + PluginRegistry.scanError
+            }
+
+            Component.onCompleted: {
                 ShellStartupService.recordRealFirstFrame("plugin-scan-error");
                 ShellStartupService.recordFailure("plugin scan failed: " + PluginRegistry.scanError);
             }

@@ -1,6 +1,7 @@
 import QtQuick
 import qs.commons
 import qs.services
+import qs.services.shell
 import "SpotlightLocalSearch.js" as LocalSearch
 
 Item {
@@ -76,6 +77,7 @@ Item {
                 "wallpaperPath": appendedPaths[index]
             });
         }
+        WallpaperThumbnailService.requestBatch(appendedPaths, 480, 320);
         return true;
     }
 

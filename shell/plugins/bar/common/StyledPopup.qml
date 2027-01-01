@@ -94,25 +94,29 @@ LazyLoader {
     readonly property real barEdgeMargin: root.barAxes.marginEdge
     readonly property real barThickness: (root.barVertical ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : PersonalizationConfig.resolvedBarHeight(root.barAxes)) + root.barEdgeMargin
 
-    PanelWindow {
-        id: clickOutsideBackdrop
-        visible: root.wantOpen && root.closeOnOutsideClick
-        color: Qt.rgba(0, 0, 0, 1 / 255)
-        exclusiveZone: 0
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "quickshell:m3-popup-catcher"
-        WlrLayershell.exclusionMode: ExclusionMode.Ignore
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
+    property LazyLoader _clickOutsideBackdrop: LazyLoader {
+        active: root.wantOpen && root.closeOnOutsideClick
 
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.AllButtons
-            onClicked: root.requestClose()
+        component: PanelWindow {
+            id: clickOutsideBackdrop
+            visible: true
+            color: Qt.rgba(0, 0, 0, 1 / 255)
+            exclusiveZone: 0
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "quickshell:m3-popup-catcher"
+            WlrLayershell.exclusionMode: ExclusionMode.Ignore
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.AllButtons
+                onClicked: root.requestClose()
+            }
         }
     }
 

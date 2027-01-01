@@ -278,11 +278,14 @@ Item {
         onLoadFailed: source => root.handleViewportFailure(viewportB, source)
     }
 
-    WallpaperImageViewport {
+    Loader {
         anchors.fill: parent
-        sourcePath: root.previewSource
-        visible: root.previewSource !== ""
         z: 10
+        active: root.previewSource !== ""
+        sourceComponent: WallpaperImageViewport {
+            anchors.fill: parent
+            sourcePath: root.previewSource
+        }
     }
 
     ShaderEffectSource {
@@ -293,7 +296,7 @@ Item {
         live: root.effectActive
         mipmap: false
         recursive: false
-        textureSize: Qt.size(root.textureWidth, root.textureHeight)
+        textureSize: root.effectActive ? Qt.size(root.textureWidth, root.textureHeight) : Qt.size(1, 1)
     }
 
     ShaderEffectSource {
@@ -304,7 +307,7 @@ Item {
         live: root.effectActive
         mipmap: false
         recursive: false
-        textureSize: Qt.size(root.textureWidth, root.textureHeight)
+        textureSize: root.effectActive ? Qt.size(root.textureWidth, root.textureHeight) : Qt.size(1, 1)
     }
 
     Loader {

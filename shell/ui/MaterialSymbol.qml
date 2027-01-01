@@ -12,8 +12,8 @@ Text {
     property int glyphWeight: Font.Normal
     property bool animateFill: false
     property string symbolFamily: "Material Symbols Rounded"
-    readonly property real roundedFill: Number(fill).toFixed(1)
-    readonly property real roundedGrade: Number(grade).toFixed(1)
+    readonly property real roundedFill: root.animateFill ? (Math.round(Math.max(0, Math.min(1, Number(fill) || 0)) * 2) / 2) : (Number(fill) >= 0.5 ? 1 : 0)
+    readonly property int roundedGrade: Number(grade) <= -12 ? -25 : (Number(grade) >= 100 ? 200 : 0)
     readonly property int renderedIconSize: Math.max(1, Math.round(root.iconSize))
     readonly property int opticalSize: {
         if (root.renderedIconSize <= 28)

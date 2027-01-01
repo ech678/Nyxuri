@@ -8,6 +8,7 @@ Scope {
     id: root
 
     property bool active: false
+    property int idleUnloadDelayMs: 30000
     property string initialMode: ""
     property string initialCommand: ""
 
@@ -15,6 +16,7 @@ Scope {
     // registers itself, the gateway only knows "ask the launcher to toggle".
     Component.onCompleted: ActionGateway.registerHost("launcherHost", root, "shell.launcher")
     Component.onDestruction: {
+        idleUnloadTimer.stop();
         ActionGateway.unregisterHost("launcherHost", root, "shell.launcher");
     }
 
@@ -22,7 +24,18 @@ Scope {
     readonly property var launcherItem: spotlightLoader.item
     readonly property string windowPhase: launcherItem ? launcherItem.windowPhase : "hidden"
 
+    Timer {
+        id: idleUnloadTimer
+        interval: root.idleUnloadDelayMs
+        repeat: false
+        onTriggered: {
+            if (root.windowPhase === "hidden")
+                root.active = false;
+        }
+    }
+
     function toggleWindow(): void {
+        idleUnloadTimer.stop();
         if (!root.active) {
             root.initialMode = "";
             root.initialCommand = "";
@@ -33,6 +46,7 @@ Scope {
     }
 
     function openSpotlight(mode: string): void {
+        idleUnloadTimer.stop();
         root.initialMode = mode || "search";
         root.initialCommand = "";
         if (!root.active) {
@@ -43,6 +57,7 @@ Scope {
     }
 
     function openWebMode(): void {
+        idleUnloadTimer.stop();
         if (!root.active) {
             root.initialMode = "web";
             root.initialCommand = "";
@@ -62,6 +77,7 @@ Scope {
         const commandEntry = typeof Commands !== "undefined" ? SpotlightCommands.exact(String(name || "")) : null;
         if (typeof Commands !== "undefined" && (!commandEntry || commandEntry.kind === "override"))
             return "INVALID_COMMAND";
+        idleUnloadTimer.stop();
         if (!root.active) {
             root.initialCommand = name;
             root.initialMode = "";
@@ -167,6 +183,8 @@ Scope {
 
         LauncherWindow {
             id: window
+
+            onClosedAndHidden: idleUnloadTimer.restart()
 
             Component.onCompleted: {
                 if (root.initialCommand !== "") {

@@ -12,10 +12,10 @@ import Quickshell.Wayland
 import qs.commons
 import qs.ui
 import qs.services
+import qs.services.shell
 import qs.services.theme
 import qs.commons.i18n
 import "FilePickerMath.js" as FilePickerMath
-import qs.ui.m3 as M3
 import qs.ui.m3 as M3
 
 FloatingWindow {
@@ -725,11 +725,11 @@ FloatingWindow {
                                             id: previewImage
 
                                             anchors.fill: parent
-                                            source: !fileItem.fileIsDir && root.isImageName(fileItem.fileName) ? root.encodeFileUrl(fileItem.filePath) : ""
+                                            source: !fileItem.fileIsDir && root.isImageName(fileItem.fileName) && WallpaperThumbnailService.revision >= 0 ? WallpaperThumbnailService.thumbnailUrl(fileItem.filePath, 256, 256) : ""
                                             sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
                                             fillMode: Image.PreserveAspectCrop
                                             asynchronous: true
-                                            cache: true
+                                            cache: false
                                             visible: false
                                         }
 

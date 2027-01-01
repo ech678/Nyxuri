@@ -10,21 +10,26 @@ import qs.commons.i18n
 import "../common"
 import qs.ui.m3 as M3
 
-PanelWindow {
-    id: root
+LazyLoader {
+    id: promptLoader
 
-    visible: BluetoothPairingAgent.promptActive
-    color: "transparent"
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-    WlrLayershell.namespace: "nyxuri-shell-bluetooth-pairing"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
-    WlrLayershell.exclusionMode: ExclusionMode.Ignore
+    active: BluetoothPairingAgent.promptActive
+
+    component: PanelWindow {
+        id: root
+
+        visible: true
+        color: "transparent"
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+        WlrLayershell.namespace: "nyxuri-shell-bluetooth-pairing"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+        WlrLayershell.exclusionMode: ExclusionMode.Ignore
 
     Rectangle {
         id: card
@@ -176,5 +181,6 @@ PanelWindow {
                 }
             }
         }
+    }
     }
 }

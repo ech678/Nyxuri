@@ -94,22 +94,26 @@ PopupWindow {
             root.visible = false;
     }
 
-    PanelWindow {
-        visible: root.visible && CompositorDriver.available
-        color: "transparent"
-        exclusiveZone: 0
-        WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.namespace: "quickshell:m3TrayMenuBackdrop"
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
+    LazyLoader {
+        active: root.visible && CompositorDriver.available
 
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.close()
+        component: PanelWindow {
+            visible: true
+            color: "transparent"
+            exclusiveZone: 0
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.namespace: "quickshell:m3TrayMenuBackdrop"
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.close()
+            }
         }
     }
 

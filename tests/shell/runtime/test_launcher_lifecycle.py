@@ -80,7 +80,8 @@ function makeWindow() {
     const root = {windowPhase: 'hidden', visible: false, windowProgress: 0,
         railProgress: 0, webProgress: 0, query: '', pendingWebUrl: '',
         pendingSearchActivation: null, selectedResultIndex: -1, selectedResultId: '',
-        controlHeld: false, modeRailExpanded: false, modeFocusIndex: -1};
+        controlHeld: false, modeRailExpanded: false, modeFocusIndex: -1,
+        closedAndHidden() { events.push('closedAndHidden'); if (this.onClosedAndHidden) this.onClosedAndHidden(); }};
     const session = {viewMode: 'search', tool: '', reset(mode) {
         events.push('reset:' + mode); this.viewMode = mode;
     }, enterTool(tool) { this.tool = tool; this.viewMode = tool; }};
@@ -130,7 +131,7 @@ const win = makeWindow();
 """
         host_methods = ["toggleWindow", "openSpotlight", "openWebMode", "requestClose",
                         "runCommand", "normalizedMode"]
-        script += "function makeHost() { let launcherItem = null; let active = false; const root = {initialMode: '', initialCommand: ''};\n"
+        script += "function makeHost() { let launcherItem = null; let active = false; const idleUnloadTimer = {running: false, stop() { this.running = false; events.push('timer:stop'); }, restart() { this.running = true; events.push('timer:restart'); }}; const root = {initialMode: '', initialCommand: '', _timer: idleUnloadTimer, triggerIdleUnload() { if (idleUnloadTimer.running && root.windowPhase === 'hidden') { idleUnloadTimer.running = false; root.active = false; events.push('host:unloaded'); } }};\n"
         script += "\n".join(function(self.host, name) for name in host_methods)
         script += "\nObject.assign(root, {" + ",".join(host_methods) + "});\n"
         script += "function complete(window) " + block(self.host.split("id: window", 1)[1], "Component.onCompleted:") + "\n"
@@ -140,10 +141,13 @@ Object.defineProperties(root, {
         active = value;
         if (active && !launcherItem) {
             launcherItem = makeWindow();
+            launcherItem.onClosedAndHidden = () => idleUnloadTimer.restart();
             launcherItem.runCommand = name => {
                 launcherItem.openSpotlight(name === 'files' ? 'files' : 'commands'); return 'OK';
             };
             complete(launcherItem);
+        } else if (!active && launcherItem) {
+            launcherItem = null;
         }
     }},
     launcherItem: {get: () => launcherItem},
@@ -235,7 +239,10 @@ win.requestClose(); assert.equal(win.closeAfterDrag, true);
 assert.equal(win.windowPhase, 'open'); assert.ok(win.panel);
 """)
 
-    def test_host_first_creation_and_subsequent_routing_keep_resident_window(self):
+    def test_host_first_creation_grace_reuse_and_idle_unload(self):
+        self.assertIn("property int idleUnloadDelayMs: 30000", self.host)
+        self.assertIn("onClosedAndHidden: idleUnloadTimer.restart()", self.host)
+        self.assertIn("root.closedAndHidden();", self.window)
         self.run_steps("""
 for (const first of ['toggle', 'apps', 'web', 'command']) {
     const host = makeHost();
@@ -250,10 +257,21 @@ for (const first of ['toggle', 'apps', 'web', 'command']) {
     flush(); window.completeAnimation();
     assert.equal(window.mode, {toggle:'search', apps:'apps', web:'search', command:'files'}[first]);
     host.requestClose(); assert.ok(window.panel); window.completeAnimation();
+    // Within the 30s grace window, LauncherWindow stays resident for instant reopen.
     assert.equal(window.panel, null); assert.equal(host.active, true);
+    assert.equal(host._timer.running, true);
     host.openSpotlight('files'); flush();
     assert.equal(host.launcherItem, window); assert.equal(window.mode, 'files');
+    assert.equal(host._timer.running, false);
     assert.ok(window.panel); assert.equal(host.initialMode, 'files');
+    // After closing and waiting past the grace window, LauncherWindow unloads and cold-reopens cleanly.
+    host.requestClose(); window.completeAnimation();
+    assert.equal(host._timer.running, true);
+    host.triggerIdleUnload();
+    assert.equal(host.active, false); assert.equal(host.launcherItem, null);
+    host.openSpotlight('apps'); flush();
+    assert.equal(host.active, true); assert.notEqual(host.launcherItem, window);
+    assert.equal(host.launcherItem.mode, 'apps');
 }
 """)
 

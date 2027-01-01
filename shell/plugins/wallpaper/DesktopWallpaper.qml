@@ -89,8 +89,8 @@ Variants {
                 transitionEasingMode: PersonalizationConfig.transitionEasingMode
                 transitionBezierCurve: PersonalizationConfig.transitionBezierCurve
                 transitionsEnabled: true
-                textureWidth: Math.min(Math.max(1, Math.round(root.width)), 8192)
-                textureHeight: Math.min(Math.max(1, Math.round(root.height)), 8192)
+                textureWidth: Math.min(Math.max(1, Math.round(root.width * Math.max(1, Number(modelData?.devicePixelRatio) || 1))), 8192)
+                textureHeight: Math.min(Math.max(1, Math.round(root.height * Math.max(1, Number(modelData?.devicePixelRatio) || 1))), 8192)
 
                 onLoadFailed: (source, message) => {
                     WallpaperService.reportDesktopError(modelData.name, message, source);

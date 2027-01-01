@@ -32,6 +32,8 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
 
+    signal closedAndHidden()
+
     property var pendingSearchActivation: null
     property bool queryUpdating: false
     property bool commandSelectionExplicit: false
@@ -716,8 +718,10 @@ PanelWindow {
             root.webProgress = 0;
             root.executeSearchActivation(activation);
             // An activation may have reopened the window. Never unload that session.
-            if (root.windowPhase === "hidden")
+            if (root.windowPhase === "hidden") {
                 root.resultsRetained = false;
+                root.closedAndHidden();
+            }
         }
     }
 

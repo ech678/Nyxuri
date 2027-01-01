@@ -13,7 +13,11 @@ import qs.ui
 import "common"
 import qs.ui.effects
 
-PanelWindow {
+// Lightweight always-mounted Scope holding sidebar IPC, ActionGateway
+// registration and extension-role sync. The fullscreen PanelWindow itself
+// lives in a LazyLoader so closing sidebars with keepSidebarsLoaded=false
+// releases its QSGRenderThread and EGL context completely.
+Scope {
     id: root
 
     property string lastOpenedSidebar: SidebarPolicy.defaultRole()
@@ -101,8 +105,10 @@ PanelWindow {
             return false;
         if (typeof panel.containsPoint === "function")
             return panel.containsPoint(x, y);
-        if (typeof panel.contains === "function")
-            return panel.contains(panel.mapFromItem(root, Qt.point(x, y)));
+        const win = windowLoader.item;
+        const origin = win ? win.contentItem : null;
+        if (origin && typeof panel.contains === "function")
+            return panel.contains(panel.mapFromItem(origin, Qt.point(x, y)));
         return false;
     }
 
@@ -205,7 +211,7 @@ PanelWindow {
             root._rolesOpen = false;
     }
     readonly property bool rolesMounted: root._rolesOpen || root.anySidebarOpen
-        || root._postFrameReady
+        || (PersonalizationConfig.keepSidebarsLoaded && root._postFrameReady)
         || (CompositorDriver.inOverview && PersonalizationConfig.overviewEnabled)
     readonly property bool postFrameWanted: PersonalizationConfig.keepSidebarsLoaded && ShellStartupService.postFirstFrame && !root._postFrameReady
     function prewarmAfterFirstFrame() {
@@ -213,7 +219,9 @@ PanelWindow {
             return;
         root._postFramePrewarmScheduled = true;
         Qt.callLater(() => {
-            root._postFrameReady = true;
+            root._postFramePrewarmScheduled = false;
+            if (PersonalizationConfig.keepSidebarsLoaded)
+                root._postFrameReady = true;
         });
     }
     onPostFrameWantedChanged: root.prewarmAfterFirstFrame()
@@ -221,24 +229,8 @@ PanelWindow {
     // DPMS cycles can replace the Screen instance while preserving its name.
     property string retainedScreenName: ""
     readonly property var retainedScreen: BrightnessService.getScreenByName(retainedScreenName)
-
-    screen: retainedScreen || fallbackScreen
+    readonly property var screen: retainedScreen || fallbackScreen
     onScreenChanged: WidgetState.sidebarScreenName = screen ? screen.name : ""
-    visible: (retainedScreen !== null || fallbackScreen !== null) && (root.anySidebarOpen || root.anyPanelPresented())
-    color: "transparent"
-
-    anchors {
-        left: true
-        top: true
-        right: true
-        bottom: true
-    }
-
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "nyxuri-shell-sidebars"
-    // Reveal from physical screen edges, including the bar/dock reserved area.
-    WlrLayershell.exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.keyboardFocus: (root.anySidebarOpen && !CompositorDriver.inOverview) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     Binding {
         target: WidgetState
@@ -259,54 +251,6 @@ PanelWindow {
 
         function toggle(target: string): string {
             return root.toggleSidebar(target);
-        }
-    }
-
-    mask: Region {
-        item: (root.anySidebarOpen && !CompositorDriver.inOverview) ? interactionRegion : null
-
-        Region {
-            item: root.overviewMaskItem(0)
-        }
-        Region {
-            item: root.overviewMaskItem(1)
-        }
-        Region {
-            item: root.overviewMaskItem(2)
-        }
-        Region {
-            item: root.overviewMaskItem(3)
-        }
-        Region {
-            item: root.overviewMaskItem(4)
-        }
-        Region {
-            item: root.overviewMaskItem(5)
-        }
-        Region {
-            item: root.overviewMaskItem(6)
-        }
-        Region {
-            item: root.overviewMaskItem(7)
-        }
-        Region {
-            item: root.overviewMaskItem(8)
-        }
-        Region {
-            item: root.overviewMaskItem(9)
-        }
-        Region {
-            item: root.overviewMaskItem(10)
-        }
-        Region {
-            item: root.overviewMaskItem(11)
-        }
-
-        HotCornerExclusionRegion {
-            active: CompositorDriver.hotCornersReady
-            cornerActions: PersonalizationConfig.hotCornerActions
-            surfaceWidth: root.width
-            surfaceHeight: root.height
         }
     }
 
@@ -357,6 +301,10 @@ PanelWindow {
 
     Connections {
         target: PersonalizationConfig
+        function onKeepSidebarsLoadedChanged() {
+            if (!PersonalizationConfig.keepSidebarsLoaded)
+                root._postFrameReady = false;
+        }
         function onSidebarPositionsChanged() {
             if (SystemCardDragSession.active)
                 SystemCardDragSession.requestCancel();
@@ -394,100 +342,210 @@ PanelWindow {
         }
     }
 
-    Item {
-        id: interactionRegion
+    LazyLoader {
+        id: windowLoader
 
-        anchors.fill: parent
-    }
+        active: root.rolesMounted
 
-    MouseArea {
-        anchors.fill: parent
-        enabled: root.anySidebarOpen && !CompositorDriver.inOverview
-        acceptedButtons: Qt.LeftButton
+        component: PanelWindow {
+            id: hostWindow
 
-        onClicked: mouse => {
-            const ids = SidebarPolicy.roleIds();
-            for (let i = 0; i < ids.length; ++i) {
-                const role = ids[i];
-                if (!WidgetState.isSidebarOpen(role))
-                    continue;
-                const panel = root.panelFor(role);
-                if (!root.panelContains(panel, mouse.x, mouse.y))
-                    WidgetState.setSidebarOpen(role, false);
+            screen: root.screen
+            visible: (root.retainedScreen !== null || root.fallbackScreen !== null) && (root.anySidebarOpen || root.anyPanelPresented())
+            color: "transparent"
+
+            anchors {
+                left: true
+                top: true
+                right: true
+                bottom: true
             }
-        }
-    }
 
-    Item {
-        id: sidebarLayer
-        anchors.fill: parent
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "nyxuri-shell-sidebars"
+            // Reveal from physical screen edges, including the bar/dock reserved area.
+            WlrLayershell.exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.keyboardFocus: (root.anySidebarOpen && !CompositorDriver.inOverview) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        Repeater {
-            model: SidebarPolicy.roles().filter(entry => entry.extension !== true)
+            mask: Region {
+                item: (root.anySidebarOpen && !CompositorDriver.inOverview) ? interactionRegion : null
 
-            delegate: Loader {
-                id: sidebarLoader
+                Region {
+                    item: root.overviewMaskItem(0)
+                }
+                Region {
+                    item: root.overviewMaskItem(1)
+                }
+                Region {
+                    item: root.overviewMaskItem(2)
+                }
+                Region {
+                    item: root.overviewMaskItem(3)
+                }
+                Region {
+                    item: root.overviewMaskItem(4)
+                }
+                Region {
+                    item: root.overviewMaskItem(5)
+                }
+                Region {
+                    item: root.overviewMaskItem(6)
+                }
+                Region {
+                    item: root.overviewMaskItem(7)
+                }
+                Region {
+                    item: root.overviewMaskItem(8)
+                }
+                Region {
+                    item: root.overviewMaskItem(9)
+                }
+                Region {
+                    item: root.overviewMaskItem(10)
+                }
+                Region {
+                    item: root.overviewMaskItem(11)
+                }
 
-                required property var modelData
-                readonly property string roleId: modelData.id
+                HotCornerExclusionRegion {
+                    active: CompositorDriver.hotCornersReady
+                    cornerActions: PersonalizationConfig.hotCornerActions
+                    surfaceWidth: hostWindow.width
+                    surfaceHeight: hostWindow.height
+                }
+            }
+
+            Item {
+                id: interactionRegion
+
                 anchors.fill: parent
-                active: root.rolesMounted
-                sourceComponent: root.roleComponents[modelData.component] || null
-                onLoaded: {
-                    if (!item)
-                        return;
-                    item.roleId = sidebarLoader.roleId;
-                    item.panelScreen = Qt.binding(() => root.screen);
-                    item.presentationAllowed = Qt.binding(() => !root.otherPanelPresented(sidebarLoader.roleId));
-                    root.registerPanel(sidebarLoader.roleId, item);
-                }
-                onItemChanged: {
-                    if (!item)
-                        root.registerPanel(sidebarLoader.roleId, null);
-                }
-                Component.onDestruction: root.registerPanel(sidebarLoader.roleId, null)
             }
-        }
 
-        Repeater {
-            model: root.extensionPanels
+            MouseArea {
+                anchors.fill: parent
+                enabled: root.anySidebarOpen && !CompositorDriver.inOverview
+                acceptedButtons: Qt.LeftButton
 
-            delegate: Item {
-                id: extensionPanel
-
-                required property var modelData
-                readonly property string roleId: modelData.id
-                readonly property int panelWidth: modelData.width
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                anchors.left: modelData.side === "left" ? parent.left : undefined
-                anchors.right: modelData.side === "right" ? parent.right : undefined
-                width: modelData.width
-                visible: WidgetState.isSidebarOpen(extensionPanel.roleId)
-
-                Loader {
-                    id: extensionLoader
-
-                    anchors.fill: parent
-                    source: modelData.entryUrl
-                        + (modelData.sourceRevision ? "?v=" + encodeURIComponent(modelData.sourceRevision) : "")
-                    onLoaded: {
-                        if (!item)
-                            return;
-                        item.roleId = extensionPanel.roleId;
-                        if (item.panelWidth !== undefined)
-                            item.panelWidth = extensionPanel.panelWidth;
-                        if (item.panelScreen !== undefined)
-                            item.panelScreen = Qt.binding(() => root.screen);
-                        root.registerPanel(extensionPanel.roleId, item);
+                onClicked: mouse => {
+                    const ids = SidebarPolicy.roleIds();
+                    for (let i = 0; i < ids.length; ++i) {
+                        const role = ids[i];
+                        if (!WidgetState.isSidebarOpen(role))
+                            continue;
+                        const panel = root.panelFor(role);
+                        if (!root.panelContains(panel, mouse.x, mouse.y))
+                            WidgetState.setSidebarOpen(role, false);
                     }
-                    onItemChanged: {
-                        if (!item)
-                            root.registerPanel(extensionPanel.roleId, null);
+                }
+            }
+
+            Item {
+                id: sidebarLayer
+                anchors.fill: parent
+
+                Repeater {
+                    model: SidebarPolicy.roles().filter(entry => entry.extension !== true)
+
+                    delegate: Loader {
+                        id: sidebarLoader
+
+                        required property var modelData
+                        readonly property string roleId: modelData.id
+                        anchors.fill: parent
+                        active: root.rolesMounted
+                        sourceComponent: root.roleComponents[modelData.component] || null
+                        onLoaded: {
+                            if (!item)
+                                return;
+                            item.roleId = sidebarLoader.roleId;
+                            item.panelScreen = Qt.binding(() => root.screen);
+                            item.presentationAllowed = Qt.binding(() => !root.otherPanelPresented(sidebarLoader.roleId));
+                            root.registerPanel(sidebarLoader.roleId, item);
+                        }
+                        onItemChanged: {
+                            if (!item)
+                                root.registerPanel(sidebarLoader.roleId, null);
+                        }
+                        Component.onDestruction: root.registerPanel(sidebarLoader.roleId, null)
                     }
                 }
 
-                Component.onDestruction: root.registerPanel(extensionPanel.roleId, null)
+                Repeater {
+                    model: root.extensionPanels
+
+                    delegate: Item {
+                        id: extensionPanel
+
+                        required property var modelData
+                        readonly property string roleId: modelData.id
+                        readonly property int panelWidth: modelData.width
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.left: modelData.side === "left" ? parent.left : undefined
+                        anchors.right: modelData.side === "right" ? parent.right : undefined
+                        width: modelData.width
+                        visible: WidgetState.isSidebarOpen(extensionPanel.roleId)
+
+                        Loader {
+                            id: extensionLoader
+
+                            anchors.fill: parent
+                            active: WidgetState.isSidebarOpen(extensionPanel.roleId)
+                                || (PersonalizationConfig.keepSidebarsLoaded && root._postFrameReady)
+                            source: modelData.entryUrl
+                                + (modelData.sourceRevision ? "?v=" + encodeURIComponent(modelData.sourceRevision) : "")
+                            onLoaded: {
+                                if (!item)
+                                    return;
+                                item.roleId = extensionPanel.roleId;
+                                if (item.panelWidth !== undefined)
+                                    item.panelWidth = extensionPanel.panelWidth;
+                                if (item.panelScreen !== undefined)
+                                    item.panelScreen = Qt.binding(() => root.screen);
+                                root.registerPanel(extensionPanel.roleId, item);
+                            }
+                            onItemChanged: {
+                                if (!item)
+                                    root.registerPanel(extensionPanel.roleId, null);
+                            }
+                        }
+
+                        Component.onDestruction: root.registerPanel(extensionPanel.roleId, null)
+                    }
+                }
+            }
+
+            CompositorBlurRegion {
+                targetWindow: hostWindow
+                backgroundItem: root.primaryBlurBackgroundItem()
+                additionalBackgroundItems: root.blurBackgroundItems()
+                blurEnabled: PersonalizationConfig.sidebarBlurEnabled
+            }
+
+            Shortcut {
+                sequence: "Esc"
+                context: Qt.WindowShortcut
+                enabled: root.anySidebarOpen
+                onActivated: {
+                    if (SystemCardDragSession.active) {
+                        SystemCardDragSession.requestCancel();
+                        return;
+                    }
+                    const ids = SidebarPolicy.roleIds();
+                    for (let i = 0; i < ids.length; ++i) {
+                        const role = ids[i];
+                        if (!WidgetState.isSidebarOpen(role))
+                            continue;
+                        const view = WidgetState.sidebarView(role);
+                        const subviews = SidebarPolicy.subviewIds(role);
+                        if (subviews.indexOf(view) >= 0) {
+                            WidgetState.setSidebarView(role, SidebarPolicy.defaultView(role));
+                            return;
+                        }
+                    }
+
+                    WidgetState.closeAllPopups();
+                }
             }
         }
     }
@@ -505,39 +563,6 @@ PanelWindow {
 
         QuickSettingsSidebar {
             anchors.fill: parent
-        }
-    }
-
-    CompositorBlurRegion {
-        targetWindow: root
-        backgroundItem: root.primaryBlurBackgroundItem()
-        additionalBackgroundItems: root.blurBackgroundItems()
-        blurEnabled: PersonalizationConfig.sidebarBlurEnabled
-    }
-
-    Shortcut {
-        sequence: "Esc"
-        context: Qt.WindowShortcut
-        enabled: root.anySidebarOpen
-        onActivated: {
-            if (SystemCardDragSession.active) {
-                SystemCardDragSession.requestCancel();
-                return;
-            }
-            const ids = SidebarPolicy.roleIds();
-            for (let i = 0; i < ids.length; ++i) {
-                const role = ids[i];
-                if (!WidgetState.isSidebarOpen(role))
-                    continue;
-                const view = WidgetState.sidebarView(role);
-                const subviews = SidebarPolicy.subviewIds(role);
-                if (subviews.indexOf(view) >= 0) {
-                    WidgetState.setSidebarView(role, SidebarPolicy.defaultView(role));
-                    return;
-                }
-            }
-
-            WidgetState.closeAllPopups();
         }
     }
 }

@@ -5,8 +5,8 @@ import Quickshell
 import Quickshell.Io
 
 // Headless, zero-UI, demand-gated memory telemetry singleton.
-// Monitors VmRSS (/proc/self/status) and deleted memfd mappings (/proc/self/maps)
-// only when at least one consumer holds a ServiceRef or calls probe().
+// Monitors /proc/self/status, /proc/self/smaps_rollup, and deleted memfd
+// mappings (/proc/self/maps) only when a consumer holds a ServiceRef or calls probe().
 Singleton {
     id: root
 
@@ -15,6 +15,14 @@ Singleton {
     property int sampleIntervalMs: 30000
 
     property double rssKb: 0
+    property double vmHwmKb: 0
+    property double rssAnonKb: 0
+    property double rssFileKb: 0
+    property double rssShmemKb: 0
+    property int threadCount: 0
+    property double pssKb: 0
+    property double pssDirtyKb: 0
+    property double anonHugePagesKb: 0
     property int deletedMemfdCount: 0
     property double lastSampledAt: 0
     property bool warningHighRss: false
@@ -33,20 +41,60 @@ Singleton {
     function probe() {
         statusFile.path = "";
         statusFile.path = "/proc/self/status";
+        smapsRollupFile.path = "";
+        smapsRollupFile.path = "/proc/self/smaps_rollup";
         mapsFile.path = "";
         mapsFile.path = "/proc/self/maps";
     }
 
-    function _parseStatus(text) {
-        const match = /^VmRSS:\s+(\d+)\s+kB/m.exec(String(text || ""));
+    function _parseKbField(text, fieldName) {
+        const re = new RegExp("^" + fieldName + ":\\s+(\\d+)\\s+kB", "m");
+        const match = re.exec(text);
         if (!match)
-            return;
-        const kb = Number(match[1]);
-        if (isFinite(kb) && kb >= 0) {
-            root.rssKb = kb;
-            root.warningHighRss = kb >= root.warningThresholdKb;
+            return -1;
+        const val = Number(match[1]);
+        return isFinite(val) && val >= 0 ? val : -1;
+    }
+
+    function _parseStatus(text) {
+        const raw = String(text || "");
+        const rss = root._parseKbField(raw, "VmRSS");
+        if (rss >= 0) {
+            root.rssKb = rss;
+            root.warningHighRss = rss >= root.warningThresholdKb;
             root.lastSampledAt = Date.now();
         }
+        const hwm = root._parseKbField(raw, "VmHWM");
+        if (hwm >= 0)
+            root.vmHwmKb = hwm;
+        const anon = root._parseKbField(raw, "RssAnon");
+        if (anon >= 0)
+            root.rssAnonKb = anon;
+        const file = root._parseKbField(raw, "RssFile");
+        if (file >= 0)
+            root.rssFileKb = file;
+        const shmem = root._parseKbField(raw, "RssShmem");
+        if (shmem >= 0)
+            root.rssShmemKb = shmem;
+        const threadsMatch = /^Threads:\s+(\d+)/m.exec(raw);
+        if (threadsMatch) {
+            const count = Math.round(Number(threadsMatch[1]));
+            if (isFinite(count) && count >= 0)
+                root.threadCount = count;
+        }
+    }
+
+    function _parseSmapsRollup(text) {
+        const raw = String(text || "");
+        const pss = root._parseKbField(raw, "Pss");
+        if (pss >= 0)
+            root.pssKb = pss;
+        const pssDirty = root._parseKbField(raw, "Pss_Dirty");
+        if (pssDirty >= 0)
+            root.pssDirtyKb = pssDirty;
+        const huge = root._parseKbField(raw, "AnonHugePages");
+        if (huge >= 0)
+            root.anonHugePagesKb = huge;
     }
 
     function _parseMaps(text) {
@@ -74,6 +122,14 @@ Singleton {
         preload: false
         printErrors: false
         onLoaded: root._parseStatus(text())
+    }
+
+    FileView {
+        id: smapsRollupFile
+        path: ""
+        preload: false
+        printErrors: false
+        onLoaded: root._parseSmapsRollup(text())
     }
 
     FileView {
