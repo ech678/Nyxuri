@@ -20,6 +20,11 @@
   仓库已在 `7988f4fb` 收敛 `plugins/umbriel/rules.toml`（去掉强推 `tearing`/`hdr`，`vrr = "fullscreen"`）并在 `plugins/umbriel/monitor.toml` 补避坑注释；本机通过 `~/.config/umbriel/monitor.toml` 设 `direct_scanout = false` 规避。
   后续 Umbriel 发布新版本修复 `#1285` 后再复测放开 `direct_scanout = true`。
 
+- [ ] **Umbriel 1.1.0 总览透明预览仍显示阴影框，待新版放开 `colors.overview.shadow`**（2027-01-01，上游 [noctalia-dev/umbriel#1210](https://github.com/noctalia-dev/umbriel/issues/1210)，PR `#1275` / `ad25449` 已合入 `main`）：
+  在 `workspace_wallpaper = false`、`background_blur = false`、`workspace_background = "#00000000"` 下，空工作区预览仍会画出圆角阴影框。上游已改为新增可选键 `[colors.overview] shadow`（缺省回退 `colors.shadow`，无布尔开关）。
+  `umbriel 1.1.0` 尚未包含该键，实测 `umbriel config validate` 会报 `unknown key colors.overview.shadow` 并使 `test_umbriel_blueprint_validates_with_installed_binary` 失败。
+  等 Umbriel 下个正式版本发布后，同步补上 `shadow = "#00000000"`：`plugins/umbriel/colors.toml`、`plugins/theme/umbriel.toml`、`shell/plugins/umbriel/UmbrielConfigModel.js`（`overviewState` 与 `integrationPatch("overview")`），并更新 `tests/shell/compositors/test_umbriel_config_sync.py` 与 `tests/shell/compositors/test_umbriel_config_ipc.py`。
+
 - [ ] **首次调用 `shell diagnostics` 会触发模板初始化并可能改写 `overrides.toml`**（2026-12-31 实机验证于 `b5a9bc1` 基线，移植后待实机复测）：
   在 `TemplateService` 尚未加载的会话调用 `qs ... ipc call shell diagnostics` 后，诊断读取
   `TemplateService.paletteError`/`mirrorError`/`renderErrors` 会实例化该单例并触发 `refresh()` →
