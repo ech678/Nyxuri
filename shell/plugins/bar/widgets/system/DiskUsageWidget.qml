@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.commons
 import qs.commons.i18n
 import qs.services
@@ -27,10 +26,5 @@ AtomicBarPillWidget {
         target: root
         ownerId: "shell.bar.diskUsage"
         modules: ["disk"]
-    }
-    onActivated: {
-        const screenName = root.QsWindow.window?.screen?.name ?? "";
-        if (!ActionGateway.requestSidebarOpenOnScreen("dashboard", "info", screenName))
-            ActionGateway.requestSidebarToggle("dashboard");
     }
 }

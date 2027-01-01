@@ -1155,11 +1155,14 @@ class TestShellContractsR(unittest.TestCase):
         self.assertNotIn("Process {", popup)
         self.assertNotIn("property Process", popup)
 
-        # 8. Color picker and screenshot actions route via GlobalActions / ActionGateway.
+        # 8. Color picker and screenshot actions route via GlobalActions / BarClickActions.
         color_code = read("plugins/bar/widgets/controls/ColorPickerWidget.qml")
-        self.assertIn('GlobalActions.runById("color-picker"', color_code)
+        self.assertIn('widgetId: "colorPicker"', color_code)
         snip_code = read("plugins/bar/widgets/controls/ScreenSnipWidget.qml")
-        self.assertIn('GlobalActions.runById("screenshot"', snip_code)
+        self.assertIn('widgetId: "screenSnip"', snip_code)
+        click_actions = read("services/bar/BarClickActions.qml")
+        self.assertIn('GlobalActions.runById("color-picker"', click_actions)
+        self.assertIn('GlobalActions.runById("screenshot"', click_actions)
         # 9. The deleted map stub stays deleted.
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "plugins", "settings", "WeatherMapBridge.qml")))
 

@@ -8,7 +8,7 @@ import qs.services.media
 import qs.ui
 import qs.commons.i18n
 import "../../common"
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
 Rectangle {
     id: root
@@ -31,7 +31,7 @@ Rectangle {
         Rectangle {
             Layout.preferredWidth: 64
             Layout.preferredHeight: 64
-            radius: Appearance.rounding.small
+            radius: M3Tokens.shape.small
             color: Appearance.colors.colLayer2
 
             Item {
@@ -43,7 +43,7 @@ Rectangle {
                     maskSource: Rectangle {
                         width: thumbMaskBox.width
                         height: thumbMaskBox.height
-                        radius: Appearance.rounding.small
+                        radius: M3Tokens.shape.small
                         color: "white"
                         antialiasing: true
                     }
@@ -80,7 +80,7 @@ Rectangle {
                 Layout.fillWidth: true
                 text: root.player?.trackTitle || I18n.tr("No media")
                 font.family: Appearance.font.main
-                font.pixelSize: NexusStyle.font.bodySmall * BarScale.font
+                font.pixelSize: M3Tokens.type.baseline.bodySmall.size * BarScale.font
                 font.bold: true
                 color: Appearance.colors.colOnLayer1
                 elide: Text.ElideRight
@@ -90,7 +90,7 @@ Rectangle {
                 Layout.fillWidth: true
                 text: root.player?.trackArtist || I18n.tr("Not playing")
                 font.family: Appearance.font.main
-                font.pixelSize: NexusStyle.font.labelSmall * BarScale.font
+                font.pixelSize: M3Tokens.type.baseline.labelSmall.size * BarScale.font
                 color: Appearance.colors.colOnLayer2
                 elide: Text.ElideRight
             }
@@ -98,43 +98,34 @@ Rectangle {
             RowLayout {
                 spacing: 8
 
-                RippleButton {
-                    implicitWidth: 28
-                    implicitHeight: 28
+                M3.IconButton {
+                    size: "xs"
+                    widthVariant: "narrow"
+                    variant: "standard"
+                    icon: "skip_previous"
+                    accessibleName: I18n.tr("Previous track")
                     onClicked: if (root.player?.canGoPrevious)
                         root.player.previous()
-                    MaterialSymbol {
-                        anchors.centerIn: parent
-                        text: "skip_previous"
-                        iconSize: 18
-                        color: Appearance.colors.colOnLayer1
-                    }
                 }
 
-                RippleButton {
-                    implicitWidth: 28
-                    implicitHeight: 28
+                M3.IconButton {
+                    size: "xs"
+                    widthVariant: "narrow"
+                    variant: "tonal"
+                    icon: root.isPlaying ? "pause" : "play_arrow"
+                    accessibleName: root.isPlaying ? I18n.tr("Pause") : I18n.tr("Play")
                     onClicked: if (root.player?.canControl)
                         root.player.playPause()
-                    MaterialSymbol {
-                        anchors.centerIn: parent
-                        text: root.isPlaying ? "pause" : "play_arrow"
-                        iconSize: 20
-                        color: Appearance.colors.colPrimary
-                    }
                 }
 
-                RippleButton {
-                    implicitWidth: 28
-                    implicitHeight: 28
+                M3.IconButton {
+                    size: "xs"
+                    widthVariant: "narrow"
+                    variant: "standard"
+                    icon: "skip_next"
+                    accessibleName: I18n.tr("Next track")
                     onClicked: if (root.player?.canGoNext)
                         root.player.next()
-                    MaterialSymbol {
-                        anchors.centerIn: parent
-                        text: "skip_next"
-                        iconSize: 18
-                        color: Appearance.colors.colOnLayer1
-                    }
                 }
             }
         }

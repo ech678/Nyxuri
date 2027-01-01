@@ -1,21 +1,20 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.commons
+import qs.commons.i18n
 import qs.services
 import qs.services.bar
 import qs.services.shell
+import qs.services.surfaces
 import qs.ui
-import qs.commons.i18n
-import "../common"
+import qs.ui.m3 as M3
 import qs.ui.preferences
 
-// Per-instance widget editor (D4b, dux BarWidgetTab pattern): resolves one
-// lane entry by uid, exposes the value()/set() facade every options page
-// consumes, and loads the widget's options file from plugins/bar/options/
-// (catalog registration point 4). The generic card carries the instance
-// facts (visibility, placement); everything widget-specific rides the
-// loaded page. Not a manifest route on purpose: the page is meaningless
-// without a uid, so it stays off the nav pane and search index.
+// Per-instance drawer-free widget editor (Noctalia v5 CommonWidgetOptions):
+// exposes every universal option (content, anchor, colors, 2-scale sizing,
+// typography, per-widget capsule, interactive/tooltip/scrollRepeat, 9-gesture
+// action matrix with inherited defaults, and overflow).
 Item {
     id: root
 
@@ -28,37 +27,19 @@ Item {
     }
 
     property bool embeddedHeader: true
-    // Session identity of the edited entry (chip gear → GeneralBarPage).
     property string widgetUid: ""
     property var barAxes: PersonalizationConfig.barAxes
 
     readonly property var entry: PersonalizationConfig.barEntryByUid(root.widgetUid)
     readonly property string parentGroupUid: PersonalizationConfig.barEntryParentGroupUid(root.widgetUid)
     readonly property string widgetId: root.entry ? root.entry.widgetId : ""
+    readonly property string entryZone: PersonalizationConfig.barEntryZone(root.widgetUid)
     readonly property bool entryAlive: root.entry !== null
-    // D4g batch two: the editor edits the selected bar; on a rail, widgets
-    // without a catalog rail face get the capability note.
     readonly property bool editingOnRail: root.entryAlive && (root.barAxes.position === "left" || root.barAxes.position === "right")
     readonly property bool hasOverrides: !!(root.entry && root.entry.overrides && Object.keys(root.entry.overrides).length > 0)
-    readonly property int styleOverrideCount: {
-        const o = root.entry && root.entry.overrides ? root.entry.overrides : null;
-        if (!o)
-            return 0;
-        const keys = ["color", "textColor", "iconColor", "opacity", "radius", "fontScale", "iconScale", "padding", "verticalInset", "borderWidth", "borderColor"];
-        let n = 0;
-        for (let i = 0; i < keys.length; ++i) {
-            if (o[keys[i]] !== undefined)
-                n += 1;
-        }
-        return n;
-    }
-    readonly property bool hasStyleOverrides: root.styleOverrideCount > 0
-    // dux OverflowLayout.pinned: spacer/separator/island never leave the
-    // bar, so their editor pages carry no overflow group.
     readonly property bool showOverflowGroup: root.entryAlive && ["spacer", "separator", "island"].indexOf(root.widgetId) === -1
+    readonly property bool showStyleGroups: root.entryAlive && root.widgetId !== "island" && root.widgetId !== "spacer" && root.widgetId !== "separator"
 
-    // The facade the options pages consume (dux `page` precedent): pages
-    // never touch storage — they read and write through these helpers.
     function value(key) {
         if (BarWidgetRegistry.isPluginWidget(root.widgetId))
             return BarWidgetRegistry.option(root.widgetId, root.entry, key);
@@ -74,8 +55,8 @@ Item {
     function isModified(key): bool {
         const cur = root.value(key);
         const def = root.defaultValue(key);
-        if (Array.isArray(cur) || Array.isArray(def))
-            return JSON.stringify(cur || []) !== JSON.stringify(def || []);
+        if (Array.isArray(cur) || Array.isArray(def) || (cur && typeof cur === "object") || (def && typeof def === "object"))
+            return JSON.stringify(cur ?? null) !== JSON.stringify(def ?? null);
         if (typeof cur === "number" && typeof def === "number")
             return Math.abs(cur - def) > 0.001;
         return cur !== def;
@@ -89,24 +70,34 @@ Item {
         root.set(key, undefined);
     }
 
-    readonly property var clickActionOptions: BarWidgetActions.ids.map(id => ({
-                value: id,
-                label: BarWidgetActions.label(id)
-            }))
+    function setGestureAction(gesture, spec): void {
+        const cur = Object.assign({}, (root.entry && root.entry.overrides && root.entry.overrides.actions) ? root.entry.overrides.actions : {});
+        if (spec === undefined || spec === null || spec === "")
+            delete cur[gesture];
+        else
+            cur[gesture] = spec;
+        root.set("actions", Object.keys(cur).length > 0 ? cur : undefined);
+    }
 
     readonly property string zoneLabel: {
-        const zone = PersonalizationConfig.barEntryZone(root.widgetUid);
-        if (zone === "left")
-            return I18n.tr("Left");
-        if (zone === "middle")
-            return I18n.tr("Center");
-        if (zone === "right")
-            return I18n.tr("Right");
+        if (root.entryZone === "left") return I18n.tr("Left");
+        if (root.entryZone === "middle") return I18n.tr("Center");
+        if (root.entryZone === "right") return I18n.tr("Right");
         return "";
     }
 
-    // Dead-entry guard: a drag/remove can drop the edited entry while the
-    // page is open (the page outlives its target for one interaction).
+    readonly property int styleOverrideCount: {
+        const o = root.entry && root.entry.overrides ? root.entry.overrides : null;
+        if (!o) return 0;
+        const keys = ["color", "iconColor", "scale", "fontScale", "fontFamily", "fontWeight", "capsule", "capsuleFill", "capsuleForeground", "capsuleBorder", "capsuleBorderWidth", "capsulePadding", "capsuleRadius", "capsuleOpacity", "capsuleThickness"];
+        let n = 0;
+        for (let i = 0; i < keys.length; ++i) {
+            if (o[keys[i]] !== undefined)
+                n += 1;
+        }
+        return n;
+    }
+
     onEntryAliveChanged: {
         if (root.widgetUid !== "" && !root.entryAlive)
             root.backRequested();
@@ -138,19 +129,18 @@ Item {
 
         Item {
             id: content
-
             width: parent.width
             implicitHeight: contentColumn.implicitHeight
 
             ColumnLayout {
                 id: contentColumn
-
                 parent: root.embeddedHeader ? content : embeddedColumn
                 x: root.embeddedHeader ? Math.round((content.width - width) / 2) : 0
                 y: 0
                 width: root.embeddedHeader ? pageBase.cappedWidth : embeddedColumn.width
                 spacing: M3Tokens.dp(2)
 
+                // ---- 1. Widget & Content ----
                 PreferenceHeader {
                     first: true
                     text: I18n.tr("Widget")
@@ -173,8 +163,17 @@ Item {
                         icon: "view_agenda"
                     }
 
-                    // D4g batch two: capability note — factual today-state,
-                    // not a promise (see the catalog header for the audit).
+                    PreferenceToggle {
+                        visible: root.entryAlive && root.entryZone === "middle" && root.parentGroupUid === ""
+                        icon: "vertical_align_center"
+                        text: I18n.tr("Pin to bar center (anchor)")
+                        subtext: I18n.tr("Keep this widget centered on the screen midline regardless of sibling widths")
+                        checked: root.value("anchor") === true
+                        modified: root.isModified("anchor")
+                        onToggled: checked => root.set("anchor", checked ? true : undefined)
+                        onResetRequested: root.reset("anchor")
+                    }
+
                     PreferenceInfo {
                         visible: root.editingOnRail && !BarWidgetRegistry.supportsVertical(root.widgetId)
                         label: I18n.tr("Vertical bar")
@@ -186,7 +185,6 @@ Item {
                         visible: root.entryAlive && root.widgetId !== "island" && root.parentGroupUid !== ""
                         icon: "workspaces"
                         text: I18n.tr("Edit parent capsule group")
-                        subtext: I18n.tr("Adjust shared capsule colors, spacing, accordion, or ungroup")
                         onClicked: root.groupEditRequested(root.parentGroupUid)
                     }
 
@@ -194,7 +192,6 @@ Item {
                         visible: root.entryAlive && root.widgetId !== "island" && root.parentGroupUid !== ""
                         icon: "open_in_full"
                         text: I18n.tr("Move out of capsule group")
-                        subtext: I18n.tr("Place back as a standalone capsule keeping your overrides")
                         onClicked: PersonalizationConfig.ejectFromBarCapsuleGroup(root.widgetUid)
                     }
 
@@ -202,14 +199,13 @@ Item {
                         visible: root.entryAlive && root.widgetId !== "island" && root.parentGroupUid === ""
                         icon: "merge_type"
                         text: I18n.tr("Group with adjacent widget")
-                        subtext: I18n.tr("Share one capsule container with a neighboring widget")
                         onClicked: PersonalizationConfig.groupEntryWithAdjacent(root.widgetUid)
                     }
                 }
 
+                // ---- 2. Widget-Specific Options ----
                 Loader {
                     id: optionsLoader
-
                     Layout.fillWidth: true
                     readonly property string pluginOptionsUrl: BarWidgetRegistry.optionsUrl(root.widgetId)
                     active: root.entryAlive && BarWidgetRegistry.hasOptions(root.widgetId)
@@ -220,10 +216,132 @@ Item {
                     }
                 }
 
-                // D4d shared overflow group (bar-config.md D4d): entry axes
-                // every widget owns — the resolver's placement vocabulary and
-                // yield order. Pinned widgets (spacer/separator/island) never
-                // overflow, so the group hides for them.
+                // ---- 3. Style & Appearance (collapsed by default) ----
+                BarWidgetStyleSection {
+                    visible: root.showStyleGroups
+                    entry: root.entry
+                    barAxes: root.barAxes
+                    hasStyleOverrides: root.styleOverrideCount > 0
+                    overrideCount: root.styleOverrideCount
+                    onOverrideRequested: (key, value) => root.set(key, value)
+                }
+
+                // ---- 4. Custom content (collapsed by default) ----
+                PreferenceCollapsibleGroup {
+                    visible: root.showStyleGroups
+                    title: I18n.tr("Custom content")
+                    subtitle: (root.isModified("customLabel") || root.isModified("showGlyph") || root.isModified("customImage") || root.isModified("customImageColorize")) ? I18n.tr("Custom style overrides active") : I18n.tr("Using bar defaults")
+                    icon: "label"
+                    expanded: false
+
+                    PreferenceInput {
+                        label: I18n.tr("Custom label")
+                        placeholderText: I18n.tr("Widget default")
+                        value: String(root.value("customLabel") || "")
+                        modified: root.isModified("customLabel")
+                        onEditingFinished: val => root.set("customLabel", String(val || "").trim() || undefined)
+                        onResetRequested: root.reset("customLabel")
+                    }
+
+                    PreferenceToggle {
+                        icon: "emoji_symbols"
+                        text: I18n.tr("Show icon / glyph")
+                        checked: root.value("showGlyph") !== false
+                        modified: root.isModified("showGlyph")
+                        onToggled: checked => root.set("showGlyph", checked ? undefined : false)
+                        onResetRequested: root.reset("showGlyph")
+                    }
+
+                    PreferenceInput {
+                        visible: ["launcherButton", "powerButton", "customButton"].indexOf(root.widgetId) !== -1
+                        label: I18n.tr("Custom image path")
+                        placeholderText: "~/.config/nyxuri/logo.svg"
+                        value: String(root.value("customImage") || "")
+                        modified: root.isModified("customImage")
+                        onEditingFinished: val => root.set("customImage", String(val || "").trim() || undefined)
+                        onResetRequested: root.reset("customImage")
+                    }
+
+                    PreferenceToggle {
+                        visible: ["launcherButton", "powerButton", "customButton"].indexOf(root.widgetId) !== -1 && String(root.value("customImage") || "") !== ""
+                        icon: "invert_colors"
+                        text: I18n.tr("Tint custom image")
+                        checked: root.value("customImageColorize") === true
+                        modified: root.isModified("customImageColorize")
+                        onToggled: checked => root.set("customImageColorize", checked ? true : undefined)
+                        onResetRequested: root.reset("customImageColorize")
+                    }
+                }
+
+                // ---- 5. Behavior & 9-Gesture Actions (collapsed by default) ----
+                PreferenceCollapsibleGroup {
+                    visible: root.showStyleGroups
+                    title: I18n.tr("Gestures & actions")
+                    subtitle: (root.entry && root.entry.overrides && root.entry.overrides.actions && Object.keys(root.entry.overrides.actions).length > 0) ? I18n.tr("%1 custom overrides active").arg(Object.keys(root.entry.overrides.actions).length) : I18n.tr("Using bar defaults")
+                    icon: "touch_app"
+                    expanded: false
+
+                    PreferenceToggle {
+                        icon: "touch_app"
+                        text: I18n.tr("Interactive")
+                        subtext: I18n.tr("Off lets clicks pass straight through to the bar dead zone")
+                        checked: root.value("interactive") !== false
+                        modified: root.isModified("interactive")
+                        onToggled: checked => root.set("interactive", checked ? undefined : false)
+                        onResetRequested: root.reset("interactive")
+                    }
+
+                    PreferenceSelect {
+                        icon: "tooltip"
+                        label: I18n.tr("Show tooltip")
+                        model: [
+                            { value: "inherit", label: I18n.tr("Inherit bar default") },
+                            { value: "on", label: I18n.tr("Always on") },
+                            { value: "off", label: I18n.tr("Off") }
+                        ]
+                        currentValue: {
+                            const v = root.entry?.overrides?.showTooltip;
+                            if (v === true) return "on";
+                            if (v === false) return "off";
+                            return "inherit";
+                        }
+                        inputRegionService: PopupInputRegionService
+                        modified: root.entry?.overrides?.showTooltip !== undefined
+                        onSelected: val => {
+                            const s = String(val);
+                            root.set("showTooltip", s === "inherit" ? undefined : (s === "on"));
+                        }
+                        onResetRequested: root.reset("showTooltip")
+                    }
+
+                    PreferenceSelect {
+                        icon: "repeat"
+                        label: I18n.tr("Scroll repeat mode")
+                        model: [
+                            { value: "auto", label: I18n.tr("Auto") },
+                            { value: "gesture", label: I18n.tr("Once per gesture") },
+                            { value: "steps", label: I18n.tr("Every wheel step") }
+                        ]
+                        currentValue: String(root.value("scrollRepeat") || "auto")
+                        inputRegionService: PopupInputRegionService
+                        modified: root.isModified("scrollRepeat")
+                        onSelected: val => root.set("scrollRepeat", String(val) === "auto" ? undefined : String(val))
+                        onResetRequested: root.reset("scrollRepeat")
+                    }
+
+                    Repeater {
+                        model: root.value("interactive") !== false ? BarClickActions.gestures : []
+                        delegate: BarGestureActionRow {
+                            required property string modelData
+                            gesture: modelData
+                            configuredSpec: root.entry && root.entry.overrides && root.entry.overrides.actions ? root.entry.overrides.actions[modelData] : undefined
+                            defaultSpec: BarClickActions.inheritedActionFor(root.widgetId, modelData, root.barAxes ? root.barAxes.actions : null)
+                            onChanged: spec => root.setGestureAction(modelData, spec)
+                        }
+                    }
+                }
+
+                // ---- 6. Overflow ----
                 PreferenceHeader {
                     visible: root.showOverflowGroup
                     text: I18n.tr("Overflow")
@@ -236,22 +354,10 @@ Item {
                         icon: "more_horiz"
                         label: I18n.tr("When the bar is full")
                         model: [
-                            {
-                                "value": "section",
-                                "label": I18n.tr("Follow lane")
-                            },
-                            {
-                                "value": "auto",
-                                "label": I18n.tr("May collapse into the overflow menu")
-                            },
-                            {
-                                "value": "bar",
-                                "label": I18n.tr("Always stay in the bar")
-                            },
-                            {
-                                "value": "always",
-                                "label": I18n.tr("Always in the overflow menu")
-                            }
+                            { "value": "section", "label": I18n.tr("Follow lane") },
+                            { "value": "auto", "label": I18n.tr("May collapse into the overflow menu") },
+                            { "value": "bar", "label": I18n.tr("Always stay in the bar") },
+                            { "value": "always", "label": I18n.tr("Always in the overflow menu") }
                         ]
                         currentValue: root.entry && root.entry.overrides && root.entry.overrides.overflowMode !== undefined ? root.entry.overrides.overflowMode : "section"
                         inputRegionService: PopupInputRegionService
@@ -272,16 +378,6 @@ Item {
                         onMoved: value => root.set("overflowPriority", Math.round(value) === 0 ? undefined : Math.round(value))
                         onResetRequested: root.set("overflowPriority", undefined)
                     }
-                }
-
-                BarWidgetStyleSection {
-                    id: appearanceGroup
-                    visible: root.entryAlive && root.widgetId !== "island" && root.widgetId !== "spacer" && root.widgetId !== "separator"
-                    entry: root.entry
-                    barAxes: root.barAxes
-                    hasStyleOverrides: root.hasStyleOverrides
-                    overrideCount: root.styleOverrideCount
-                    onOverrideRequested: (key, value) => root.set(key, value)
                 }
             }
         }

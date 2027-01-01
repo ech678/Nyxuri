@@ -2,32 +2,35 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.commons
 import qs.commons.i18n
 import qs.services
+import qs.services.bar
 import qs.ui
 import qs.ui.m3 as M3
-import qs.ui.preferences
 import qs.ui.containers
+import qs.ui.preferences
 
-// Compact multi-bar switcher & active-bar management strip (Noctalia
-// settings_bar_management pattern on pure M3 Expressive tokens):
-// - 2–4 bars show a single connected ButtonGroup switcher + Add button
-// - Active bar card summarizes edge, thickness, screens, and Island status in
-//   one compact row with inline Add (when single bar), Rename, guarded Delete
-//   confirmation strip, and enable Switch.
+// Compact multi-bar switcher, per-monitor override strip, and one-click style
+// preset selector (Noctalia v5 settings_bar_management pattern on pure M3E).
 ColumnLayout {
     id: root
 
     property string editingBarId: ""
     property string renameDraft: ""
     property string confirmDeleteBarId: ""
+    property bool showAddMonitor: false
 
     readonly property var configs: Array.isArray(PersonalizationConfig.barConfigs) ? PersonalizationConfig.barConfigs : []
-    readonly property var selectedConfig: PersonalizationConfig.activeBarConfig()
-    readonly property string selectedId: String(root.selectedConfig?.id ?? "")
-    readonly property bool selectedEnabled: root.selectedConfig ? root.selectedConfig.enabled !== false : true
-    readonly property bool selectedCanDelete: root.selectedId !== "" && root.selectedId !== "default" && root.configs.length > 1
+    readonly property var baseConfig: PersonalizationConfig.selectedBaseBarConfig ? PersonalizationConfig.selectedBaseBarConfig() : PersonalizationConfig.activeBarConfig()
+    readonly property var activeConfig: PersonalizationConfig.activeBarConfig()
+    readonly property string selectedId: String(root.baseConfig?.id ?? "")
+    readonly property string selectedMonitor: String(PersonalizationConfig.selectedMonitorMatch || "")
+    readonly property bool editingMonitor: root.selectedMonitor !== ""
+    readonly property var monitorOverrides: Array.isArray(root.baseConfig?.monitorOverrides) ? root.baseConfig.monitorOverrides : []
+    readonly property bool selectedEnabled: root.activeConfig ? root.activeConfig.enabled !== false : true
+    readonly property bool selectedCanDelete: !root.editingMonitor && root.selectedId !== "" && root.selectedId !== "default" && root.configs.length > 1
     readonly property bool isRenaming: root.editingBarId !== "" && root.editingBarId === root.selectedId
     readonly property bool isConfirmingDelete: root.confirmDeleteBarId !== "" && root.confirmDeleteBarId === root.selectedId
     readonly property bool allBarsDisabled: root.configs.length > 0 && !root.configs.some(cfg => cfg.enabled !== false)
@@ -41,34 +44,38 @@ ColumnLayout {
     }
 
     readonly property var switcherModel: root.configs.map(cfg => ({
-                "label": String(cfg?.name || "Bar"),
-                "value": String(cfg?.id ?? ""),
-                "icon": cfg?.enabled === false ? "visibility_off" : ""
-            }))
+        "label": String(cfg?.name || "Bar"),
+        "value": String(cfg?.id ?? ""),
+        "icon": cfg?.enabled === false ? "visibility_off" : ""
+    }))
+
+    readonly property var availableScreensToAdd: {
+        const used = root.monitorOverrides.map(o => o.match);
+        const list = [];
+        const screens = Quickshell.screens || [];
+        for (let i = 0; i < screens.length; ++i) {
+            const name = String(screens[i]?.name || "");
+            if (name && used.indexOf(name) === -1)
+                list.push(name);
+        }
+        return list;
+    }
 
     function edgeLabel(position): string {
         switch (position) {
-        case "bottom":
-            return I18n.tr("Bottom");
-        case "left":
-            return I18n.tr("Left");
-        case "right":
-            return I18n.tr("Right");
-        default:
-            return I18n.tr("Top");
+        case "bottom": return I18n.tr("Bottom");
+        case "left": return I18n.tr("Left");
+        case "right": return I18n.tr("Right");
+        default: return I18n.tr("Top");
         }
     }
 
     function edgeIcon(position): string {
         switch (position) {
-        case "bottom":
-            return "bottom_panel_open";
-        case "left":
-            return "left_panel_open";
-        case "right":
-            return "right_panel_open";
-        default:
-            return "top_panel_open";
+        case "bottom": return "bottom_panel_open";
+        case "left": return "left_panel_open";
+        case "right": return "right_panel_open";
+        default: return "top_panel_open";
         }
     }
 
@@ -77,37 +84,27 @@ ColumnLayout {
             return "";
         const axes = cfg.axes || {};
         const pos = String(axes.position || "top");
-        const isHoriz = pos === "top" || pos === "bottom";
-        const thickness = isHoriz ? (axes.barThickness ?? 36) : (axes.verticalThickness ?? 36);
         const parts = [];
         if (cfg.enabled === false)
             parts.push(I18n.tr("Hidden"));
         parts.push(root.edgeLabel(pos));
-        parts.push(Math.round(Number(thickness)) + " px");
-        const screens = axes.screenList ?? [];
-        if (screens.length === 0)
-            parts.push(I18n.tr("All screens"));
-        else
-            parts.push(screens.length === 1 ? I18n.tr("1 screen") : I18n.tr("%1 screens").arg(screens.length));
-        const hasIsland = ["left", "middle", "right"].some(zone => (cfg?.lanes?.[zone] ?? []).some(entry => entry.widgetId === "island"));
-        if (hasIsland)
-            parts.push(I18n.tr("Island"));
+        parts.push(Math.round(Number(axes.thickness ?? 36)) + " px");
+        parts.push(axes.splitSections ? I18n.tr("Split sections") : I18n.tr("Continuous"));
+        if (root.editingMonitor)
+            parts.push(I18n.tr("Monitor override: %1").arg(root.selectedMonitor));
+        else {
+            const screens = axes.screenList ?? [];
+            parts.push(screens.length === 0 ? I18n.tr("All screens") : (screens.length === 1 ? I18n.tr("1 screen") : I18n.tr("%1 screens").arg(screens.length)));
+        }
         return parts.join(" · ");
     }
 
     function beginRename(): void {
-        if (!root.selectedConfig)
+        if (!root.baseConfig)
             return;
         root.confirmDeleteBarId = "";
-        root.renameDraft = String(root.selectedConfig.name || "Bar");
+        root.renameDraft = String(root.baseConfig.name || "Bar");
         root.editingBarId = root.selectedId;
-        Qt.callLater(() => {
-            if (renameField && renameField.visible) {
-                renameField.focusInput();
-                if (renameField.inputItem && typeof renameField.inputItem.selectAll === "function")
-                    renameField.inputItem.selectAll();
-            }
-        });
     }
 
     function commitRename(): void {
@@ -118,41 +115,18 @@ ColumnLayout {
             PersonalizationConfig.renameBarConfig(id, name);
     }
 
-    function requestDelete(): void {
-        if (!root.selectedCanDelete)
-            return;
-        root.editingBarId = "";
-        root.confirmDeleteBarId = root.selectedId;
-    }
-
-    function confirmDelete(): void {
-        const id = root.confirmDeleteBarId;
-        root.confirmDeleteBarId = "";
-        if (id)
-            PersonalizationConfig.deleteBarConfig(id);
-    }
-
     function createBar(): void {
         if (root.configs.length >= 4)
             return;
-        root.editingBarId = "";
-        root.confirmDeleteBarId = "";
         const newId = PersonalizationConfig.addBarConfig();
         if (newId)
             PersonalizationConfig.selectBar(newId);
     }
 
-    onSelectedIdChanged: {
-        if (root.editingBarId && root.editingBarId !== root.selectedId)
-            root.editingBarId = "";
-        if (root.confirmDeleteBarId && root.confirmDeleteBarId !== root.selectedId)
-            root.confirmDeleteBarId = "";
-    }
-
     Layout.fillWidth: true
     spacing: M3Tokens.spacing.small
 
-    // Multi-bar switcher row (only rendered when 2+ bars exist).
+    // Multi-bar switcher row (2+ bars)
     RowLayout {
         visible: root.configs.length > 1
         Layout.fillWidth: true
@@ -168,7 +142,6 @@ ColumnLayout {
 
             M3.ButtonGroup {
                 id: barSwitcher
-
                 variant: "connected"
                 size: "xs"
                 buttonVariant: "tonal"
@@ -190,12 +163,11 @@ ColumnLayout {
             variant: "tonal"
             icon: "add"
             text: I18n.tr("Add")
-            accessibleName: I18n.tr("Add bar")
             onClicked: root.createBar()
         }
     }
 
-    // Active bar summary & inline management card.
+    // Active bar summary + actions card
     ConnectedRect {
         Layout.fillWidth: true
         first: true
@@ -204,15 +176,8 @@ ColumnLayout {
         implicitHeight: cardCol.implicitHeight + M3Tokens.padding.medium * 2
         opacity: root.selectedEnabled ? 1 : M3Tokens.stateOpacity.disabledContent
 
-        Behavior on opacity {
-            M3.EffectsAnim {
-                speed: M3Motion.fast
-            }
-        }
-
         ColumnLayout {
             id: cardCol
-
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
@@ -225,7 +190,7 @@ ColumnLayout {
                 spacing: M3Tokens.spacing.small
 
                 MaterialSymbol {
-                    text: root.edgeIcon(String(root.selectedConfig?.axes?.position || "top"))
+                    text: root.edgeIcon(String(root.activeConfig?.axes?.position || "top"))
                     iconSize: M3Tokens.size.iconM
                     fill: 1
                     color: root.selectedEnabled ? M3Tokens.color.m3primary : M3Tokens.color.m3onSurfaceVariant
@@ -240,7 +205,9 @@ ColumnLayout {
                         role: "titleSmall"
                         emphasized: true
                         color: M3Tokens.color.m3onSurface
-                        text: String(root.selectedConfig?.name || "Bar")
+                        text: root.editingMonitor
+                            ? (String(root.baseConfig?.name || "Bar") + " / " + root.selectedMonitor)
+                            : String(root.baseConfig?.name || "Bar")
                         elide: Text.ElideRight
                     }
 
@@ -248,169 +215,218 @@ ColumnLayout {
                         Layout.fillWidth: true
                         role: "labelSmall"
                         color: M3Tokens.color.m3onSurfaceVariant
-                        text: root.barSummary(root.selectedConfig)
+                        text: root.barSummary(root.activeConfig)
                         elide: Text.ElideRight
                     }
                 }
 
-                M3.Button {
-                    visible: root.configs.length === 1 && !root.isRenaming && !root.isConfirmingDelete
+                M3.IconButton {
+                    visible: !root.editingMonitor && root.configs.length === 1
                     size: "xs"
-                    variant: "tonal"
+                    widthVariant: "narrow"
+                    variant: "standard"
                     icon: "add"
-                    text: I18n.tr("Add")
                     accessibleName: I18n.tr("Add bar")
                     onClicked: root.createBar()
                 }
 
                 M3.IconButton {
-                    id: renameBtn
-
-                    visible: !root.isConfirmingDelete
+                    id: monitorToggleBtn
                     size: "xs"
-                    variant: root.isRenaming ? "tonal" : "standard"
-                    icon: root.isRenaming ? "check" : "edit"
-                    accessibleName: root.isRenaming ? I18n.tr("Save") : I18n.tr("Rename")
-                    onClicked: {
-                        if (root.isRenaming)
-                            root.commitRename();
-                        else
-                            root.beginRename();
-                    }
+                    widthVariant: "narrow"
+                    variant: root.showAddMonitor ? "tonal" : "standard"
+                    icon: "monitor"
+                    accessibleName: I18n.tr("Per-monitor override")
+                    onClicked: root.showAddMonitor = !root.showAddMonitor
 
                     PopupToolTip {
-                        extraVisibleCondition: renameBtn.hovered
-                        text: renameBtn.accessibleName
+                        extraVisibleCondition: monitorToggleBtn.hovered
+                        text: monitorToggleBtn.accessibleName
                     }
                 }
 
                 M3.IconButton {
-                    id: cancelRenameBtn
-
-                    visible: root.isRenaming
+                    visible: !root.editingMonitor
                     size: "xs"
+                    widthVariant: "narrow"
                     variant: "standard"
-                    icon: "close"
-                    accessibleName: I18n.tr("Cancel")
-                    onClicked: root.editingBarId = ""
-
-                    PopupToolTip {
-                        extraVisibleCondition: cancelRenameBtn.hovered
-                        text: cancelRenameBtn.accessibleName
-                    }
+                    icon: "edit"
+                    accessibleName: I18n.tr("Rename bar")
+                    onClicked: root.beginRename()
                 }
 
                 M3.IconButton {
-                    id: deleteBtn
-
-                    visible: root.selectedCanDelete && !root.isRenaming && !root.isConfirmingDelete
+                    visible: root.selectedCanDelete
                     size: "xs"
+                    widthVariant: "narrow"
                     variant: "standard"
                     tone: "error"
                     icon: "delete"
                     accessibleName: I18n.tr("Delete bar")
-                    onClicked: root.requestDelete()
-
-                    PopupToolTip {
-                        extraVisibleCondition: deleteBtn.hovered
-                        text: deleteBtn.accessibleName
-                    }
+                    onClicked: root.confirmDeleteBarId = root.selectedId
                 }
 
                 M3.Switch {
-                    id: barEnableSwitch
-
-                    Layout.alignment: Qt.AlignVCenter
-                    checkedIcon: "check"
                     checked: root.selectedEnabled
-                    accessibleName: I18n.tr("Enable bar")
-                    onToggled: checked => {
-                        if (root.selectedId)
-                            PersonalizationConfig.setBarEnabled(root.selectedId, checked);
+                    onToggled: {
+                        if (root.editingMonitor)
+                            PersonalizationConfig.setBarMonitorEnabled(!root.selectedEnabled);
+                        else
+                            PersonalizationConfig.setBarEnabled(root.selectedId, !root.selectedEnabled);
                     }
                 }
             }
 
-            // Inline rename editor.
+            // Inline rename row
             RowLayout {
                 visible: root.isRenaming
                 Layout.fillWidth: true
                 spacing: M3Tokens.spacing.small
 
                 M3.TextField {
-                    id: renameField
-
                     Layout.fillWidth: true
-                    variant: "outlined"
-                    label: I18n.tr("Bar name")
-                    placeholderText: I18n.tr("Bar name")
                     text: root.renameDraft
-                    onTextEdited: edited => root.renameDraft = edited
+                    onTextChanged: root.renameDraft = text
                     onAccepted: root.commitRename()
-                    Keys.onEscapePressed: root.editingBarId = ""
+                }
+                M3.Button {
+                    size: "xs"
+                    variant: "filled"
+                    text: I18n.tr("Save")
+                    onClicked: root.commitRename()
+                }
+                M3.Button {
+                    size: "xs"
+                    variant: "text"
+                    text: I18n.tr("Cancel")
+                    onClicked: root.editingBarId = ""
                 }
             }
 
-            // Guarded inline delete confirmation (Noctalia makeConfirmPanel pattern).
-            M3.Surface {
+            // Inline delete confirmation
+            RowLayout {
                 visible: root.isConfirmingDelete
                 Layout.fillWidth: true
-                implicitHeight: confirmRow.implicitHeight + M3Tokens.padding.small * 2
-                radius: M3Tokens.innerRadius(M3Tokens.shape.extraLarge, M3Tokens.padding.medium)
-                surfaceColor: M3Tokens.color.m3errorContainer
-                animateRadius: false
+                spacing: M3Tokens.spacing.small
 
-                RowLayout {
-                    id: confirmRow
-
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: M3Tokens.padding.medium
-                    anchors.rightMargin: M3Tokens.padding.medium
-                    spacing: M3Tokens.spacing.small
-
-                    MaterialSymbol {
-                        text: "warning"
-                        iconSize: M3Tokens.size.iconS
-                        fill: 1
-                        color: M3Tokens.color.m3onErrorContainer
-                    }
-
-                    M3.Label {
-                        Layout.fillWidth: true
-                        role: "bodySmall"
-                        emphasized: true
-                        color: M3Tokens.color.m3onErrorContainer
-                        text: I18n.tr("Delete “%1”?").arg(String(root.selectedConfig?.name || "Bar"))
-                        elide: Text.ElideRight
-                    }
-
-                    M3.Button {
-                        size: "xs"
-                        variant: "text"
-                        text: I18n.tr("Cancel")
-                        onClicked: root.confirmDeleteBarId = ""
-                    }
-
-                    M3.Button {
-                        size: "xs"
-                        variant: "filled"
-                        tone: "error"
-                        icon: "delete"
-                        text: I18n.tr("Delete")
-                        onClicked: root.confirmDelete()
+                M3.Label {
+                    Layout.fillWidth: true
+                    role: "bodySmall"
+                    color: M3Tokens.color.m3error
+                    text: I18n.tr("Delete this bar configuration?")
+                }
+                M3.Button {
+                    size: "xs"
+                    variant: "text"
+                    text: I18n.tr("Cancel")
+                    onClicked: root.confirmDeleteBarId = ""
+                }
+                M3.Button {
+                    size: "xs"
+                    variant: "filled"
+                    text: I18n.tr("Delete")
+                    onClicked: {
+                        const id = root.confirmDeleteBarId;
+                        root.confirmDeleteBarId = "";
+                        PersonalizationConfig.deleteBarConfig(id);
                     }
                 }
             }
-        }
-    }
 
-    InlineStatusBanner {
-        Layout.fillWidth: true
-        visible: root.allBarsDisabled
-        tone: "warning"
-        iconName: "visibility_off"
-        message: I18n.tr("All bars are disabled. Use keybinds or the toggle above to show a bar again.")
+            // Per-Monitor override strip (shown when overrides exist or user toggles Add)
+            Flow {
+                visible: root.monitorOverrides.length > 0 || root.showAddMonitor
+                Layout.fillWidth: true
+                spacing: M3Tokens.spacing.extraSmall
+
+                M3.Button {
+                    size: "xs"
+                    variant: !root.editingMonitor ? "filled" : "tonal"
+                    icon: "devices"
+                    text: I18n.tr("Base")
+                    onClicked: PersonalizationConfig.selectBarMonitor("")
+                }
+
+                Repeater {
+                    model: root.monitorOverrides
+                    delegate: Row {
+                        required property var modelData
+                        spacing: 2
+
+                        M3.Button {
+                            size: "xs"
+                            variant: root.selectedMonitor === modelData.match ? "filled" : "tonal"
+                            icon: "monitor"
+                            text: modelData.match
+                            onClicked: PersonalizationConfig.selectBarMonitor(modelData.match)
+                        }
+                        M3.IconButton {
+                            visible: root.selectedMonitor === modelData.match
+                            size: "xs"
+                            widthVariant: "narrow"
+                            variant: "standard"
+                            tone: "error"
+                            icon: "close"
+                            accessibleName: I18n.tr("Delete monitor override")
+                            onClicked: PersonalizationConfig.deleteBarMonitorOverride(root.selectedId, modelData.match)
+                        }
+                    }
+                }
+
+                M3.Button {
+                    size: "xs"
+                    variant: "text"
+                    icon: "add"
+                    text: I18n.tr("Monitor")
+                    onClicked: root.showAddMonitor = !root.showAddMonitor
+                }
+            }
+
+            // Quick monitor selector strip
+            Flow {
+                visible: root.showAddMonitor
+                Layout.fillWidth: true
+                spacing: M3Tokens.spacing.extraSmall
+
+                Repeater {
+                    model: root.availableScreensToAdd
+                    delegate: M3.Button {
+                        required property string modelData
+                        size: "xs"
+                        variant: "tonal"
+                        icon: "monitor"
+                        text: modelData
+                        onClicked: {
+                            PersonalizationConfig.addBarMonitorOverride(root.selectedId, modelData);
+                            PersonalizationConfig.selectBarMonitor(modelData);
+                            root.showAddMonitor = false;
+                        }
+                    }
+                }
+
+                M3.TextField {
+                    id: customMonitorField
+                    implicitWidth: M3Tokens.dp(150)
+                    placeholderText: I18n.tr("e.g. DP-1")
+                    onAccepted: {
+                        const m = String(customMonitorField.text || "").trim();
+                        if (m) {
+                            PersonalizationConfig.addBarMonitorOverride(root.selectedId, m);
+                            PersonalizationConfig.selectBarMonitor(m);
+                            customMonitorField.text = "";
+                            root.showAddMonitor = false;
+                        }
+                    }
+                }
+            }
+
+            M3.Label {
+                visible: root.allBarsDisabled
+                Layout.fillWidth: true
+                role: "bodySmall"
+                color: M3Tokens.color.m3error
+                text: I18n.tr("All bars are currently hidden.")
+            }
+        }
     }
 }

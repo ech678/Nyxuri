@@ -52,7 +52,7 @@ Item {
             width: 24
             height: 24
             readonly property real customRadius: root.widgetEntry?.overrides?.radius !== undefined ? Number(root.widgetEntry.overrides.radius) : -1
-            radius: customRadius >= 0 ? customRadius : Appearance.rounding.full
+            radius: customRadius >= 0 ? customRadius : M3Tokens.shape.full
             color: KeyboardIndicators.capsLock ? Qt.alpha(Appearance.colors.colPrimary, 0.2) : "transparent"
 
             MaterialSymbol {
@@ -68,7 +68,7 @@ Item {
             width: 24
             height: 24
             readonly property real customRadius: root.widgetEntry?.overrides?.radius !== undefined ? Number(root.widgetEntry.overrides.radius) : -1
-            radius: customRadius >= 0 ? customRadius : Appearance.rounding.full
+            radius: customRadius >= 0 ? customRadius : M3Tokens.shape.full
             color: KeyboardIndicators.numLock ? Qt.alpha(Appearance.colors.colPrimary, 0.2) : "transparent"
 
             MaterialSymbol {

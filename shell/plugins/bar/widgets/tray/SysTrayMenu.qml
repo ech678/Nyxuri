@@ -11,7 +11,7 @@ import qs.commons
 import qs.commons.i18n
 import qs.ui
 import qs.ui.m3 as M3
-import qs.ui.legacy
+import qs.ui.m3 as M3
 import ".."
 import qs.ui.effects
 
@@ -156,7 +156,7 @@ PopupWindow {
                 // exist on Nyxuri's Appearance (undefined constant-false); the
                 // resolved end4 defaults are the only live path.
                 color: Appearance.colors.colLayer0
-                radius: Appearance.rounding.windowRounding
+                radius: M3Tokens.shape.large
                 border.width: 1
                 border.color: Appearance.colors.colLayer0Border
                 clip: true
@@ -238,16 +238,28 @@ PopupWindow {
             Layout.fillWidth: true
             visible: submenu.isSubMenu
             active: visible
-            sourceComponent: RippleButton {
+            sourceComponent: M3.Surface {
                 id: backButton
-                buttonRadius: popupBackground.radius - popupBackground.padding
-                horizontalPadding: 12
-                implicitWidth: contentItem.implicitWidth + horizontalPadding * 2
+                property real horizontalPadding: 12
+                radius: Math.max(0, popupBackground.radius - popupBackground.padding)
+                surfaceColor: "transparent"
+                animateRadius: false
+                implicitWidth: backRow.implicitWidth + horizontalPadding * 2
                 implicitHeight: 36
 
-                downAction: () => stackView.pop()
+                HoverHandler { id: backHover }
+                M3.StateLayer {
+                    anchors.fill: parent
+                    hovered: backHover.hovered
+                    color: M3Tokens.color.m3primary
+                    radius: backButton.radius
+                }
+                TapHandler {
+                    onTapped: stackView.pop()
+                }
 
-                contentItem: RowLayout {
+                RowLayout {
+                    id: backRow
                     anchors {
                         verticalCenter: parent.verticalCenter
                         left: parent.left
@@ -267,26 +279,36 @@ PopupWindow {
                 }
             }
         }
-        RippleButton {
+        M3.Surface {
             id: pinEntry
-            buttonRadius: popupBackground.radius - popupBackground.padding
-            horizontalPadding: 12
-            implicitWidth: contentItem.implicitWidth + horizontalPadding * 2
+            property real horizontalPadding: 12
+            radius: Math.max(0, popupBackground.radius - popupBackground.padding)
+            surfaceColor: "transparent"
+            animateRadius: false
+            implicitWidth: pinRow.implicitWidth + horizontalPadding * 2
             implicitHeight: 36
             Layout.topMargin: 0
             Layout.bottomMargin: 0
             Layout.fillWidth: true
 
             visible: root.trayItemId !== undefined && root.trayItemId.length > 0 && stackView.depth === 1
-            colBackground: "transparent"
-            colBackgroundHover: ColorUtils.transparentize(Appearance.colors.colPrimary, 0.85)
-            colRipple: ColorUtils.transparentize(Appearance.colors.colPrimary, 0.7)
-            releaseAction: () => {
-                TrayService.togglePin(root.trayItemId);
-                root.close();
+
+            HoverHandler { id: pinHover }
+            M3.StateLayer {
+                anchors.fill: parent
+                hovered: pinHover.hovered
+                color: M3Tokens.color.m3primary
+                radius: pinEntry.radius
+            }
+            TapHandler {
+                onTapped: {
+                    TrayService.togglePin(root.trayItemId);
+                    root.close();
+                }
             }
 
-            contentItem: RowLayout {
+            RowLayout {
+                id: pinRow
                 anchors {
                     verticalCenter: parent.verticalCenter
                     left: parent.left

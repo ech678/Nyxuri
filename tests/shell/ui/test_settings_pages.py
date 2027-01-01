@@ -673,19 +673,19 @@ class TestGeneralBarPageRebuild(unittest.TestCase):
         for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceCollapsibleGroup",
                      "PreferenceToggle", "PreferenceSlider", "BarSegmentedRow"):
             self.assertIn(atom, layout, f"BarLayoutSection must use the atom: {atom}")
-        for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceToggle",
-                     "PreferenceSelect", "PreferenceSlider", "BarSegmentedRow"):
+        for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceCollapsibleGroup",
+                     "PreferenceToggle", "PreferenceSelect", "PreferenceSlider", "BarSegmentedRow", "BarColorSpecRow"):
             self.assertIn(atom, style, f"BarStyleSection must use the atom: {atom}")
         for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceAction", "BarSectionGrid"):
             self.assertIn(atom, modules, f"BarModulesSection must use the atom: {atom}")
-        for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceToggle",
-                     "PreferenceSelect", "PreferenceSlider", "BarSegmentedRow"):
+        for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceCollapsibleGroup",
+                     "PreferenceToggle", "PreferenceSelect", "PreferenceSlider", "BarSegmentedRow"):
             self.assertIn(atom, behavior, f"BarBehaviorSection must use the atom: {atom}")
         for atom in ("M3.ButtonGroup", "ConnectedRect", "M3.Switch", "M3.TextField"):
             self.assertIn(atom, manager, f"BarManagerCard must use the M3E atom: {atom}")
-        self.assertEqual(style.count("inputRegionService: PopupInputRegionService"), 6,
+        self.assertEqual(style.count("inputRegionService: PopupInputRegionService"), 2,
                          "style selects must register the popup input region")
-        self.assertEqual(behavior.count("inputRegionService: PopupInputRegionService"), 4,
+        self.assertEqual(behavior.count("inputRegionService: PopupInputRegionService"), 2,
                          "behavior selects must register the popup input region")
         self.assertEqual(modules.count("inputRegionService: PopupInputRegionService"), 0,
                          "the modules selects moved to the per-widget options pages")

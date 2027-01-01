@@ -38,10 +38,10 @@ StyledPopup {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.max(128, Math.round(132 * Appearance.fontSizeScale))
 
-            topLeftRadius: Appearance.rounding.large + 5 - 8
-            topRightRadius: Appearance.rounding.large + 5 - 8
-            bottomLeftRadius: Appearance.rounding.normal
-            bottomRightRadius: Appearance.rounding.normal
+            topLeftRadius: M3Tokens.innerRadius(M3Tokens.shape.extraLarge, 8)
+            topRightRadius: M3Tokens.innerRadius(M3Tokens.shape.extraLarge, 8)
+            bottomLeftRadius: M3Tokens.shape.medium
+            bottomRightRadius: M3Tokens.shape.medium
 
             gradient: Gradient {
                 GradientStop {
@@ -67,14 +67,14 @@ StyledPopup {
                     StyledText {
                         visible: WeatherService.locationName.length > 0
                         text: WeatherService.locationName
-                        font.pixelSize: NexusStyle.font.bodyLarge * BarScale.font
+                        font.pixelSize: M3Tokens.type.baseline.bodyLarge.size * BarScale.font
                         font.weight: Font.DemiBold
                         color: Appearance.colors.colOnLayer0
                     }
 
                     StyledText {
                         text: WeatherService.hasValidData ? WeatherService.currentWeatherText : I18n.tr("No data")
-                        font.pixelSize: NexusStyle.font.bodySmall * BarScale.font
+                        font.pixelSize: M3Tokens.type.baseline.bodySmall.size * BarScale.font
                         color: Appearance.colors.colOnLayer0
                         opacity: 0.6
                     }
@@ -88,7 +88,7 @@ StyledPopup {
 
                     StyledText {
                         text: root.tempText
-                        font.pixelSize: NexusStyle.font.displayMedium * BarScale.font
+                        font.pixelSize: M3Tokens.type.baseline.displayMedium.size * BarScale.font
                         font.weight: Font.Light
                         color: Appearance.colors.colOnLayer0
                     }
@@ -118,12 +118,12 @@ StyledPopup {
                         Layout.alignment: Qt.AlignRight
                         MaterialSymbol {
                             text: "wb_twilight"
-                            iconSize: NexusStyle.font.bodySmall * BarScale.font
+                            iconSize: M3Tokens.type.baseline.bodySmall.size * BarScale.font
                             color: Appearance.colors.colPrimary
                         }
                         StyledText {
                             text: root.todayDaily ? root.epochToClock(root.todayDaily.sunrise) : "--:--"
-                            font.pixelSize: NexusStyle.font.labelSmall * BarScale.font
+                            font.pixelSize: M3Tokens.type.baseline.labelSmall.size * BarScale.font
                             color: Appearance.colors.colOnLayer0
                             opacity: 0.8
                         }
@@ -134,12 +134,12 @@ StyledPopup {
                         Layout.alignment: Qt.AlignRight
                         MaterialSymbol {
                             text: "bedtime"
-                            iconSize: NexusStyle.font.bodySmall * BarScale.font
+                            iconSize: M3Tokens.type.baseline.bodySmall.size * BarScale.font
                             color: Appearance.colors.colPrimary
                         }
                         StyledText {
                             text: root.todayDaily ? root.epochToClock(root.todayDaily.sunset) : "--:--"
-                            font.pixelSize: NexusStyle.font.labelSmall * BarScale.font
+                            font.pixelSize: M3Tokens.type.baseline.labelSmall.size * BarScale.font
                             color: Appearance.colors.colOnLayer0
                             opacity: 0.8
                         }

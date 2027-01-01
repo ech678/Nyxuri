@@ -28,9 +28,9 @@ class ResidualBarIslandContracts(unittest.TestCase):
 
     def test_bar_capsule_group_right_click_ignores_members(self):
         source = read("plugins/bar/host/BarCapsule.qml")
-        self.assertIn("function pointHitsMember(point)", source)
-        self.assertIn("if (!root.pointHitsMember(point))", source)
-        self.assertIn("slot.mapToItem(root, 0, 0)", source)
+        self.assertIn("id: memberSlot", source)
+        self.assertIn("root.dispatchWidgetGesture(memberSlot.modelData, memberSlot.memberItem, g, capsuleBg)", source)
+        self.assertIn("TapHandler {", source)
 
     def test_bar_drop_targets_compute_insertion_index(self):
         source = read("plugins/bar/settings/BarSectionGrid.qml")

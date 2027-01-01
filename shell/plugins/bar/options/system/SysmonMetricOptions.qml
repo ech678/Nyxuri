@@ -113,10 +113,4 @@ ColumnLayout {
     PreferenceHeader {
         text: I18n.tr("Actions")
     }
-
-    WidgetClickRows {
-        Layout.fillWidth: true
-        page: root.page
-        includeDefault: true
-    }
 }

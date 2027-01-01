@@ -6,7 +6,7 @@ import qs.services
 
 Rectangle {
     id: root
-    radius: Appearance.rounding.small
+    radius: M3Tokens.shape.small
     property color bgColor: Appearance.colors.colSurfaceContainerHigh
     property color fgColor: Appearance.colors.colOnSurfaceVariant
     color: root.bgColor
@@ -31,7 +31,7 @@ Rectangle {
             StyledText {
                 id: title
                 Layout.alignment: Qt.AlignLeft
-                font.pixelSize: NexusStyle.font.bodySmall
+                font.pixelSize: M3Tokens.type.baseline.bodySmall.size
                 color: root.fgColor
             }
 
@@ -43,14 +43,14 @@ Rectangle {
                 id: symbol
                 Layout.alignment: Qt.AlignRight
                 fill: 0
-                iconSize: NexusStyle.font.bodyLarge
+                iconSize: M3Tokens.type.baseline.bodyLarge.size
                 color: root.fgColor
             }
         }
 
         StyledText {
             id: value
-            font.pixelSize: NexusStyle.font.bodyMedium
+            font.pixelSize: M3Tokens.type.baseline.bodyMedium.size
             color: root.fgColor
             opacity: 0.6
         }

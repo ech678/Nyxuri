@@ -13,7 +13,7 @@ Item {
     property bool vertical: false
 
     readonly property string mountMarker: Quickshell.env("NYXURI_PROBE_BAR_MARKER") || ""
-    readonly property string leftClickAxis: BarClickActions.axisForButton(Qt.LeftButton)
+    readonly property string leftClickAxis: BarClickActions.gestureForButton(Qt.LeftButton)
 
     implicitWidth: 116
     implicitHeight: 28

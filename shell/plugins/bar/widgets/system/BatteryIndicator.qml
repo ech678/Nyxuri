@@ -53,8 +53,6 @@ MouseArea {
     readonly property bool idleHidden: root.hideIfIdle && root.percentage >= 0.99 && !root.isCharging
     readonly property bool barWidgetVisible: (!root.hideIfNotDetected || Battery.available) && !root.idleHidden
     readonly property bool circularWhenCompact: root.useHoverPill && !hoverPill.revealed
-    readonly property bool hasRightAction: String(BarWidgetDefaults.option("battery", root.widgetEntry, "rightClickAction") || "none") !== "none"
-    readonly property bool consumesRightClick: root.hasRightAction
 
     visible: root.barWidgetVisible
 
@@ -63,12 +61,11 @@ MouseArea {
 
     readonly property bool clickForDetails: !root.barAxes.hoverPopouts
     hoverEnabled: !root.clickForDetails
+    readonly property var reservedGestures: root.clickForDetails ? ["left"] : []
 
-    acceptedButtons: root.hasRightAction ? (Qt.LeftButton | Qt.MiddleButton | Qt.RightButton) : (Qt.LeftButton | Qt.MiddleButton)
+    acceptedButtons: root.clickForDetails ? Qt.LeftButton : Qt.NoButton
     onClicked: mouse => {
-        if (BarWidgetActions.dispatchMouse("battery", root.widgetEntry, mouse.button))
-            mouse.accepted = true;
-        else if (mouse.button === Qt.LeftButton && root.clickForDetails)
+        if (mouse.button === Qt.LeftButton && root.clickForDetails)
             batteryPopup.active = !batteryPopup.active;
     }
 
@@ -101,7 +98,7 @@ MouseArea {
                         Layout.rightMargin: -2
                         fill: 1
                         text: "bolt"
-                        iconSize: NexusStyle.font.bodySmall * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+                        iconSize: M3Tokens.type.baseline.bodySmall.size * BarScale.iconFor(root.widgetBar, root.widgetEntry)
                         visible: root.isCharging && root.percentage < 1
                     }
                     StyledText {
@@ -126,7 +123,7 @@ MouseArea {
                         fill: 1
                         text: "bolt"
                         Layout.topMargin: 4
-                        iconSize: NexusStyle.font.bodySmall * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+                        iconSize: M3Tokens.type.baseline.bodySmall.size * BarScale.iconFor(root.widgetBar, root.widgetEntry)
                         visible: root.isCharging && root.percentage < 1
                     }
                     StyledText {
@@ -177,7 +174,7 @@ MouseArea {
         anchors.verticalCenter: parent.verticalCenter
         text: root.powerText
         color: root.contentColorOverridden ? root.contentColor : Appearance.colors.colOnLayer1
-        font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+        font.pixelSize: M3Tokens.type.baseline.bodySmall.size * BarScale.fontFor(root.widgetBar, root.widgetEntry)
         font.features: ({
                 "tnum": 1
             })

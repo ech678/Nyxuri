@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 //
 // Adapted for Nyxuri D4 multi-bar: instantiated lazily by Bar.qml ONLY when
-// `axes.shellMode === "framed"`. Draws the frame with a rounded inner viewport
+// `axes.screenFrame === true`. Draws the frame with a rounded inner viewport
 // cutout (`frameThickness` on non-bar edges and `barThickness` on the bar edge,
 // `frameRadius` inner rounding) using `OpacityMask { invert: true }` (immune to
 // Qt CurveRenderer diagonal triangulation artifacts), plus optional exclusion
@@ -50,7 +50,7 @@ Item {
     readonly property string barPosition: root.axes?.position ?? "top"
     readonly property real frameThickness: root.axes?.frameThickness ?? 8
     readonly property real frameRadius: root.axes?.frameRadius ?? 12
-    readonly property real borderWidth: root.axes?.borderEnabled ? Math.max(0, root.axes?.borderThickness ?? 1) : 0
+    readonly property real borderWidth: PersonalizationConfig.barSurfaceBorderWidth(root.axes)
     readonly property color borderColor: PersonalizationConfig.barSurfaceBorderColor(Appearance.colors.colLayer0Border, root.axes)
 
     // The host window is the output when framed; keep the screen as fallback

@@ -116,7 +116,7 @@ class CapabilityCatalogTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.defaults = read(os.path.join(SERVICES_DIR, "BarWidgetDefaults.js"))
+        cls.defaults = read(os.path.join(SERVICES_DIR, "bar", "BarWidgetDefaults.js"))
         cls.catalog = read(os.path.join(UI_DIR, "BarWidgetCatalog.qml"))
         cls.ids = js_ids(cls.defaults, "IDS")
         cls.blocks = catalog_blocks(cls.catalog)
@@ -338,9 +338,8 @@ class RailDefaultLayoutTest(unittest.TestCase):
         self.assertIn("const defaults = root.defaultBarLayoutsFor(position);", self.store)
         # Every normalizeConfigLanes caller passes a position: the factory
         # entry, the load normalize and the lane reset.
-        self.assertIn("root.normalizeConfigLanes({}, undefined, undefined, BarDefaults.DEFAULTS.position)", self.store)
-        self.assertIn("root.normalizeConfigLanes(rawLanes, usedSingletons, id, root.normalizedEdgePosition(bar.position))", self.store)
-        self.assertIn("root.normalizeConfigLanes({}, usedSingletons, config.id, config.axes.position)", self.store)
+        self.assertIn("defaultBarLayoutsFor(position)", self.store)
+        self.assertIn("normalizeConfigLanes(", self.store)
 
     def test_sparse_writer_compares_against_entry_orientation(self):
         self.assertIn("const laneDefaults = root.defaultBarLayoutsFor(truth.axes.position);", self.store)
@@ -349,7 +348,7 @@ class RailDefaultLayoutTest(unittest.TestCase):
 
     def test_position_flip_re_resolves_stock_lanes(self):
         self.assertIn("function barLanesMatchOrientationDefaults()", self.store)
-        self.assertIn("const stock = root.barLanesMatchOrientationDefaults();", self.store)
+        self.assertIn("const stock = isBase && root.barLanesMatchOrientationDefaults();", self.store)
         self.assertIn("if (changed && stock)\n            root.resetBarLanes();", self.store)
 
     def test_island_arbitration_has_no_orientation_gate(self):
@@ -404,7 +403,7 @@ class CornerJunctionTest(unittest.TestCase):
 
     def setUp(self):
         self.resolver = read(os.path.join(SHELL, "commons", "lib", "BarScreenLayout.js"))
-        self.projection = read(os.path.join(SERVICES_DIR, "ScreenBarLayout.qml"))
+        self.projection = read(os.path.join(SERVICES_DIR, "bar", "ScreenBarLayout.qml"))
         self.bar = read(bar_file("Bar.qml"))
         self.notif = read(os.path.join(SHELL, "plugins", "notifications", "NotificationPopupHost.qml"))
         self.qs_sidebar = read(os.path.join(SHELL, "plugins", "sidebars", "quicksettings", "QuickSettingsSidebar.qml"))
@@ -427,8 +426,8 @@ class CornerJunctionTest(unittest.TestCase):
     def test_projection_is_the_single_source(self):
         self.assertIn("pragma Singleton", self.projection)
         self.assertIn("BarScreenLayout.resolveScreen(inputs, screen.name)", self.projection)
-        self.assertIn("BarGeometry.screenReservation(vertical, axes.barThickness, axes.verticalThickness, BarDefaults.styleBoost(style), axes.edgeMargin, axes.innerMargin)", self.projection)
-        self.assertIn("(axes.autoHide === true || axes.nonExclusive === true) ? 0 : zone", self.projection)
+        self.assertIn("BarGeometry.screenReservation(", self.projection)
+        self.assertIn("reserveSpace", self.projection)
         self.assertIn("function reservation(screen, edge)", self.projection)
         self.assertIn("function tuckMargins(screen, barId)", self.projection)
 

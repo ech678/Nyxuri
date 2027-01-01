@@ -1,325 +1,355 @@
 .pragma library
 
-// D4c/D4f bar-level axes (bar-config.md). The truth lives on the
-// [[bar.configs]] entry (flat keys next to id/name/lanes); this table is
-// the defaults source and the single sentinel-resolution point.
-//
-// Iron rule (ROADMAP D4c/D4f): every default preserves the pre-D4c visual
-// (Floating bar: 5px edgeMargin, Auto -1 sideMargin -> 5px, backplate on).
-// Geometry axes default to the sentinel -1 ("auto"), which resolves to the
-// derived baseline this file carries. A fresh config writes zero axes; an
+// Orthogonal bar axis schema aligned with Noctalia v5.8.0 (bar-config.md).
+// Truth lives on each [[bar.configs]] entry (plus sparse monitorOverrides).
+// Factory defaults preserve Nyxuri's current floating 3-section tinted-pill visual
+// verbatim, with zero legacy mode locks or -1 geometry sentinels.
 
-var WIDGET_STYLES = ["capsule", "fused", "flat"];
-var CAPSULE_RADII = ["pill", "rounded", "px"];
-var GROUP_COLORS = ["primaryContainer", "secondaryContainer", "tertiaryContainer", "surfaceContainerLowest", "surfaceContainerLow", "surfaceContainer", "surfaceContainerHigh", "surfaceContainerHighest", "layer1", "layer0", "transparent"];
-var LENGTH_MODES = ["full", "fit"];
-var SHELL_MODES = ["standard", "floating", "framed"];
+var LAYERS = ["top", "overlay", "auto"];
+var CAPSULE_JOINS = ["separate", "fused"];
+var DEAD_ZONE_SCROLL_MODES = ["split", "unified"];
 var SCROLL_ACTIONS = ["brightness", "volume", "workspace", "content", "none"];
-var CLICK_ACTIONS = ["none", "controlCenter", "dashboard", "launcher", "settings", "overview", "command"];
+var LANE_OVERFLOW_MODES = ["auto", "bar"];
 
-// Defaults table. Types are the storage truth: -1/"default" sentinels mean
-// "follow the derived baseline", 1.0 scales are multipliers, colors are role
-// names or #rrggbb hexes.
-var DEFAULTS = {
-    // Routing & layout
-    position: "top",
-    autoHide: false,
-    screenList: [],
-    // D4f atomic style & composition axes (replaces cornerStyle/borderless/showBackground)
-    backplate: false,
-    lanePill: true,
-    tint: true,
-    widgetStyle: "fused",
-    capsuleRadius: "pill",
-    widgetRadius: -1,
-    groupColor: "layer1",
-    // Bar morphology & frame/corner/shadow axes
-    shellMode: "floating",
-    frameThickness: 8,
-    frameRadius: 12,
-    outerCorners: true,
-    shadowEnabled: false,
-    shadowOpacity: 0.45,
-    // Geometry & margins (edgeMargin 0 = edge-flush, > 0 = floating;
-    // sideMargin -1 = Auto -> gapsOut on floating backplate, 0 otherwise).
-    barThickness: 36,
-    verticalThickness: 36,
-    edgeMargin: 12,
-    innerMargin: 0,
-    sideMargin: 16,
-    // D4c geometry axes (sentinel -1 = derived baseline).
-    spacing: -1,
-    innerPadding: -1,
-    widgetPadding: -1,
-    // Percent length: 0 keeps the full-width/sideMargin bar; a nonzero value
-    // is the EACH-SIDE margin in percent of the screen (centered bar).
-    sideMarginPercent: 0,
-    lengthMode: "full",
-    // Shape axes.
-    squareCorners: false,
-    radius: -1,
-    // Content scaling & typography (multiplier over NexusStyle type scale / icon baseline;
-    // empty fontFamily and -1 fontWeight inherit global Fonts.ui / Fonts.uiWeight).
-    fontScale: 1.0,
-    iconScale: 1.0,
-    fontFamily: "",
-    fontWeight: -1,
-    // Bar overall opacity, blur, and surface (the bar's own background shell).
-    barOpacity: 0.97,
-    blurEnabled: false,
-    surfaceColor: "default",
-    surfaceTransparency: -1,
-    // Bar surface border.
-    borderEnabled: false,
-    borderColor: "outlineVariant",
-    borderOpacity: 1.0,
-    borderThickness: 1,
-    // Widget layer (the group capsule chrome & foreground text).
-    widgetTransparency: 1.0,
-    capsuleVerticalInset: 4,
-    widgetTextColor: "default",
-    widgetOutlineEnabled: false,
-    widgetOutlineColor: "outline",
-    widgetOutlineOpacity: 1.0,
-    widgetOutlineThickness: 1,
-    hoverHighlight: true,
-    // Edge scroll actions & hints.
+var DEFAULT_DEAD_ZONE = {
+    clickThrough: false,
+    scrollMode: "split",
     leftScrollAction: "brightness",
     rightScrollAction: "volume",
     showScrollHints: true,
     reverseScroll: false,
     scrollWrap: true,
-    // Empty-bar mouse button actions (D4i).
-    middleClickAction: "none",
-    middleClickCommand: [],
-    rightClickAction: "none",
-    rightClickCommand: [],
-    // D4d behavior axes (bar-config.md D4d).
-    nonExclusive: false,
+    actions: {}
+};
+
+// Defaults table. Geometry uses real logical pixel values (no -1 sentinels).
+// marginEnds supports LengthSpec: integer px (0..600) or percentage string ("0%".."49%").
+// capsuleRadius: null = automatic full pill (capsuleCross / 2); 0..80 = explicit px.
+// fontWeight: -1 = inherit global Fonts.uiWeight.
+var DEFAULTS = {
+    // Routing, layer & space reservation
+    position: "top",
+    layer: "top",
+    reserveSpace: true,
+    autoHide: false,
+    autoHideSmart: false,
     autoHideDelay: 0,
     autoShowDelay: 0,
     autoHideStrict: false,
-    hideOnFullscreen: false,
-    hideOnOverview: false,
-    bleedInset: false,
-    clickThrough: false,
-    hoverPopouts: true,
-    hoverPopoutDelay: 150,
-    // D4h behavior additions (bar-config.md D4h). Every default is the
-    // pre-D4h behavior: smart off, no reservation reveal, no super reveal,
-    // no workspace-switch peek.
-    autoHideSmart: false,
-    pushWindows: false,
+    autoHideReserveSpace: false,
     superReveal: false,
     peekOnWorkspaceSwitch: false,
-    // Per-lane overflow default ("auto" or "bar").
+    hideOnFullscreen: false,
+    hideOnOverview: false,
+    screenList: [],
+
+    // Geometry & margins
+    thickness: 36,
+    marginEdge: 12,
+    marginEnds: 16,
+    marginOppositeEdge: 0,
+    fitContent: false,
+    padding: 5,
+    widgetSpacing: 4,
+
+    // Scale & typography (Noctalia 2-scale model: effective font = scale * fontScale)
+    scale: 1.0,
+    fontScale: 1.0,
+    fontFamily: "",
+    fontWeight: -1,
+
+    // Bar canvas, corners & effects
+    splitSections: true,
+    backgroundOpacity: 0.97,
+    surfaceColor: "default",
+    blurEnabled: false,
+    shadow: false,
+    shadowOpacity: 0.45,
+    radius: 16,
+    radiusTopLeft: 16,
+    radiusTopRight: 16,
+    radiusBottomLeft: 16,
+    radiusBottomRight: 16,
+    concaveEdgeCorners: true,
+    border: "outlineVariant",
+    borderWidth: 0,
+    screenFrame: false,
+    frameThickness: 8,
+    frameRadius: 12,
+    bleedInset: false,
+
+    // Widget capsules (Noctalia v5 + additive Nyxuri fusion & M3 tint)
+    capsule: true,
+    capsuleJoin: "fused",
+    capsuleTint: true,
+    capsuleThickness: 0.78,
+    capsuleRadius: null,
+    capsuleFill: "layer1",
+    capsuleForeground: "",
+    capsuleBorder: "",
+    capsuleBorderWidth: 1.0,
+    capsulePadding: 6,
+    capsuleOpacity: 1.0,
+    widgetColor: "",
+    widgetIconColor: "",
+    hoverHighlight: true,
+    showTooltip: true,
+    hoverPopouts: true,
+    hoverPopoutDelay: 150,
+
+    // Dead zone & bar-wide widget gesture overrides
+    deadZone: {
+        clickThrough: false,
+        scrollMode: "split",
+        leftScrollAction: "brightness",
+        rightScrollAction: "volume",
+        showScrollHints: true,
+        reverseScroll: false,
+        scrollWrap: true,
+        actions: {}
+    },
+    actions: {},
+
+    // Per-lane overflow default ("auto" or "bar")
     leftOverflowMode: "auto",
     middleOverflowMode: "auto",
     rightOverflowMode: "auto"
 };
 
-// Axis keys that are NOT style/geometry (behavior or screen routing).
+// Non-destructive one-click style recipes.
+var STYLE_PRESETS = {
+    nyxuriDefault: {
+        id: "nyxuriDefault",
+        axes: {
+            splitSections: true,
+            backgroundOpacity: 0.97,
+            surfaceColor: "default",
+            blurEnabled: false,
+            shadow: false,
+            shadowOpacity: 0.45,
+            radius: 16,
+            radiusTopLeft: 16,
+            radiusTopRight: 16,
+            radiusBottomLeft: 16,
+            radiusBottomRight: 16,
+            concaveEdgeCorners: true,
+            border: "outlineVariant",
+            borderWidth: 0,
+            screenFrame: false,
+            marginEdge: 12,
+            marginEnds: 16,
+            marginOppositeEdge: 0,
+            fitContent: false,
+            thickness: 36,
+            padding: 5,
+            widgetSpacing: 4,
+            capsule: true,
+            capsuleJoin: "fused",
+            capsuleTint: true,
+            capsuleThickness: 0.78,
+            capsuleRadius: null,
+            capsuleFill: "layer1",
+            capsuleForeground: "",
+            capsuleBorder: "",
+            capsuleBorderWidth: 1.0,
+            capsulePadding: 6,
+            capsuleOpacity: 1.0
+        }
+    },
+    noctaliaMinimal: {
+        id: "noctaliaMinimal",
+        axes: {
+            splitSections: false,
+            backgroundOpacity: 1.0,
+            surfaceColor: "default",
+            blurEnabled: true,
+            shadow: true,
+            shadowOpacity: 0.35,
+            radius: 12,
+            radiusTopLeft: 12,
+            radiusTopRight: 12,
+            radiusBottomLeft: 12,
+            radiusBottomRight: 12,
+            concaveEdgeCorners: false,
+            border: "outlineVariant",
+            borderWidth: 0,
+            screenFrame: false,
+            marginEdge: 10,
+            marginEnds: 180,
+            marginOppositeEdge: 0,
+            fitContent: false,
+            thickness: 34,
+            padding: 14,
+            widgetSpacing: 6,
+            capsule: false,
+            capsuleJoin: "separate",
+            capsuleTint: false,
+            capsuleThickness: 0.76,
+            capsuleRadius: null,
+            capsuleFill: "surfaceContainer",
+            capsuleForeground: "",
+            capsuleBorder: "",
+            capsuleBorderWidth: 1.0,
+            capsulePadding: 6,
+            capsuleOpacity: 1.0
+        }
+    },
+    noctaliaFlushConcave: {
+        id: "noctaliaFlushConcave",
+        axes: {
+            splitSections: false,
+            backgroundOpacity: 1.0,
+            surfaceColor: "default",
+            blurEnabled: false,
+            shadow: false,
+            shadowOpacity: 0.35,
+            radius: 16,
+            radiusTopLeft: 16,
+            radiusTopRight: 16,
+            radiusBottomLeft: 16,
+            radiusBottomRight: 16,
+            concaveEdgeCorners: true,
+            border: "outlineVariant",
+            borderWidth: 0,
+            screenFrame: false,
+            marginEdge: 0,
+            marginEnds: 0,
+            marginOppositeEdge: 0,
+            fitContent: false,
+            thickness: 34,
+            padding: 10,
+            widgetSpacing: 6,
+            capsule: true,
+            capsuleJoin: "separate",
+            capsuleTint: false,
+            capsuleThickness: 0.76,
+            capsuleRadius: null,
+            capsuleFill: "surfaceContainer",
+            capsuleForeground: "",
+            capsuleBorder: "",
+            capsuleBorderWidth: 1.0,
+            capsulePadding: 6,
+            capsuleOpacity: 1.0
+        }
+    }
+};
+
 var BEHAVIOR_KEYS = [
     "position",
+    "layer",
+    "reserveSpace",
     "autoHide",
-    "nonExclusive",
+    "autoHideSmart",
     "autoHideDelay",
     "autoShowDelay",
     "autoHideStrict",
-    "autoHideSmart",
-    "pushWindows",
+    "autoHideReserveSpace",
     "superReveal",
     "peekOnWorkspaceSwitch",
     "hideOnFullscreen",
     "hideOnOverview",
     "bleedInset",
-    "clickThrough",
     "hoverPopouts",
     "hoverPopoutDelay",
-    "reverseScroll",
-    "scrollWrap",
-    "middleClickAction",
-    "middleClickCommand",
-    "rightClickAction",
-    "rightClickCommand",
+    "deadZone",
+    "actions",
     "leftOverflowMode",
     "middleOverflowMode",
     "rightOverflowMode",
     "screenList"
 ];
 
-// D4h internal behavior timings (bar-config.md D4h). Deliberately not axes:
-// show_on_workspace_switch reference (80ms debounce / 450ms stay).
 var SUPER_REVEAL_DELAY_MS = 100;
 var PEEK_DEBOUNCE_MS = 80;
 var PEEK_STAY_MS = 450;
 
-var LANE_OVERFLOW_MODES = ["auto", "bar"];
-
-// Sentinel: the axis follows the derived baseline.
-function isAuto(value) {
-    return value === -1 || value === "default" || value === undefined || value === null;
+function isCustomColor(value) {
+    return typeof value === "string" && /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(value);
 }
 
-// Pure geometric derivation of bar style flags from the atomic axes.
-function deriveStyle(axes, gapsOut) {
-    const a = axes || DEFAULTS;
-    const gap = gapsOut !== undefined ? gapsOut : 5;
-    const rawMargin = typeof a.edgeMargin === "number" ? a.edgeMargin : DEFAULTS.edgeMargin;
-    const backplate = typeof a.backplate === "boolean" ? a.backplate : DEFAULTS.backplate;
-    const lanePill = typeof a.lanePill === "boolean" ? a.lanePill : DEFAULTS.lanePill;
-    const tint = typeof a.tint === "boolean" ? a.tint : DEFAULTS.tint;
-    const widgetStyle = WIDGET_STYLES.indexOf(a.widgetStyle) !== -1 ? a.widgetStyle : DEFAULTS.widgetStyle;
-    const capsuleRadius = CAPSULE_RADII.indexOf(a.capsuleRadius) !== -1 ? a.capsuleRadius : DEFAULTS.capsuleRadius;
-    const groupColor = typeof a.groupColor === "string" && a.groupColor !== "" ? a.groupColor : DEFAULTS.groupColor;
-    const squareCorners = a.squareCorners === true;
-    let shellMode;
-    if (a.shellMode === "framed")
-        shellMode = "framed";
-    else if (a.shellMode === "standard")
-        shellMode = "standard";
-    else if (a.shellMode === "floating")
-        shellMode = "floating";
-    else
-        shellMode = rawMargin > 0 ? "floating" : "standard";
-    const isFramed = shellMode === "framed";
-    const isStandard = shellMode === "standard";
-    const outerCorners = a.outerCorners !== false;
-    const shadowEnabled = a.shadowEnabled === true;
-    const isFloating = shellMode === "floating" && (a.shellMode === "floating" || rawMargin > 0);
-    const edgeMargin = (isFramed || isStandard) ? 0 : (rawMargin > 0 ? rawMargin : 8);
-    const isEdgeFlush = !isFloating;
-    const isLaneHug = !isFramed && lanePill && !backplate && isEdgeFlush;
-    const isCapsule = widgetStyle === "capsule";
-    const isFused = widgetStyle === "fused";
-    const isSeparated = isCapsule;
-    const isFlat = widgetStyle === "flat";
-    const isTransparent = groupColor === "transparent";
-    const isSegmented = isFused && a.widgetOutlineEnabled === true && !isTransparent && !tint;
-    const hoverHighlight = a.hoverHighlight !== false;
+// LengthSpec helpers (Noctalia v5 LengthSpec parity): integer px or "N%".
+function parseLengthSpec(raw, fallback) {
+    const fb = fallback !== undefined ? fallback : 0;
+    if (typeof raw === "number" && isFinite(raw))
+        return Math.max(0, Math.min(600, Math.round(raw)));
+    if (typeof raw === "string") {
+        const trimmed = raw.trim();
+        const pct = /^([0-9]+(?:\.[0-9]+)?)%$/.exec(trimmed);
+        if (pct) {
+            const val = Math.max(0, Math.min(49, Math.round(Number(pct[1]))));
+            return val + "%";
+        }
+        const pxMatch = /^([0-9]+(?:\.[0-9]+)?)px$/i.exec(trimmed);
+        if (pxMatch)
+            return Math.max(0, Math.min(600, Math.round(Number(pxMatch[1]))));
+        const num = Number(trimmed);
+        if (trimmed !== "" && isFinite(num))
+            return Math.max(0, Math.min(600, Math.round(num)));
+    }
+    return fb;
+}
+
+function isPercentLength(spec) {
+    return typeof spec === "string" && /^[0-9]+%$/.test(spec.trim());
+}
+
+function resolveLengthSpec(spec, axisLength) {
+    const parsed = parseLengthSpec(spec, 0);
+    if (typeof parsed === "string") {
+        const pct = Number(parsed.slice(0, -1));
+        const span = Number(axisLength);
+        if (!isFinite(pct) || !isFinite(span) || span <= 0)
+            return 0;
+        return Math.max(0, Math.round(span * pct / 100));
+    }
+    return parsed;
+}
+
+function formatLengthSpec(spec) {
+    const parsed = parseLengthSpec(spec, 0);
+    return typeof parsed === "string" ? parsed : (parsed + " px");
+}
+
+function cloneDeadZone(raw) {
+    const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    const actions = {};
+    if (src.actions && typeof src.actions === "object" && !Array.isArray(src.actions)) {
+        Object.keys(src.actions).forEach(k => {
+            actions[k] = src.actions[k];
+        });
+    }
     return {
-        shellMode: shellMode,
-        isFramed: isFramed,
-        isStandard: isStandard,
-        outerCorners: outerCorners,
-        shadowEnabled: shadowEnabled,
-        backplate: isFramed ? true : backplate,
-        lanePill: isFramed ? false : lanePill,
-        tint: tint,
-        widgetStyle: widgetStyle,
-        capsuleRadius: capsuleRadius,
-        groupColor: groupColor,
-        squareCorners: squareCorners,
-        hoverHighlight: hoverHighlight,
-        edgeMargin: edgeMargin,
-        gapsOut: gap,
-        isFloating: isFloating,
-        isEdgeFlush: isEdgeFlush,
-        isLaneHug: isLaneHug,
-        isCapsule: isCapsule,
-        isFused: isFused,
-        isSeparated: isSeparated,
-        isFlat: isFlat,
-        isTransparent: isTransparent,
-        isSegmented: isSegmented
+        clickThrough: src.clickThrough === true,
+        scrollMode: DEAD_ZONE_SCROLL_MODES.indexOf(src.scrollMode) !== -1 ? src.scrollMode : DEFAULT_DEAD_ZONE.scrollMode,
+        leftScrollAction: SCROLL_ACTIONS.indexOf(src.leftScrollAction) !== -1 ? src.leftScrollAction : DEFAULT_DEAD_ZONE.leftScrollAction,
+        rightScrollAction: SCROLL_ACTIONS.indexOf(src.rightScrollAction) !== -1 ? src.rightScrollAction : DEFAULT_DEAD_ZONE.rightScrollAction,
+        showScrollHints: src.showScrollHints !== false,
+        reverseScroll: src.reverseScroll === true,
+        scrollWrap: src.scrollWrap !== false,
+        actions: actions
     };
 }
 
-// D-8: Only edge-hugging lane pills keep the +4 boost for their internal
-// outward RoundCorner decorators. Islands (-6) and Panel (+4) retired;
-// Float's edge gap lives directly in edgeMargin/sideMargin (no double boost).
-function styleBoost(style) {
-    return style && style.isLaneHug ? 4 : 0;
+function cornerRadii(axes) {
+    const a = axes || DEFAULTS;
+    const master = typeof a.radius === "number" && isFinite(a.radius) ? Math.max(0, Math.min(80, Math.round(a.radius))) : DEFAULTS.radius;
+    const pick = v => (typeof v === "number" && isFinite(v)) ? Math.max(0, Math.min(80, Math.round(v))) : master;
+    return {
+        tl: pick(a.radiusTopLeft),
+        tr: pick(a.radiusTopRight),
+        bl: pick(a.radiusBottomLeft),
+        br: pick(a.radiusBottomRight)
+    };
 }
 
-function resolvedSideMargin(axes, style, gapsOut) {
-    const value = axes ? axes.sideMargin : undefined;
-    if (!isAuto(value))
-        return value;
-    const s = style || deriveStyle(axes, gapsOut);
-    return (s.backplate && s.isFloating) ? s.gapsOut : 0;
+function presetById(id) {
+    return STYLE_PRESETS[id] || null;
 }
 
-// Widget-to-widget spacing inside a lane.
-function spacingBaseline(style) {
-    if (style.isFlat && style.isTransparent)
-        return style.vertical ? -4 : -7;
-    if (style.isCapsule)
-        return 6;
-    if (style.isSegmented)
-        return style.squareCorners ? 3 : (style.vertical ? -2 : -1);
-    if (style.lanePill)
-        return 4;
-    if (style.squareCorners)
-        return 4;
-    return 2;
-}
-
-// Lane inset from the bar ends.
-function innerPaddingBaseline(style) {
-    if (style.isLaneHug)
-        return 0;
-    if (style.lanePill)
-        return style.gapsOut;
-    if (style.isFloating || style.squareCorners)
-        return 4;
-    return 8;
-}
-
-// Capsule internal horizontal padding.
-function widgetPaddingBaseline(style, paintMaterialPill) {
-    if (style && style.lanePill && paintMaterialPill === false)
-        return 0;
-    if (style && style.isFlat)
-        return 4;
-    return 6;
-}
-
-function resolvedSpacing(axes, style) {
-    const value = axes ? axes.spacing : undefined;
-    return isAuto(value) ? spacingBaseline(style) : value;
-}
-
-function resolvedInnerPadding(axes, style) {
-    const value = axes ? axes.innerPadding : undefined;
-    return isAuto(value) ? innerPaddingBaseline(style) : value;
-}
-
-function resolvedWidgetPadding(axes, style, paintMaterialPill) {
-    const value = axes ? axes.widgetPadding : undefined;
-    return isAuto(value) ? widgetPaddingBaseline(style, paintMaterialPill) : value;
-}
-
-// Corner resolution: explicit radius wins, squareCorners flattens, -1 keeps styleRadius.
-function resolvedRadius(axes, styleRadius) {
-    if (axes && !isAuto(axes.radius))
-        return axes.radius;
-    if (axes && axes.squareCorners === true)
-        return 0;
-    return styleRadius;
-}
-
-function capsuleFullRadius(style, height, panelRadius, customRadius) {
-    const mode = style ? style.capsuleRadius : "pill";
-    if (mode === "rounded")
-        return panelRadius;
-    if (mode === "px")
-        return customRadius >= 0 ? customRadius : 8;
-    return height / 2;
-}
-
-function capsuleMidRadius(style, unsharpenmore, panelRadius, customRadius) {
-    if (!style)
-        return unsharpenmore;
-    if (style.isSegmented)
-        return 0;
-    if (style.capsuleRadius === "rounded")
-        return style.squareCorners ? panelRadius : unsharpenmore;
-    if (style.capsuleRadius === "px")
-        return customRadius >= 0 ? customRadius : 8;
-    return customRadius >= 0 ? customRadius : unsharpenmore;
-}
-
-function isCustomColor(value) {
-    return typeof value === "string" && /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(value);
+function listStylePresets() {
+    return [
+        STYLE_PRESETS.nyxuriDefault,
+        STYLE_PRESETS.noctaliaMinimal,
+        STYLE_PRESETS.noctaliaFlushConcave
+    ];
 }

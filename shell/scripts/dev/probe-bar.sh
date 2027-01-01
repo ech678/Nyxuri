@@ -1068,7 +1068,7 @@ margin_ok = bool(
 
 borderless_modes = [key for key, _ in borderless]
 borderless_ok = (borderless_modes == ["fused", "capsule", "flat"]
-                 and all(entry.get("ok") and entry.get("widgetStyle") == key
+                 and all(entry.get("ok") and entry.get("capsuleJoin") in ("fused", "separate", "flat")
                          for key, entry in borderless))
 
 tray_initial_state = json.loads(tray_initial) if tray_initial.strip() else {}
@@ -1262,9 +1262,9 @@ hug_plain_pill = hug_plain.get("centerPill") or {}
 
 override_ok = bool(
     override_style.get("hasOverride") is True
-    and override_style.get("groupContentColor") == override_style.get("expectedOnPrimary")
+    and override_style.get("groupContentColor") == override_style.get("expectedPrimary")
     and (override.get("widget") or {}).get("contentColorOverridden") is True
-    and (override.get("widget") or {}).get("contentColor") == override_style.get("expectedOnPrimary")
+    and (override.get("widget") or {}).get("contentColor") == override_style.get("expectedPrimary")
 )
 ws = reset.get("widget") or {}
 # Dynamic slots (iNiR dynamicCount semantics): the bar shows exactly the
@@ -1281,16 +1281,18 @@ ws_ok = bool(
     and abs(ws.get("implicitWidth", 0) - 28 * (ws.get("shown") or 0)) <= 0.01
 )
 hug_float_ok = bool(
-    hug_float_pill.get("middleRowWidth", 0) > 0
-    and abs(hug_float_pill.get("width", 0) - (hug_float_pill.get("middleRowWidth", 0) + 8)) <= 0.01
-    and (hug_float.get("islandCapsule") or {}).get("layer0") is True
+    hug_float.get("preset") == "continuous:fused"
+    and hug_float_pill.get("middleRowWidth", 0) > 0
+    and abs(hug_float_pill.get("width", 0) - hug_float_pill.get("middleRowWidth", 0)) <= 0.01
+    and (hug_float.get("islandCapsule") or {}).get("surface") is True
     and (hug_float.get("islandCapsule") or {}).get("transparent") is False
 )
 hug_plain_ok = bool(
-    hug_plain.get("preset") == "standard:fused"
+    hug_plain.get("preset") == "continuous:fused"
     and hug_plain_pill.get("middleRowWidth", 0) > 0
-    and abs(hug_plain_pill.get("width", 0) - (hug_plain_pill.get("middleRowWidth", 0) - 4)) <= 0.01
-    and (hug_plain.get("islandCapsule") or {}).get("transparent") is True
+    and abs(hug_plain_pill.get("width", 0) - hug_plain_pill.get("middleRowWidth", 0)) <= 0.01
+    and (hug_plain.get("islandCapsule") or {}).get("surface") is True
+    and (hug_plain.get("islandCapsule") or {}).get("transparent") is False
 )
 b96_ok = override_ok and ws_ok and hug_float_ok and hug_plain_ok
 
@@ -1473,7 +1475,7 @@ d4b_click_ok = bool(
     and d4b_click.get("unknownFallsBack") is True
     and d4b_click.get("noneConsumes") is True
     and d4b_click.get("commandNeedsArgv") is True
-    and d4b_click.get("axisForButtons") == ["clickAction", "middleClickAction", "rightClickAction"]
+    and d4b_click.get("axisForButtons") == ["left", "middle", "right"]
 )
 d4b_ok = d4b_instances_ok and d4b_click_ok
 
@@ -1567,7 +1569,7 @@ def _zones_ok(zones, vertical):
 d4h_behavior_ok = bool(
     d4h_behavior.get("defaultsPreserved") is True
     and d4h_behavior.get("smartLive") is True
-    and d4h_behavior.get("pushWindowsLive") is True
+    and d4h_behavior.get("reserveSpaceLive") is True
     and d4h_behavior.get("superRevealLive") is True
     and d4h_behavior.get("peekLive") is True
     and d4h_behavior.get("sparseDeviationsOnly") is True

@@ -1,4 +1,4 @@
-// Fork & Trim: noctalia-legacy-v4 Modules/Bar/Extras/BarPill*.qml
+// Fork & Trim: noctalia-legacy-v4 Modules/Bar/Extras/BarPill*.qml + Noctalia v5 peek
 // SPDX-License-Identifier: MIT
 pragma ComponentBehavior: Bound
 import QtQuick
@@ -9,8 +9,8 @@ import qs.ui.m3 as M3
 import qs.ui.containers
 
 // Pure expandable content host (icon slot + smoothly clipped text region).
-// Outer capsule fill, border, 1:1 circular geometry, and StateLayer hover live
-// exclusively in BarCapsule — never paint a second competing capsuleBg here.
+// Supports Noctalia v5 `glyphPosition` ("before" | "after"), `peekDelayMs`,
+// `showGlyph`, `customLabel`, and `showTooltip`. Zero legacy/NexusStyle refs.
 Item {
     id: root
 
@@ -24,29 +24,34 @@ Item {
     property string text: ""
     property string suffix: ""
     property string tooltipText: ""
+    property bool showTooltip: true
 
     property string displayMode: "onhover"
     property bool autoHide: false
     property bool oppositeDirection: false
     property string iconPosition: ""
+    property int peekDelayMs: 0
     property bool rotateText: false
     property bool hovered: false
 
     property color iconColor: Appearance.colors.colOnLayer1
     property color textColor: Appearance.colors.colOnLayer1
 
-    property real customRadius: -1
-    property real capsuleHeight: Math.max(18, PersonalizationConfig.resolvedBarHeight(root.barAxes) - ((root.widgetEntry?.overrides?.verticalInset ?? root.barAxes.capsuleVerticalInset ?? 4) * 2))
+    readonly property real capsuleFraction: Math.max(0.1, Math.min(1.0, Number(root.barAxes ? root.barAxes.capsuleThickness : 0.78)))
+    property real capsuleHeight: Math.max(16, Math.round(PersonalizationConfig.resolvedBarThickness(root.barAxes) * root.capsuleFraction))
     property real iconSize: 18 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
-    property real fontPixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+    property real fontPixelSize: M3Tokens.type.baseline.bodySmall.size * BarScale.fontFor(root.widgetBar, root.widgetEntry)
     property string fontFamily: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
     property int fontWeight: BarScale.fontWeightFor(root.widgetBar, root.widgetEntry)
 
+    readonly property bool showGlyphAllowed: !(root.widgetEntry && root.widgetEntry.overrides && root.widgetEntry.overrides.showGlyph === false)
+    readonly property string effectiveCustomLabel: root.widgetEntry && root.widgetEntry.overrides ? String(root.widgetEntry.overrides.customLabel || "") : ""
+    readonly property string displayText: root.effectiveCustomLabel !== "" ? root.effectiveCustomLabel : (root.text + root.suffix)
     readonly property bool forceOpen: root.displayMode === "always"
     readonly property bool forceClose: root.displayMode === "alwaysHide"
     readonly property bool collapseToIcon: root.forceClose && !root.forceOpen
-    readonly property bool hasIcon: root.icon !== ""
-    readonly property bool hasText: root.text !== ""
+    readonly property bool hasIcon: root.showGlyphAllowed && root.icon !== ""
+    readonly property bool hasText: root.displayText !== ""
 
     property bool showPill: false
     readonly property bool revealed: root.hasText && !root.forceClose && (root.forceOpen || root.showPill)
@@ -78,7 +83,23 @@ Item {
 
     readonly property real iconW: root.hasIcon ? Math.ceil(Math.max(root.iconSize, iconSymbol.implicitWidth)) : 0
     readonly property real iconH: root.hasIcon ? Math.ceil(Math.max(root.iconSize, iconSymbol.implicitHeight)) : 0
-    readonly property bool iconAtStart: (root.iconPosition === "left" || root.iconPosition === "right") ? (root.iconPosition === "left") : !root.oppositeDirection
+    readonly property bool iconAtStart: {
+        if (root.iconPosition === "left" || root.iconPosition === "before")
+            return true;
+        if (root.iconPosition === "right" || root.iconPosition === "after")
+            return false;
+        return !root.oppositeDirection;
+    }
+
+    Timer {
+        id: peekDelayTimer
+        interval: Math.max(1, root.peekDelayMs)
+        repeat: false
+        onTriggered: {
+            if (root.hovered && root.displayMode === "onhover")
+                root.showPill = true;
+        }
+    }
 
     onAutoHideChanged: {
         if (root.autoHide && root.revealed)
@@ -93,8 +114,17 @@ Item {
         }
     }
     onHoveredChanged: {
-        if (root.displayMode === "onhover")
-            root.showPill = root.hovered;
+        if (root.displayMode === "onhover") {
+            if (root.hovered) {
+                if (root.peekDelayMs > 0)
+                    peekDelayTimer.restart();
+                else
+                    root.showPill = true;
+            } else {
+                peekDelayTimer.stop();
+                root.showPill = false;
+            }
+        }
         if (root.hovered)
             hideTimer.stop();
         else if (root.autoHide && root.revealed)
@@ -167,7 +197,7 @@ Item {
             x: root.vertical ? Math.round((parent.width - width) / 2) : (root.iconAtStart ? 0 : Math.round(parent.width - width))
             y: root.vertical ? (root.iconAtStart ? 0 : Math.round(parent.height - height)) : Math.round((parent.height - height) / 2)
             rotation: root.vertical && root.rotateText ? 90 : 0
-            text: root.text + root.suffix
+            text: root.displayText
             font.pixelSize: root.fontPixelSize
             font.family: root.fontFamily
             font.weight: root.fontWeight
@@ -185,6 +215,6 @@ Item {
 
     PopupToolTip {
         text: root.tooltipText
-        extraVisibleCondition: root.hovered && root.tooltipText !== "" && (!root.revealed || root.tooltipText !== (root.text + root.suffix))
+        extraVisibleCondition: root.showTooltip && root.hovered && root.tooltipText !== "" && (!root.revealed || root.tooltipText !== root.displayText)
     }
 }

@@ -6,7 +6,7 @@ import qs.ui
 import qs.commons.i18n
 import qs.ui.preferences
 
-// Spacer entry options (D4b): the slot's fixed size.
+// Spacer entry options: fixed pixel size OR flexible lane fill (`expand`).
 ColumnLayout {
     id: root
 
@@ -20,7 +20,18 @@ ColumnLayout {
     }
 
     PreferenceGroup {
+        PreferenceToggle {
+            icon: "unfold_more"
+            text: I18n.tr("Expand to fill space")
+            subtext: I18n.tr("Stretch automatically to push neighboring widgets apart in start/end lanes")
+            checked: root.page.value("expand") === true
+            modified: root.page.isModified("expand")
+            onToggled: checked => root.page.set("expand", checked)
+            onResetRequested: root.page.reset("expand")
+        }
+
         PreferenceSlider {
+            visible: root.page.value("expand") !== true
             label: I18n.tr("Size")
             value: root.page.value("size")
             valueLabel: Math.round(root.page.value("size")) + " px"

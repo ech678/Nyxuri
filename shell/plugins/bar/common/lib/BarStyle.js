@@ -1,71 +1,70 @@
 .pragma library
 
 .import "../../../../services/bar/BarDefaults.js" as BarDefaults
+.import "BarCornerShape.js" as BarCornerShape
 
-// Pure bar style resolver (D4f): derives all window, host, capsule,
-// island and popup styling from the atomic axes via BarDefaults.deriveStyle.
+// Pure orthogonal bar style projection (Noctalia v5 aligned).
+// Every flag derives directly from independent physical axes — zero mode locks.
 
 function resolve(axes, env) {
-    const a = axes || {};
+    const a = axes || BarDefaults.DEFAULTS;
     const e = env || {};
-    const gapsOut = e.gapsOut !== undefined ? e.gapsOut : 5;
-    const shellRadius = e.shellRadius !== undefined ? e.shellRadius : 0;
-    const centerOnly = e.centerOnly === true;
-    const d = BarDefaults.deriveStyle(a, gapsOut);
-
-    const backplate = d.backplate;
-    const lanePill = d.lanePill;
-    const tint = d.tint;
-    const isFramed = d.isFramed;
-    const isFloating = d.isFloating;
-    const isEdgeFlush = d.isEdgeFlush;
-    const isLaneHug = d.isLaneHug;
-    const isSquare = d.squareCorners;
-    const outerCorners = d.outerCorners;
-
-    // Screen-corner fusion decorators require edge-flush placement, outerCorners
-    // enabled, non-framed shell, and a nonzero shell corner radius.
-    const canFuseScreen = !isFramed && isEdgeFlush && outerCorners && shellRadius > 0;
+    const marginEndsPx = e.marginEndsPx !== undefined ? e.marginEndsPx : BarDefaults.resolveLengthSpec(a.marginEnds, e.axisLength || 0);
+    const bgOpacity = typeof a.backgroundOpacity === "number" ? Math.max(0, Math.min(1, a.backgroundOpacity)) : BarDefaults.DEFAULTS.backgroundOpacity;
+    const hasSurface = bgOpacity > 0 && String(a.surfaceColor || "") !== "transparent";
+    const splitSections = a.splitSections === true;
+    const isFramed = a.screenFrame === true;
+    const marginEdge = Math.max(0, Number(a.marginEdge) || 0);
+    const isEdgeFlush = marginEdge === 0;
+    const isFloating = marginEdge > 0 && !isFramed;
+    const capsuleEnabled = a.capsule !== false;
+    const capsuleJoin = a.capsuleJoin === "separate" ? "separate" : "fused";
+    const capsuleTint = a.capsuleTint !== false;
+    const concave = BarCornerShape.compute(a, marginEndsPx);
+    const isContinuous = hasSurface && !splitSections && !isFramed;
+    const isSectionPills = hasSurface && splitSections && !isFramed;
+    const isSectionHug = isSectionPills && isEdgeFlush && concave.mode === "sectionHug";
+    const rawBorderW = Math.max(0, Number(a.borderWidth) || 0);
 
     return {
-        shellMode: d.shellMode,
+        hasSurface: hasSurface,
+        backgroundOpacity: bgOpacity,
+        splitSections: splitSections,
         isFramed: isFramed,
-        outerCorners: outerCorners,
-        shadowEnabled: d.shadowEnabled,
-        backplate: backplate,
-        lanePill: lanePill,
-        tint: tint,
-        widgetStyle: d.widgetStyle,
-        capsuleRadius: d.capsuleRadius,
-        groupColor: d.groupColor,
+        isContinuous: isContinuous,
+        isSectionPills: isSectionPills,
+        islandTransparent: isSectionPills,
+        isSectionHug: isSectionHug,
         isFloating: isFloating,
         isEdgeFlush: isEdgeFlush,
-        isLaneHug: isLaneHug,
-        isSquare: isSquare,
-        isSeparated: d.isSeparated,
-        isFlat: d.isFlat,
-        isTransparent: d.isTransparent,
-        isSegmented: d.isSegmented,
-        boostExtra: BarDefaults.styleBoost(d),
-        showBackplateFill: !centerOnly && backplate && !isFramed,
-        showCenterPill: !isFramed && centerOnly && backplate && !lanePill,
-        showScreenDecorators: canFuseScreen && ((backplate && !centerOnly) || isLaneHug),
-        showCenterPillCorners: canFuseScreen && backplate && !lanePill && centerOnly,
-        decoratorUsesBackplate: isLaneHug || backplate,
-        showStartDecorator: canFuseScreen && backplate && !isLaneHug,
-        showEndDecorator: canFuseScreen && backplate && !isLaneHug,
-        defaultSurfaceBorderWidth: !isFramed && !centerOnly && backplate && isFloating ? 1 : 0,
-        surfaceBorderTransparent: isFloating && !backplate,
-        capsuleFlat: d.isFlat,
-        capsuleSeparated: d.isSeparated,
-        capsuleSegmented: d.isSegmented,
-        capsuleTransparent: d.isTransparent,
-        capsuleLayer0Fallback: (!backplate && !lanePill && d.groupColor === "layer0") || (d.isSegmented && !backplate),
-        capsuleOutlineBaseline: d.isSegmented ? 1 : 0,
-        islandTransparent: lanePill || (centerOnly && backplate && !lanePill && isEdgeFlush)
+        shadowEnabled: a.shadow === true,
+        shadowOpacity: typeof a.shadowOpacity === "number" ? Math.max(0, Math.min(1, a.shadowOpacity)) : BarDefaults.DEFAULTS.shadowOpacity,
+        borderWidth: rawBorderW,
+        borderColor: String(a.border || "outlineVariant"),
+        capsuleEnabled: capsuleEnabled,
+        capsuleJoin: capsuleJoin,
+        capsuleFused: capsuleEnabled && capsuleJoin === "fused",
+        capsuleSeparated: capsuleEnabled && capsuleJoin === "separate",
+        capsuleTint: capsuleTint,
+        capsuleFlat: !capsuleEnabled,
+        capsuleFill: String(a.capsuleFill || "layer1"),
+        capsuleOpacity: typeof a.capsuleOpacity === "number" ? Math.max(0, Math.min(1, a.capsuleOpacity)) : 1.0,
+        capsuleBorder: String(a.capsuleBorder || ""),
+        capsuleBorderWidth: Math.max(0, Number(a.capsuleBorderWidth ?? 1.0)),
+        capsulePadding: Math.max(0, Number(a.capsulePadding ?? BarDefaults.DEFAULTS.capsulePadding)),
+        capsuleThickness: Math.max(0.1, Math.min(1.0, Number(a.capsuleThickness ?? BarDefaults.DEFAULTS.capsuleThickness))),
+        capsuleRadius: (typeof a.capsuleRadius === "number" && isFinite(a.capsuleRadius) && a.capsuleRadius >= 0) ? a.capsuleRadius : null,
+        concave: concave,
+        convexRadii: concave.convexRadii,
+        concaveRadii: concave.concaveRadii,
+        radii: concave.convexRadii,
+        marginEndsPx: marginEndsPx,
+        showBackplateFill: isContinuous,
+        showSectionPills: isSectionPills,
+        showScreenDecorators: concave.mode === "inner" || concave.mode === "screenFlare"
     };
 }
 
 function isTinted(axes) {
-    return !!(axes && axes.tint === true);
+    return !!(axes && axes.capsuleTint !== false);
 }

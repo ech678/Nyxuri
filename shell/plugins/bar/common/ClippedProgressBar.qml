@@ -35,7 +35,7 @@ ProgressBar {
 
     text: Math.round(value * 100)
     font {
-        pixelSize: NexusStyle.font.bodySmall
+        pixelSize: M3Tokens.type.baseline.bodySmall.size
         weight: text.length > 2 ? Font.Medium : Font.DemiBold
     }
 
@@ -89,7 +89,7 @@ ProgressBar {
                         height: parent.height * root.visualPosition
                     }
                 }
-                radius: Appearance.rounding.unsharpen
+                radius: M3Tokens.shape.extraSmall
                 color: root.highlightColor
             }
         }

@@ -92,16 +92,15 @@ var islandBadgeModeOptions = [
     { value: "none", label: "Hidden" }
 ];
 
-var barWidgetStyleOptions = [
-    { value: "capsule", label: "Capsule" },
-    { value: "fused", label: "Fused" },
-    { value: "flat", label: "Flat" }
+var barCapsuleJoinOptions = [
+    { value: "separate", label: "Separate" },
+    { value: "fused", label: "Fused" }
 ];
 
-var barCapsuleRadiusOptions = [
-    { value: "pill", label: "Pill" },
-    { value: "rounded", label: "Rounded" },
-    { value: "px", label: "Custom" }
+var barLayerOptions = [
+    { value: "top", label: "Top" },
+    { value: "overlay", label: "Overlay" },
+    { value: "auto", label: "Auto" }
 ];
 
 var barGroupColorOptions = [

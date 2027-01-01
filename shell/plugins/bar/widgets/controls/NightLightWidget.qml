@@ -11,5 +11,4 @@ AtomicBarPillWidget {
     text: DisplayColor.preferences.nightEnabled ? `${Math.round(DisplayColor.preferences.nightTemperature ?? 4000)}K` : ""
     tooltipText: DisplayColor.preferences.nightEnabled ? I18n.tr("Night light enabled") : I18n.tr("Night light disabled")
     activeTint: DisplayColor.preferences.nightEnabled
-    onActivated: DisplayColor.setPreference("nightEnabled", !DisplayColor.preferences.nightEnabled)
 }

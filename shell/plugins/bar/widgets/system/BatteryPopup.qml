@@ -33,7 +33,7 @@ StyledPopup {
             MaterialShapeWrappedMaterialSymbol {
                 shape: MaterialShape.Shape.ClamShell
                 text: "battery_android_full"
-                iconSize: NexusStyle.font.bodyLarge * BarScale.font
+                iconSize: M3Tokens.type.baseline.bodyLarge.size * BarScale.font
                 implicitSize: 36
                 color: Appearance.colors.colPrimaryContainer
                 colSymbol: Appearance.colors.colPrimary
@@ -47,13 +47,13 @@ StyledPopup {
                     text: I18n.tr("Battery")
                     font {
                         weight: Font.Medium
-                        pixelSize: NexusStyle.font.bodyLarge * BarScale.font
+                        pixelSize: M3Tokens.type.baseline.bodyLarge.size * BarScale.font
                     }
                     color: Appearance.colors.colOnSurfaceVariant
                 }
 
                 StyledText {
-                    font.pixelSize: NexusStyle.font.bodySmall * BarScale.font
+                    font.pixelSize: M3Tokens.type.baseline.bodySmall.size * BarScale.font
                     color: Appearance.colors.colOnSurfaceVariant
                     opacity: 0.6
                     text: {
@@ -72,7 +72,7 @@ StyledPopup {
 
             StyledText {
                 Layout.rightMargin: 8
-                font.pixelSize: NexusStyle.font.titleLarge * BarScale.font
+                font.pixelSize: M3Tokens.type.baseline.titleLarge.size * BarScale.font
                 font.weight: Font.Bold
                 color: Appearance.colors.colPrimary
                 text: `${Math.round(Battery.percentage * 100)}`

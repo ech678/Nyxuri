@@ -55,7 +55,7 @@ Item {
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             text: di.osdValueText()
-            font.pixelSize: (di.isMaterial ? NexusStyle.font.bodyLarge : NexusStyle.font.bodyMedium) * BarScale.fontFor(di.widgetBar)
+            font.pixelSize: (di.isMaterial ? M3Tokens.type.baseline.bodyLarge.size : M3Tokens.type.baseline.bodyMedium.size) * BarScale.fontFor(di.widgetBar)
             font.features: {
                 "tnum": 1
             }
@@ -90,7 +90,7 @@ Item {
         StyledText {
             Layout.alignment: Qt.AlignVCenter
             text: di.osdValueText()
-            font.pixelSize: (di.isMaterial ? NexusStyle.font.bodyLarge : NexusStyle.font.bodyMedium) * BarScale.fontFor(di.widgetBar)
+            font.pixelSize: (di.isMaterial ? M3Tokens.type.baseline.bodyLarge.size : M3Tokens.type.baseline.bodyMedium.size) * BarScale.fontFor(di.widgetBar)
             font.features: {
                 "tnum": 1
             }

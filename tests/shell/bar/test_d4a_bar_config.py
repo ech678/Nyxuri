@@ -111,11 +111,11 @@ class FallbackChainTest(unittest.TestCase):
     def test_option_implements_three_layers(self):
         defaults = read(os.path.join(BAR_SERVICES_DIR, "BarWidgetDefaults.js"))
         self.assertIn("function option(widgetId, entry, key)", defaults)
-        # Layer order: entry overrides -> widget defaults -> global fallback.
+        # Layer order: entry overrides -> widget defaults -> common fallback.
         self.assertLess(defaults.index("entry.overrides[key] !== undefined"),
                         defaults.index("DEFAULTS[widgetId]"))
         self.assertLess(defaults.index("DEFAULTS[widgetId]"),
-                        defaults.index("GLOBAL_DEFAULTS[key]"))
+                        defaults.index("COMMON_DEFAULTS[key]"))
 
     def test_spacer_consumes_the_injection_protocol(self):
         spacer = read(bar_file("Spacer.qml"))
@@ -181,8 +181,9 @@ class BarConfigsSchemaTest(unittest.TestCase):
     def test_uid_session_scoped_never_persisted(self):
         # serializeBarEntry builds the persisted shape; the entry envelope
         # (uid) must not leak into it.
-        body = self.pc[self.pc.index("function serializeBarEntry(entry)"):]
-        body = body[:body.index("\n    function ")]
+        norm = read(os.path.join(SERVICES_DIR, "personalization", "PersonalizationBarNormalize.js"))
+        body = norm[norm.index("function serializeBarEntry(entry)"):]
+        body = body[:body.index("\nfunction ")]
         self.assertNotIn("uid", body)
 
 

@@ -54,7 +54,7 @@ Item {
     readonly property string railAmPm: root.railTimeParts.find(part => /^(am|pm)$/i.test(part)) ?? ""
     readonly property string railHour: root.railTimeParts[0] ?? ""
     readonly property string railMinute: root.railTimeParts[1] ?? ""
-    readonly property real railBaseSize: NexusStyle.font.titleLarge * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+    readonly property real railBaseSize: M3Tokens.type.baseline.titleLarge.size * BarScale.fontFor(root.widgetBar, root.widgetEntry)
     readonly property real railAvailableWidth: PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) - 8
 
     function railFitScale(hourWidth, minuteWidth) {
@@ -66,9 +66,6 @@ Item {
             return 1.15;
         return Math.min(1.05, widest / Math.max(metricWidth, 1));
     }
-
-    readonly property bool hasRightAction: String(BarWidgetDefaults.option("clock", root.widgetEntry, "rightClickAction") || "none") !== "none"
-    readonly property bool consumesRightClick: root.hasRightAction
 
     implicitWidth: root.vertical ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : horizRow.implicitWidth
     implicitHeight: root.vertical ? railFace.implicitHeight : Math.max(20, horizRow.implicitHeight)
@@ -104,7 +101,7 @@ Item {
         StyledText {
             visible: root.showDate
             anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: NexusStyle.font.labelSmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+            font.pixelSize: M3Tokens.type.baseline.labelSmall.size * BarScale.fontFor(root.widgetBar, root.widgetEntry)
             font.family: railFace.railFontFamily
             color: root.effectiveContentColor
             opacity: 0.72
@@ -114,7 +111,7 @@ Item {
         StyledText {
             visible: root.showDate
             anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+            font.pixelSize: M3Tokens.type.baseline.bodyMedium.size * BarScale.fontFor(root.widgetBar, root.widgetEntry)
             font.family: railFace.railFontFamily
             font.weight: Font.DemiBold
             color: root.effectiveContentColor
@@ -159,7 +156,7 @@ Item {
         StyledText {
             visible: root.showTime && root.railAmPm !== ""
             anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: NexusStyle.font.labelSmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+            font.pixelSize: M3Tokens.type.baseline.labelSmall.size * BarScale.fontFor(root.widgetBar, root.widgetEntry)
             font.family: railFace.railFontFamily
             color: root.effectiveContentColor
             opacity: 0.72
@@ -179,7 +176,7 @@ Item {
         readonly property string bareTime: timeParts.filter(part => !/^(am|pm)$/i.test(part)).join(":")
         readonly property string family: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
         readonly property int weight: BarScale.fontWeightFor(root.widgetBar, root.widgetEntry)
-        readonly property real fontPx: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+        readonly property real fontPx: M3Tokens.type.baseline.bodySmall.size * BarScale.fontFor(root.widgetBar, root.widgetEntry)
 
         // Custom Qt.formatDateTime template branch (supports \n multiline).
         StyledText {
@@ -233,7 +230,7 @@ Item {
             implicitWidth: accentTimeLabel.implicitWidth + 10
             implicitHeight: Math.max(18, accentTimeLabel.implicitHeight + 4)
             color: Appearance.colors.colPrimary
-            radius: root.customRadius >= 0 ? root.customRadius : Math.min(height / 2, Appearance.rounding.small)
+            radius: root.customRadius >= 0 ? root.customRadius : Math.min(height / 2, M3Tokens.shape.small)
 
             StyledText {
                 id: accentTimeLabel
@@ -255,7 +252,7 @@ Item {
             implicitWidth: accentAmpmLabel.implicitWidth + 8
             implicitHeight: Math.max(18, accentAmpmLabel.implicitHeight + 4)
             color: M3Tokens.color.m3tertiaryContainer
-            radius: root.customRadius >= 0 ? root.customRadius : Math.min(height / 2, Appearance.rounding.small)
+            radius: root.customRadius >= 0 ? root.customRadius : Math.min(height / 2, M3Tokens.shape.small)
 
             StyledText {
                 id: accentAmpmLabel
@@ -273,13 +270,9 @@ Item {
         id: mouseArea
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: root.hasRightAction ? (Qt.LeftButton | Qt.MiddleButton | Qt.RightButton) : (Qt.LeftButton | Qt.MiddleButton)
+        acceptedButtons: mouseArea.clickForDetails ? Qt.LeftButton : Qt.NoButton
         readonly property bool clickForDetails: !root.barAxes.hoverPopouts
         onPressed: mouse => {
-            if (mouse.button !== Qt.LeftButton && mouse.button !== Qt.MiddleButton && mouse.button !== Qt.RightButton)
-                return;
-            if (BarWidgetActions.dispatchMouse("clock", root.widgetEntry, mouse.button))
-                return;
             if (mouse.button === Qt.LeftButton && mouseArea.clickForDetails)
                 clockPopup.active = !clockPopup.active;
         }

@@ -25,25 +25,9 @@ Item {
     readonly property bool toggled: WidgetState.isSidebarOpen(root.sidebarId)
     readonly property bool circularWhenCompact: true
     readonly property string configuredIcon: String(BarWidgetDefaults.option(root.widgetId, root.widgetEntry, "iconName") || "")
-    readonly property bool hasRightAction: String(BarWidgetDefaults.option(root.widgetId, root.widgetEntry, "rightClickAction") || "none") !== "none"
-    readonly property bool consumesRightClick: root.hasRightAction
 
     implicitWidth: Math.ceil(iconSymbol.implicitWidth)
     implicitHeight: Math.ceil(iconSymbol.implicitHeight)
-
-    TapHandler {
-        acceptedButtons: root.hasRightAction ? (Qt.LeftButton | Qt.MiddleButton | Qt.RightButton) : (Qt.LeftButton | Qt.MiddleButton)
-        gesturePolicy: TapHandler.ReleaseWithinBounds
-        onTapped: (_eventPoint, button) => {
-            if (BarWidgetActions.dispatchMouse(root.widgetId, root.widgetEntry, button))
-                return;
-            if (button === Qt.LeftButton) {
-                const screenName = root.QsWindow.window?.screen?.name ?? "";
-                if (!ActionGateway.requestSidebarToggleOnScreen(root.sidebarId, screenName))
-                    ActionGateway.requestSidebarToggle(root.sidebarId);
-            }
-        }
-    }
 
     MaterialSymbol {
         id: iconSymbol

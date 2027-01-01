@@ -1,22 +1,18 @@
 .pragma library
 
-// Fork & Trim: dux-shell quickshell/Common/settings/DensityPresets.js
-// (references/dux-shell, MIT, D4e e6). Kept: LEVELS + value/values/
-// transition. Adapted: surface keys mapped to Nyxuri's BarDefaults axes
-// (barThickness, verticalThickness, innerPadding, widgetPadding, spacing,
-// iconScale), with "comfortable" matching the shipped defaults 1:1.
+// Fork & Trim: dux-shell quickshell/Common/settings/DensityPresets.js (MIT).
+// Adapted to the orthogonal Noctalia v5 bar axes; "comfortable" matches
+// BarDefaults.DEFAULTS 1:1.
 
 var LEVELS = ["spacious", "comfortable", "compact", "dense", "mini"];
 
-// Indexed in LEVELS order.
 var PRESETS = {
     bar: {
-        barThickness: [42, 36, 32, 28, 24],
-        verticalThickness: [42, 36, 32, 28, 24],
-        innerPadding: [10, -1, 4, 2, 2],
-        widgetPadding: [8, -1, 4, 2, 2],
-        spacing: [6, -1, 2, 0, 0],
-        iconScale: [1.15, 1.0, 0.9, 0.85, 0.78]
+        thickness: [42, 36, 32, 28, 24],
+        padding: [10, 5, 4, 2, 2],
+        capsulePadding: [8, 6, 4, 2, 2],
+        widgetSpacing: [6, 4, 2, 0, 0],
+        scale: [1.15, 1.0, 0.9, 0.85, 0.78]
     }
 };
 
@@ -36,8 +32,6 @@ function values(surface, density) {
     return out;
 }
 
-// Returns the matching level name when every preset key equals that level,
-// or "" when the user customized away from all presets.
 function currentLevel(surface, axes) {
     if (!axes)
         return "";
@@ -46,7 +40,13 @@ function currentLevel(surface, axes) {
         var matched = true;
         for (var key in PRESETS[surface] || {}) {
             var expected = value(surface, key, level);
-            if (axes[key] !== expected) {
+            var actual = axes[key];
+            if (typeof expected === "number" && typeof actual === "number") {
+                if (Math.abs(actual - expected) > 0.005) {
+                    matched = false;
+                    break;
+                }
+            } else if (actual !== expected) {
                 matched = false;
                 break;
             }
@@ -57,7 +57,6 @@ function currentLevel(surface, axes) {
     return "";
 }
 
-// Only fields missing or still on the outgoing preset move; anything else is user-set.
 function transition(config, surface, from, to) {
     if (from === to || LEVELS.indexOf(from) < 0 || LEVELS.indexOf(to) < 0 || !config)
         return null;

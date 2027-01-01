@@ -489,28 +489,21 @@ class TestBarHostClickAndPillContracts(unittest.TestCase):
         service = _read("services", "bar", "BarClickActions.qml")
         for token in (
             "pragma Singleton",
-            "readonly property var ids:",
+            "readonly property var gestures:",
+            "readonly property var actionIds:",
             "function label(id)",
-            "function axisForButton(button)",
+            "function gestureForButton(button)",
             "function option(widgetId, entry, key)",
-            "function dispatch(action, command, owner)",
-            "function dispatchMouse(widgetId, entry, button)",
-            "Array.isArray(command)",
-            "ActionGateway.execute(command, owner)",
+            "function resolveBindings(widgetId, barActions, widgetActions, reservedGestures)",
+            "function resolveDeadZoneBindings(deadZoneActions)",
+            "function dispatch(actionSpec, owner, ctx)",
+            "GestureActions.isExecSpec(spec)",
+            "ActionGateway.execute(spec.exec",
         ):
             self.assertIn(token, service)
-        facade = _read("plugins", "bar", "common", "BarWidgetActions.qml")
-        self.assertIn("pragma Singleton", facade)
-        for token in (
-            "readonly property var ids: BarClickActions.ids",
-            "return BarClickActions.label(id);",
-            "return BarClickActions.axisForButton(button);",
-            "return BarClickActions.dispatch(action, command, owner);",
-            "return BarClickActions.dispatchMouse(widgetId, entry, button);",
-        ):
-            self.assertIn(token, facade)
+        self.assertFalse((SHELL_DIR / "plugins" / "bar" / "common" / "BarWidgetActions.qml").exists())
         qmldir = _read("plugins", "bar", "common", "qmldir")
-        self.assertIn("singleton BarWidgetActions 1.0 BarWidgetActions.qml", qmldir)
+        self.assertNotIn("BarWidgetActions", qmldir)
 
     def test_host_click_consumers_resolve_plugin_and_builtin_options(self):
         service = _read("services", "bar", "BarClickActions.qml")
@@ -518,17 +511,15 @@ class TestBarHostClickAndPillContracts(unittest.TestCase):
             "if (BarWidgetRegistry.isPluginWidget(widgetId))",
             "return BarWidgetRegistry.option(widgetId, entry, key);",
             "return BarWidgetDefaults.option(widgetId, entry, key);",
-            'root.dispatch(root.option(widgetId, entry, axis), root.option(widgetId, entry, "clickCommand"), "bar-widget:" + widgetId)',
         ):
             self.assertIn(token, service)
         capsule = _read("plugins", "bar", "host", "BarCapsule.qml")
-        self.assertIn(
-            'BarClickActions.option(entry ? entry.widgetId : "", entry, "rightClickAction")',
-            capsule,
-        )
-        self.assertNotIn("BarWidgetDefaults.option", capsule)
+        self.assertIn("BarClickActions.resolveBindings(", capsule)
+        self.assertIn('BarClickActions.dispatch(spec, "bar-widget:" + entry.widgetId,', capsule)
+        self.assertNotIn("BarWidgetActions.", capsule)
         content = _read("plugins", "bar", "host", "BarContent.qml")
-        self.assertIn('BarClickActions.dispatch(action, command, "bar:empty-click")', content)
+        self.assertIn("BarClickActions.resolveDeadZoneBindings(", content)
+        self.assertIn('BarClickActions.dispatch(spec, "bar:dead-zone",', content)
         self.assertNotIn("BarWidgetActions.", content)
 
     def test_palette_and_material_pill_mapping_wiring(self):
@@ -724,7 +715,7 @@ console.log(JSON.stringify({
         self.assertEqual(widget_manifest.bar_widgets[0]["palette"], "tertiary")
         widget_qml = (widget_fixture / "ProbeBarWidgetState.qml").read_text(encoding="utf-8")
         self.assertIn("import qs.services", widget_qml)
-        self.assertIn("BarClickActions.axisForButton(Qt.LeftButton)", widget_qml)
+        self.assertIn("BarClickActions.gestureForButton(Qt.LeftButton)", widget_qml)
         self.assertTrue((widget_fixture / "ProbeBarOptions.qml").is_file())
         compositor_fixture = fixture / "probe.compositor"
         compositor_manifest = engine_manifest.load_manifest(compositor_fixture)

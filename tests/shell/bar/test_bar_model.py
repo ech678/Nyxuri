@@ -102,7 +102,7 @@ console.log(JSON.stringify({
 
     def test_bar_delegates_to_model(self):
         bar = BAR.read_text(encoding="utf-8")
-        self.assertIn('import "common/BarModel.js" as BarModel', bar)
+        self.assertIn('import "common/lib/BarModel.js" as BarModel', bar)
         for call in (
             "readonly property int horizontalWanted: BarModel.horizontalWanted(bar.layoutState)",
             "bar.horizontalReady = BarModel.countReadyHorizontalHosts(hostRepeater);",

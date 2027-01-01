@@ -106,7 +106,7 @@ Item {
                         visible: !root.vertical && root.showTitle
                         text: String(modelData?.title || modelData?.appId || "")
                         color: focused ? Appearance.colors.colPrimary : root.contentColor
-                        font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                        font.pixelSize: M3Tokens.type.baseline.bodySmall.size * BarScale.fontFor(root.widgetBar, root.widgetEntry)
                         elide: Text.ElideRight
                     }
                 }

@@ -5,7 +5,7 @@ import qs.services
 import qs.services.shell
 import qs.ui
 import qs.commons.i18n
-import "../../common/lib/BarColorHelper.js" as BarColorHelper
+import qs.services.bar
 import qs.ui.preferences
 
 ColumnLayout {
@@ -329,12 +329,12 @@ ColumnLayout {
             subtext: I18n.tr("Hex color (#rrggbb)")
             visible: root.page.value("activeColorMode") === "custom"
             value: String(root.page.value("activeCustomColor") ?? "#6750A4")
-            validate: BarColorHelper.HEX_REGEX
+            validate: /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
             errorText: I18n.tr("Hex color, e.g. #6750A4")
             modified: root.page.isModified("activeCustomColor")
             onEditingFinished: text => {
                 const trimmed = String(text || "").trim();
-                if (BarColorHelper.isCustomColor(trimmed))
+                if (BarDefaults.isCustomColor(trimmed))
                     root.page.set("activeCustomColor", trimmed);
             }
             onResetRequested: root.page.reset("activeCustomColor")
@@ -355,12 +355,12 @@ ColumnLayout {
             subtext: I18n.tr("Hex color (#rrggbb)")
             visible: root.page.value("occupiedColorMode") === "custom"
             value: String(root.page.value("occupiedCustomColor") ?? "#625B71")
-            validate: BarColorHelper.HEX_REGEX
+            validate: /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
             errorText: I18n.tr("Hex color, e.g. #625B71")
             modified: root.page.isModified("occupiedCustomColor")
             onEditingFinished: text => {
                 const trimmed = String(text || "").trim();
-                if (BarColorHelper.isCustomColor(trimmed))
+                if (BarDefaults.isCustomColor(trimmed))
                     root.page.set("occupiedCustomColor", trimmed);
             }
             onResetRequested: root.page.reset("occupiedCustomColor")
@@ -382,12 +382,12 @@ ColumnLayout {
             subtext: I18n.tr("Hex color (#rrggbb)")
             visible: root.isPillsStyle && root.page.value("emptyColorMode") === "custom"
             value: String(root.page.value("emptyCustomColor") ?? "#49454F")
-            validate: BarColorHelper.HEX_REGEX
+            validate: /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
             errorText: I18n.tr("Hex color, e.g. #49454F")
             modified: root.page.isModified("emptyCustomColor")
             onEditingFinished: text => {
                 const trimmed = String(text || "").trim();
-                if (BarColorHelper.isCustomColor(trimmed))
+                if (BarDefaults.isCustomColor(trimmed))
                     root.page.set("emptyCustomColor", trimmed);
             }
             onResetRequested: root.page.reset("emptyCustomColor")

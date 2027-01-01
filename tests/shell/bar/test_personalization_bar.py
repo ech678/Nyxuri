@@ -27,6 +27,7 @@ function loadLib(rel, re, globals) {
 }
 const BarDefaults = loadLib("shell/services/bar/BarDefaults.js", /^(?:var|function) ([A-Za-z_]\w*)/gm);
 const BarWidgetDefaults = loadLib("shell/services/bar/BarWidgetDefaults.js", /^(?:var|function) ([A-Za-z_]\w*)/gm);
+const GestureActions = loadLib("shell/services/bar/BarGestureActions.js", /^(?:var|function) ([A-Za-z_]\w*)/gm);
 const Normalize = loadLib("shell/services/PersonalizationNormalize.js", /^(?:var|function) ([A-Za-z_]\w*)/gm);
 const ImplPaths = {
   BarNormalize: "shell/services/personalization/PersonalizationBarNormalize.js",
@@ -39,11 +40,11 @@ const implFns = {};
 const movedNames = [];
 for (const [name, rel] of Object.entries(ImplPaths)) {
   const src = libSource(rel);
-  const deps = { Normalize };
+  const deps = { Normalize, GestureActions };
   if (name === "BarStore" || name === "BarLanes") deps.BarNormalize = implModules.BarNormalize;
   if (name === "BarLanes") deps.BarStore = implModules.BarStore;
   implModules[name] = loadLib(rel, /^\s*function ([A-Za-z_]\w*)\(/gm, deps);
-  for (const m of src.matchAll(/^    function ([A-Za-z_]\w*)\(/gm)) movedNames.push(m[1]);
+  for (const m of src.matchAll(/^(?:    )?function ([A-Za-z_]\w*)\(/gm)) movedNames.push(m[1]);
   Object.assign(implFns, implModules[name]);
 }
 function loadFacade(modules) {
@@ -56,7 +57,6 @@ function loadFacade(modules) {
 const module = loadFacade(implModules);
 const host = {
   edgePositions: [{value:"top"},{value:"left"},{value:"bottom"},{value:"right"}],
-  barGroupColorOptions: BarDefaults.GROUP_COLORS.map(value => ({value})),
   defaultBarLayoutLeft: ["workspaces", "media"], defaultBarLayoutMiddle: ["island"], defaultBarLayoutRight: ["tray", "powerButton"],
   defaultRailLayoutLeft: ["launcherButton", "workspaces"], defaultRailLayoutMiddle: ["island"], defaultRailLayoutRight: ["tray", "powerButton"],
   barTrayPinnedItems: [], barTrayInvertPinnedItems: true,
@@ -83,7 +83,6 @@ const host = {
   normalizedHorizontalClockAxes(v) { return Normalize.normalizedHorizontalClockAxes(v, {}, {}, {}); },
   normalizedHorizontalClockDigits(v) { return Normalize.normalizedHorizontalClockDigits(v, {}); },
   normalizedHotCornerActions(v) { return Normalize.normalizedHotCornerActions(v, [], []); },
-  clampedBarSentinelInt(v, f, a, b) { return v === -1 ? -1 : Normalize.normalizedBoundedInt(v, f, a, b); },
   clampedBarInt(v, a, b, f) { return Normalize.clampedInt(v, a, b, f); },
   cloneMap(m) { return Normalize.cloneMap(m); },
   getSection() { return null; }
@@ -109,7 +108,7 @@ const initial = module.defaultBarConfigs();
 host.barConfigs = initial;
 const normalized = module.normalizeBarConfigs([
   {
-    id: "default", name: "Main", position: "left", shellMode: "bogus",
+    id: "default", name: "Main", position: "left", layer: "bogus",
     frameThickness: 999, screenList: ["a", "a", "b"],
     lanes: {
       left: ["clock", {id: "tray", enabled: false}, "island"],
@@ -128,7 +127,9 @@ console.log(JSON.stringify({
   names: normalized.map(b => b.name),
   first: {
     position: normalized[0].axes.position,
-    shellMode: normalized[0].axes.shellMode,
+    layer: normalized[0].axes.layer,
+    splitSections: normalized[0].axes.splitSections,
+    marginEdge: normalized[0].axes.marginEdge,
     frameThickness: normalized[0].axes.frameThickness,
     screens: normalized[0].axes.screenList,
     left: laneIds(normalized[0], "left"),
@@ -150,7 +151,9 @@ console.log(JSON.stringify({
         self.assertEqual(out["ids"], ["default", "bar2", "bar3"])
         self.assertEqual(out["names"], ["Main", "Bar", "Bar"])
         self.assertEqual(out["first"]["position"], "left")
-        self.assertEqual(out["first"]["shellMode"], "floating")
+        self.assertEqual(out["first"]["layer"], "top")
+        self.assertTrue(out["first"]["splitSections"])
+        self.assertEqual(out["first"]["marginEdge"], 12)
         self.assertEqual(out["first"]["frameThickness"], 32)
         self.assertEqual(out["first"]["screens"], ["a", "b"])
         self.assertEqual(out["first"]["left"], ["clock", "tray", "island"])

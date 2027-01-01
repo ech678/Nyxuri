@@ -17,7 +17,7 @@ RowLayout {
     MaterialSymbol {
         text: root.icon
         color: Appearance.colors.colOnSurfaceVariant
-        iconSize: NexusStyle.font.bodyLarge * BarScale.font
+        iconSize: M3Tokens.type.baseline.bodyLarge.size * BarScale.font
     }
     StyledText {
         text: root.label

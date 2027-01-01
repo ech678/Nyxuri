@@ -1,9 +1,9 @@
 .pragma library
 
 // Fork & Trim: dux-shell quickshell/Common/settings/BarWidgetDefaults.js
-// (references/dux-shell, MIT, D4a). Kept: the per-widget DEFAULTS table and
+// Upgraded to Noctalia v5 universal widget options & 9-gesture `actions` table.
+// Zero legacy per-widget clickAction/middleClickAction/rightClickAction/clickCommand keys.
 
-// Canonical atomic widget ids (the full renderable set, spacer/separator included).
 var IDS = [
     "island",
     "clock",
@@ -46,33 +46,69 @@ var IDS = [
     "updatesCount"
 ];
 
-// First-class container entries allowed in lanes (1-level nesting max).
 var CONTAINER_IDS = ["capsuleGroup"];
 
+// Universal per-widget options shared by every widget (Noctalia v5 CommonWidgetOptions).
+var COMMON_DEFAULTS = {
+    // Content
+    customLabel: "",
+    showGlyph: true,
+    iconName: "",
+    customImage: "",
+    customImageColorize: false,
+    // Colors
+    color: "",
+    iconColor: "",
+    // Sizing & typography (2-scale model: effective font = scale * fontScale)
+    scale: 1.0,
+    fontScale: 1.0,
+    fontFamily: "",
+    fontWeight: -1,
+    // Per-widget capsule overrides (capsule: null = inherit bar.capsule)
+    capsule: null,
+    capsuleFill: "",
+    capsuleForeground: "",
+    capsuleBorder: "",
+    capsuleBorderWidth: -1,
+    capsulePadding: -1,
+    capsuleRadius: -1,
+    capsuleOpacity: -1,
+    capsuleThickness: -1,
+    // Behavior & layout
+    anchor: false,
+    interactive: true,
+    showTooltip: null,
+    scrollRepeat: "auto",
+    // 9-gesture action override map (layer 4 of BarGestureActions resolution)
+    actions: {}
+};
+
+// Keep GLOBAL_DEFAULTS alias pointing to COMMON_DEFAULTS for concise readers.
+var GLOBAL_DEFAULTS = COMMON_DEFAULTS;
+
 var DEFAULTS = {
-    // design-system spacing.largeIncreased
     spacer: {
-        size: 20
+        size: 20,
+        expand: false
     },
-    // space-style width (even px, 4..400).
     separator: {
         style: "rect",
         spacing: 4
     },
     capsuleGroup: {
         name: "",
-        color: "",
-        borderColor: "",
-        borderWidth: -1,
-        textColor: "",
-        iconColor: "",
-        padding: -1,
-        verticalInset: -1,
-        radius: -1,
-        opacity: -1,
+        capsuleFill: "",
+        capsuleForeground: "",
+        capsuleBorder: "",
+        capsuleBorderWidth: -1,
+        capsulePadding: -1,
+        capsuleRadius: -1,
+        capsuleOpacity: -1,
         widgetSpacing: -1,
         accordion: false,
-        accordionDirection: "end"
+        accordionDirection: "end",
+        accordionDurationMs: 220,
+        accordionDelayMs: 0
     },
     clock: {
         style: "plain",
@@ -80,38 +116,25 @@ var DEFAULTS = {
         showTime: true,
         timeFormat: "",
         showDate: true,
-        // Qt date pattern for the long form; empty keeps "dddd, dd/MM".
         dateFormat: "",
-        customFont: "",
-        usePrimaryColor: false,
-        clickAction: "none",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        // argv array — never a shell string (shell/AGENTS.md red line).
-        clickCommand: []
+        usePrimaryColor: false
     },
-    // Tray-domain shared state (pinnedItems, invertPinnedItems) stays in
-    // PersonalizationConfig [bar.tray]: pinning is one tray-wide fact, not
-    // a per-instance aesthetic.
     tray: {
         tintIcons: true,
         hidePassive: true,
         showItemId: false,
         drawerMode: "auto",
-        iconSizeScale: 1.0,
-        iconName: ""
+        iconSizeScale: 1.0
     },
     battery: {
         showPercent: true,
         showPower: false,
         displayMode: "inline",
+        glyphPosition: "before",
+        peekDelayMs: 0,
         warningThreshold: 20,
         hideIfNotDetected: false,
-        hideIfIdle: false,
-        clickAction: "none",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        hideIfIdle: false
     },
     media: {
         layoutStyle: "stacked",
@@ -127,8 +150,7 @@ var DEFAULTS = {
         alwaysVisible: false,
         compactMode: false,
         showControls: true,
-        popupMode: "dock",
-        scrollAction: "none"
+        popupMode: "dock"
     },
     activeWindow: {
         maxWidth: 280,
@@ -136,37 +158,22 @@ var DEFAULTS = {
         colorizeIcons: true,
         compactMode: false,
         hideWhenEmpty: false,
-        useFixedWidth: false,
-        clickAction: "none",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        useFixedWidth: false
     },
     weather: {
         showTemp: true,
         showConditionIcon: true,
         compactMode: false,
-        // "default" keeps the built-in behavior (popup / right-refresh).
-        clickAction: "default",
-        middleClickAction: "default",
-        rightClickAction: "default",
-        clickCommand: []
+        glyphPosition: "before",
+        peekDelayMs: 0
     },
     launcherButton: {
         iconName: "search",
-        usePrimaryColor: false,
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        usePrimaryColor: false
     },
     powerButton: {
         style: "icon",
-        iconName: "power_settings_new",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        iconName: "power_settings_new"
     },
     workspaces: {
         showAppIcons: false,
@@ -185,7 +192,6 @@ var DEFAULTS = {
         followFocusedScreen: false,
         iconScale: 0.8,
         shown: 10,
-        // State color modes: theme | none | custom.
         activeColorMode: "theme",
         activeCustomColor: "#6750A4",
         occupiedColorMode: "theme",
@@ -222,15 +228,7 @@ var DEFAULTS = {
         textCommand: [],
         textIntervalMs: 5000,
         parseJson: false,
-        textKey: "text",
-        clickAction: "default",
-        middleClickAction: "default",
-        rightClickAction: "default",
-        clickCommand: [],
-        middleClickCommand: [],
-        rightClickCommand: [],
-        wheelUpCommand: [],
-        wheelDownCommand: []
+        textKey: "text"
     },
     taskbar: {
         onlySameOutput: true,
@@ -246,101 +244,53 @@ var DEFAULTS = {
     },
     volume: {
         displayMode: "onhover",
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "default",
-        rightClickAction: "none",
-        clickCommand: []
+        glyphPosition: "before",
+        peekDelayMs: 0
     },
     brightness: {
         displayMode: "onhover",
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        glyphPosition: "before",
+        peekDelayMs: 0
     },
     microphone: {
         displayMode: "onhover",
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "default",
-        rightClickAction: "none",
-        clickCommand: []
+        glyphPosition: "before",
+        peekDelayMs: 0
     },
     network: {
         displayMode: "onhover",
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        glyphPosition: "before",
+        peekDelayMs: 0
     },
     bluetooth: {
         displayMode: "onhover",
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        glyphPosition: "before",
+        peekDelayMs: 0
     },
     keyboardLayout: {
         displayMode: "always",
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        glyphPosition: "before",
+        peekDelayMs: 0
     },
     notificationHistory: {
         displayMode: "onhover",
         badgeStyle: "dot",
-        hideWhenEmpty: false,
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "default",
-        rightClickAction: "none",
-        clickCommand: []
+        hideWhenEmpty: false
     },
     darkMode: {
-        displayMode: "alwaysHide",
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        displayMode: "alwaysHide"
     },
     keepAwake: {
-        displayMode: "onhover",
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        displayMode: "onhover"
     },
     nightLight: {
-        displayMode: "onhover",
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        displayMode: "onhover"
     },
     powerProfile: {
-        displayMode: "onhover",
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        displayMode: "onhover"
     },
     settingsButton: {
-        displayMode: "alwaysHide",
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        displayMode: "alwaysHide"
     },
     cpuUsage: {
         displayMode: "always",
@@ -348,11 +298,8 @@ var DEFAULTS = {
         showIcon: true,
         showUnit: true,
         useMonospaceFont: true,
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        glyphPosition: "before",
+        peekDelayMs: 0
     },
     memoryUsage: {
         displayMode: "always",
@@ -361,11 +308,8 @@ var DEFAULTS = {
         showIcon: true,
         showUnit: true,
         useMonospaceFont: true,
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        glyphPosition: "before",
+        peekDelayMs: 0
     },
     cpuTemp: {
         displayMode: "always",
@@ -373,11 +317,8 @@ var DEFAULTS = {
         showIcon: true,
         showUnit: true,
         useMonospaceFont: true,
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        glyphPosition: "before",
+        peekDelayMs: 0
     },
     diskUsage: {
         displayMode: "always",
@@ -385,11 +326,8 @@ var DEFAULTS = {
         showIcon: true,
         showUnit: true,
         useMonospaceFont: true,
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        glyphPosition: "before",
+        peekDelayMs: 0
     },
     swapUsage: {
         displayMode: "always",
@@ -397,86 +335,32 @@ var DEFAULTS = {
         showIcon: true,
         showUnit: true,
         useMonospaceFont: true,
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        glyphPosition: "before",
+        peekDelayMs: 0
     },
     screenSnip: {
-        displayMode: "alwaysHide",
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        displayMode: "alwaysHide"
     },
     colorPicker: {
-        displayMode: "alwaysHide",
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        displayMode: "alwaysHide"
     },
     networkSpeed: {
         displayMode: "always",
-        showIcon: true,
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        showIcon: true
     },
     leftSidebarButton: {
-        displayMode: "alwaysHide",
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        displayMode: "alwaysHide"
     },
     rightSidebarButton: {
-        displayMode: "alwaysHide",
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        displayMode: "alwaysHide"
     },
     updatesCount: {
-        displayMode: "always",
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
+        displayMode: "always"
     }
 };
 
-// Third fallback layer for option(): keys valid for every widget's capsule & scaling overrides.
-var GLOBAL_DEFAULTS = {
-    color: "",
-    borderColor: "",
-    borderWidth: -1,
-    textColor: "",
-    iconColor: "",
-    padding: -1,
-    verticalInset: -1,
-    radius: -1,
-    opacity: -1,
-    fontScale: -1,
-    iconScale: -1,
-    fontFamily: "",
-    fontWeight: -1
-};
-
-// Widgets that may appear at most once per bar. The island owns the
-// notification-host slot; a second instance would steal islandHost and
-// double its service consumers.
 var SINGLETON_IDS = ["island"];
 var PLUGIN_NAMESPACE_RE = /^[A-Za-z0-9][A-Za-z0-9.:-]*\.[A-Za-z0-9.:-]*$/;
-
 var _BUILTIN_SINGLETON_IDS = ["island"];
 
 function setPluginSingletonIds(ids) {
@@ -499,21 +383,16 @@ function isKnownId(id) {
     return IDS.indexOf(key) !== -1 || isContainerId(key) || PLUGIN_NAMESPACE_RE.test(key);
 }
 
-// The single option entry point (D4a contract): widgets never read storage
-// directly — the host injects their entry and every axis resolves through
-// here. Layer order: entry override -> widget default -> global default.
+// Single option resolution: entry override -> widget default -> common default.
 function option(widgetId, entry, key) {
     if (entry && entry.overrides && entry.overrides[key] !== undefined)
         return entry.overrides[key];
     const defaults = DEFAULTS[widgetId];
     if (defaults && defaults[key] !== undefined)
         return defaults[key];
-    return GLOBAL_DEFAULTS[key];
+    return COMMON_DEFAULTS[key];
 }
 
-// Workspace number glyphs (D4b, moved from PersonalizationConfig's derived
-// property): numberStyle "han"/"roman" render 1-20 as their glyph maps;
-// anything else falls back to plain digits.
 var _NUMBER_HAN = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十"];
 var _NUMBER_ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX"];
 

@@ -10,121 +10,74 @@ function bind(host, barDefaults, appearance) {
     Appearance = appearance;
 }
 
-    function barStyleBoostFor(axes) {
-        const a = axes || root.barAxes;
-        return BarDefaults.styleBoost(BarDefaults.deriveStyle(a, Appearance.sizes.hyprlandGapsOut));
-    }
+function resolvedBarThickness(axes) {
+    const a = axes || root.barAxes;
+    const t = Number(a && a.thickness);
+    return isFinite(t) && t >= 10 ? Math.min(120, Math.round(t)) : BarDefaults.DEFAULTS.thickness;
+}
 
-    function resolvedBarHeight(axes) {
-        const a = axes || root.barAxes;
-        const base = a.barThickness > 0 ? a.barThickness : root.defaultBarThickness;
-        return base + root.barStyleBoostFor(a);
-    }
+function resolvedBarSpacing(axes) {
+    const a = axes || root.barAxes;
+    const s = Number(a && a.widgetSpacing);
+    return isFinite(s) && s >= 0 ? s : BarDefaults.DEFAULTS.widgetSpacing;
+}
 
-    function resolvedVerticalBarWidth(axes) {
-        const a = axes || root.barAxes;
-        const base = a.verticalThickness > 0 ? a.verticalThickness : root.defaultBarVerticalThickness;
-        return base + root.barStyleBoostFor(a);
-    }
+function resolvedBarPadding(axes) {
+    const a = axes || root.barAxes;
+    const p = Number(a && a.padding);
+    return isFinite(p) && p >= 0 ? p : BarDefaults.DEFAULTS.padding;
+}
 
-    function barStyleContextOf(axes) {
-        return BarDefaults.deriveStyle(axes || root.barAxes, Appearance.sizes.hyprlandGapsOut);
-    }
+function resolvedCapsulePadding(axes) {
+    const a = axes || root.barAxes;
+    const p = Number(a && a.capsulePadding);
+    return isFinite(p) && p >= 0 ? p : BarDefaults.DEFAULTS.capsulePadding;
+}
 
-    function resolvedBarSideMargin(axes) {
-        const a = axes || root.barAxes;
-        return BarDefaults.resolvedSideMargin(a, root.barStyleContextOf(a), Appearance.sizes.hyprlandGapsOut);
-    }
+function resolvedBarMarginEnds(axes, axisLength) {
+    const a = axes || root.barAxes;
+    return BarDefaults.resolveLengthSpec(a ? a.marginEnds : 0, axisLength);
+}
 
-    // The optional trailing `axes` is the D4e multi-bar path: window hosts
-    // pass their own entry's axes; without it every function resolves the
-    // settings-facing entry (probe, settings previews, single-bar callers).
+// Resolves a ColorSpec ("default", "transparent", M3 role name, #rrggbb, #rrggbbaa).
+function resolvedColorSpec(name, fallbackColor) {
+    if (typeof name !== "string" || name === "" || name === "default")
+        return fallbackColor;
+    if (name === "transparent")
+        return "transparent";
+    if (BarDefaults.isCustomColor(name))
+        return name;
+    const roleKey = `col${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+    if (Appearance && Appearance.colors && Appearance.colors[roleKey] !== undefined)
+        return Appearance.colors[roleKey];
+    const m3Key = `m3${name}`;
+    if (Appearance && Appearance.m3colors && Appearance.m3colors[m3Key] !== undefined)
+        return Appearance.m3colors[m3Key];
+    return fallbackColor;
+}
 
-    function resolvedBarSpacing(isVertical, axes) {
-        const a = axes || root.barAxes;
-        const context = Object.assign({}, root.barStyleContextOf(a), {
-            vertical: isVertical === true
-        });
-        return BarDefaults.resolvedSpacing(a, context);
-    }
+function resolvedBarSurfaceColor(baseColor, axes) {
+    const a = axes || root.barAxes;
+    const opacity = typeof a.backgroundOpacity === "number" ? Math.max(0, Math.min(1, a.backgroundOpacity)) : BarDefaults.DEFAULTS.backgroundOpacity;
+    if (opacity <= 0 || String(a.surfaceColor || "") === "transparent")
+        return "transparent";
+    const resolved = resolvedColorSpec(a.surfaceColor, Appearance.colors.colLayer0Base || baseColor);
+    if (resolved === "transparent")
+        return "transparent";
+    return Appearance.applyAlpha(resolved, opacity);
+}
 
-    function resolvedBarInnerPadding(axes) {
-        const a = axes || root.barAxes;
-        return BarDefaults.resolvedInnerPadding(a, root.barStyleContextOf(a));
-    }
+function barSurfaceBorderWidth(axes) {
+    const a = axes || root.barAxes;
+    if (!a || String(a.border || "") === "" || String(a.border || "") === "transparent")
+        return 0;
+    const w = Number(a.borderWidth);
+    return isFinite(w) && w > 0 ? w : 0;
+}
 
-    function resolvedBarWidgetPadding(paintMaterialPill, axes) {
-        const a = axes || root.barAxes;
-        return BarDefaults.resolvedWidgetPadding(a, root.barStyleContextOf(a), paintMaterialPill === true);
-    }
-
-    // Bar shell corner radius: -1 keeps the style-derived value, an
-    // explicit value wins, squareCorners flattens to 0 (dux semantics).
-    function resolvedBarShellRadius(styleRadius, axes) {
-        return BarDefaults.resolvedRadius(axes || root.barAxes, styleRadius);
-    }
-
-    // D4c color-axis resolution shared by the surface and widget layers:
-    // "default" keeps the passed base, a #hex wins directly, anything else
-    // resolves as an Appearance role name (col-prefixed). Explicit opacity
-    // (0..1) bakes over the result; -1/-absent keeps the color untouched.
-    function resolvedBarAxisColor(name, baseColor, opacity) {
-        let color = baseColor;
-        if (typeof name === "string" && BarDefaults.isCustomColor(name))
-            color = name;
-        else if (typeof name === "string" && name !== "" && name !== "default")
-            color = Appearance.colors[`col${name.charAt(0).toUpperCase()}${name.slice(1)}`] ?? baseColor;
-        if (typeof opacity === "number" && opacity >= 0 && opacity < 1)
-            color = Appearance.transparentize(color, 1 - opacity);
-        return color;
-    }
-
-    // The bar surface background (BarContent barBackground, material pills,
-    // screen corner decorators, island): when surfaceTransparency < 0 (-1),
-    // follows the global theme opacity (Appearance.backgroundOpacity); when
-    // >= 0, uses an explicit independent alpha over the opaque base color.
-    function resolvedBarSurfaceColor(baseColor, axes) {
-        const a = axes || root.barAxes;
-        const opacity = Number(a.surfaceTransparency);
-        if (isFinite(opacity) && opacity >= 0) {
-            const opaqueBase = Appearance.colors.colLayer0Base;
-            let color = opaqueBase;
-            if (typeof a.surfaceColor === "string" && BarDefaults.isCustomColor(a.surfaceColor))
-                color = a.surfaceColor;
-            else if (typeof a.surfaceColor === "string" && a.surfaceColor !== "" && a.surfaceColor !== "default")
-                color = Appearance.colors[`col${a.surfaceColor.charAt(0).toUpperCase()}${a.surfaceColor.slice(1)}`] ?? opaqueBase;
-            return Appearance.applyAlpha(color, opacity);
-        }
-        if (typeof a.surfaceColor === "string" && a.surfaceColor !== "" && a.surfaceColor !== "default")
-            return root.resolvedBarAxisColor(a.surfaceColor, baseColor, Appearance.backgroundOpacity);
-        return baseColor;
-    }
-
-    // Group-capsule outline (D4c widgetOutline*): the segmented mode's
-    // built-in 1px stays the baseline; enabled axes override it.
-    function barWidgetOutlineWidth(baselineWidth, axes) {
-        const a = axes || root.barAxes;
-        return a.widgetOutlineEnabled ? a.widgetOutlineThickness : baselineWidth;
-    }
-
-    function barWidgetOutlineColor(baselineColor, axes) {
-        const a = axes || root.barAxes;
-        if (!a.widgetOutlineEnabled)
-            return baselineColor;
-        return root.resolvedBarAxisColor(a.widgetOutlineColor, baselineColor, a.widgetOutlineOpacity);
-    }
-
-    // Bar surface border: borderEnabled=false keeps the style baseline
-    // (Float's built-in 1px); enabled axes draw an explicit border
-    // (thickness 0 turns every border off).
-    function barSurfaceBorderWidth(baselineWidth, axes) {
-        const a = axes || root.barAxes;
-        return a.borderEnabled ? a.borderThickness : baselineWidth;
-    }
-
-    function barSurfaceBorderColor(baselineColor, axes) {
-        const a = axes || root.barAxes;
-        if (!a.borderEnabled)
-            return baselineColor;
-        return root.resolvedBarAxisColor(a.borderColor, baselineColor, a.borderOpacity);
-    }
+function barSurfaceBorderColor(fallbackColor, axes) {
+    const a = axes || root.barAxes;
+    if (!a || String(a.border || "") === "")
+        return "transparent";
+    return resolvedColorSpec(a.border, fallbackColor);
+}

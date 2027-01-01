@@ -9,7 +9,6 @@ import qs.services.shell
 import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.preferences
-import "../common/lib/BarColorHelper.js" as BarColorHelper
 import qs.services.bar
 import qs.ui.containers
 
@@ -49,100 +48,6 @@ ColumnLayout {
     function widgetIcon(widgetId) {
         const meta = root.widgetCatalog ? root.widgetCatalog.byId(widgetId) : null;
         return meta ? String(meta.icon || "widgets") : "widgets";
-    }
-
-    readonly property var fillColors: [
-        {
-            value: "",
-            label: I18n.tr("Bar default")
-        },
-        {
-            value: "transparent",
-            label: I18n.tr("Transparent")
-        },
-        {
-            value: "layer0",
-            label: I18n.tr("Background")
-        },
-        {
-            value: "layer1",
-            label: I18n.tr("Surface layer")
-        },
-        {
-            value: "surfaceContainer",
-            label: I18n.tr("Surface container")
-        },
-        {
-            value: "surfaceContainerHigh",
-            label: I18n.tr("Surface container high")
-        },
-        {
-            value: "primaryContainer",
-            label: I18n.tr("Primary container")
-        },
-        {
-            value: "secondaryContainer",
-            label: I18n.tr("Secondary container")
-        },
-        {
-            value: "tertiaryContainer",
-            label: I18n.tr("Tertiary container")
-        },
-        {
-            value: "outlineVariant",
-            label: I18n.tr("Outline variant")
-        },
-        {
-            value: "outline",
-            label: I18n.tr("Outline")
-        },
-        {
-            value: "custom",
-            label: I18n.tr("Custom")
-        }
-    ]
-
-    readonly property var inkColors: [
-        {
-            value: "",
-            label: I18n.tr("Bar default")
-        },
-        {
-            value: "onSurface",
-            label: I18n.tr("On surface")
-        },
-        {
-            value: "onSurfaceVariant",
-            label: I18n.tr("Muted foreground")
-        },
-        {
-            value: "primary",
-            label: I18n.tr("Primary")
-        },
-        {
-            value: "secondary",
-            label: I18n.tr("Secondary")
-        },
-        {
-            value: "tertiary",
-            label: I18n.tr("Tertiary")
-        },
-        {
-            value: "error",
-            label: I18n.tr("Error")
-        },
-        {
-            value: "onPrimaryContainer",
-            label: I18n.tr("On primary container")
-        },
-        {
-            value: "custom",
-            label: I18n.tr("Custom")
-        }
-    ]
-
-    function selectColorValue(key): string {
-        return BarColorHelper.selectValue(root.val(key), "");
     }
 
     spacing: M3Tokens.dp(2)
@@ -333,37 +238,24 @@ ColumnLayout {
             from: -1
             to: 24
             stepSize: 1
-            value: Number(root.val("padding"))
-            valueLabel: root.val("padding") < 0 ? I18n.tr("Auto") : root.val("padding") + " px"
-            modified: root.val("padding") >= 0
-            onMoved: value => root.set("padding", Math.round(value))
-            onResetRequested: root.set("padding", -1)
-        }
-
-        PreferenceSlider {
-            icon: "vertical_align_center"
-            label: I18n.tr("Vertical inset")
-            from: -1
-            to: 12
-            stepSize: 1
-            value: Number(root.val("verticalInset"))
-            valueLabel: root.val("verticalInset") < 0 ? I18n.tr("Auto") : root.val("verticalInset") + " px"
-            modified: root.val("verticalInset") >= 0
-            onMoved: value => root.set("verticalInset", Math.round(value))
-            onResetRequested: root.set("verticalInset", -1)
+            value: Number(root.val("capsulePadding"))
+            valueLabel: root.val("capsulePadding") < 0 ? I18n.tr("Auto") : root.val("capsulePadding") + " px"
+            modified: root.val("capsulePadding") >= 0
+            onMoved: value => root.set("capsulePadding", Math.round(value))
+            onResetRequested: root.set("capsulePadding", -1)
         }
 
         PreferenceSlider {
             icon: "rounded_corner"
             label: I18n.tr("Corner radius")
             from: -1
-            to: 32
+            to: 48
             stepSize: 1
-            value: Number(root.val("radius"))
-            valueLabel: root.val("radius") < 0 ? I18n.tr("Auto") : root.val("radius") + " px"
-            modified: root.val("radius") >= 0
-            onMoved: value => root.set("radius", Math.round(value))
-            onResetRequested: root.set("radius", -1)
+            value: Number(root.val("capsuleRadius"))
+            valueLabel: root.val("capsuleRadius") < 0 ? I18n.tr("Auto") : root.val("capsuleRadius") + " px"
+            modified: root.val("capsuleRadius") >= 0
+            onMoved: value => root.set("capsuleRadius", Math.round(value))
+            onResetRequested: root.set("capsuleRadius", -1)
         }
 
         PreferenceToggle {
@@ -383,18 +275,40 @@ ColumnLayout {
             currentValue: String(root.val("accordionDirection") || "end")
             inputRegionService: PopupInputRegionService
             model: [
-                {
-                    value: "end",
-                    label: I18n.tr("Trailing widget")
-                },
-                {
-                    value: "start",
-                    label: I18n.tr("Leading widget")
-                }
+                { value: "end", label: I18n.tr("Trailing widget") },
+                { value: "start", label: I18n.tr("Leading widget") }
             ]
             modified: String(root.val("accordionDirection") || "end") !== "end"
             onSelected: value => root.set("accordionDirection", String(value))
             onResetRequested: root.set("accordionDirection", "end")
+        }
+
+        PreferenceSlider {
+            visible: root.val("accordion") === true
+            icon: "speed"
+            label: I18n.tr("Accordion duration")
+            from: 0
+            to: 800
+            stepSize: 20
+            value: Number(root.val("accordionDurationMs"))
+            valueLabel: Math.round(Number(root.val("accordionDurationMs"))) + " ms"
+            modified: Number(root.val("accordionDurationMs")) !== 220
+            onMoved: value => root.set("accordionDurationMs", Math.round(value))
+            onResetRequested: root.set("accordionDurationMs", 220)
+        }
+
+        PreferenceSlider {
+            visible: root.val("accordion") === true
+            icon: "timer"
+            label: I18n.tr("Accordion hover delay")
+            from: 0
+            to: 1000
+            stepSize: 25
+            value: Number(root.val("accordionDelayMs"))
+            valueLabel: Math.round(Number(root.val("accordionDelayMs"))) + " ms"
+            modified: Number(root.val("accordionDelayMs")) !== 0
+            onMoved: value => root.set("accordionDelayMs", Math.round(value))
+            onResetRequested: root.set("accordionDelayMs", 0)
         }
     }
 
@@ -403,25 +317,15 @@ ColumnLayout {
     }
 
     PreferenceGroup {
-        PreferenceSelect {
+        BarColorSpecRow {
             icon: "format_color_fill"
-            label: I18n.tr("Background color")
-            model: root.fillColors
-            currentValue: root.selectColorValue("color")
-            inputRegionService: PopupInputRegionService
-            modified: String(root.val("color") || "") !== ""
-            onSelected: value => root.set("color", BarColorHelper.resolvePick(value, root.val("color"), "#252b2d"))
-            onResetRequested: root.set("color", "")
-        }
-
-        PreferenceInput {
-            visible: BarColorHelper.isCustomColor(String(root.val("color") || ""))
-            label: I18n.tr("Custom background color")
-            placeholderText: "#252b2d"
-            value: String(root.val("color") || "")
-            validate: BarColorHelper.HEX_REGEX
-            errorText: I18n.tr("Hex color, e.g. #252b2d")
-            onEditingFinished: value => root.set("color", String(value || "").trim())
+            label: I18n.tr("Capsule fill")
+            colorRole: "surface"
+            value: String(root.val("capsuleFill") || "")
+            inheritLabel: I18n.tr("Bar default")
+            modified: String(root.val("capsuleFill") || "") !== ""
+            onSelected: value => root.set("capsuleFill", value)
+            onResetRequested: root.set("capsuleFill", "")
         }
 
         PreferenceSlider {
@@ -430,88 +334,47 @@ ColumnLayout {
             from: -0.01
             to: 1.0
             stepSize: 0.01
-            value: Number(root.val("opacity"))
-            valueLabel: root.val("opacity") < 0 ? I18n.tr("Auto") : Math.round(Number(root.val("opacity")) * 100) + "%"
-            modified: root.val("opacity") >= 0
-            onMoved: value => root.set("opacity", value < 0 ? -1 : Math.round(value * 100) / 100)
-            onResetRequested: root.set("opacity", -1)
+            value: Number(root.val("capsuleOpacity"))
+            valueLabel: root.val("capsuleOpacity") < 0 ? I18n.tr("Auto") : Math.round(Number(root.val("capsuleOpacity")) * 100) + "%"
+            modified: root.val("capsuleOpacity") >= 0
+            onMoved: value => root.set("capsuleOpacity", value < 0 ? -1 : Math.round(value * 100) / 100)
+            onResetRequested: root.set("capsuleOpacity", -1)
         }
 
-        PreferenceSelect {
+        BarColorSpecRow {
             icon: "format_color_text"
-            label: I18n.tr("Text color")
-            model: root.inkColors
-            currentValue: root.selectColorValue("textColor")
-            inputRegionService: PopupInputRegionService
-            modified: String(root.val("textColor") || "") !== ""
-            onSelected: value => root.set("textColor", BarColorHelper.resolvePick(value, root.val("textColor"), "#ffffff"))
-            onResetRequested: root.set("textColor", "")
+            label: I18n.tr("Foreground color")
+            colorRole: "foreground"
+            value: String(root.val("capsuleForeground") || "")
+            inheritLabel: I18n.tr("Bar default")
+            modified: String(root.val("capsuleForeground") || "") !== ""
+            onSelected: value => root.set("capsuleForeground", value)
+            onResetRequested: root.set("capsuleForeground", "")
         }
 
-        PreferenceInput {
-            visible: BarColorHelper.isCustomColor(String(root.val("textColor") || ""))
-            label: I18n.tr("Custom text color")
-            placeholderText: "#ffffff"
-            value: String(root.val("textColor") || "")
-            validate: BarColorHelper.HEX_REGEX
-            errorText: I18n.tr("Hex color, e.g. #ffffff")
-            onEditingFinished: value => root.set("textColor", String(value || "").trim())
-        }
-
-        PreferenceSelect {
-            icon: "palette"
-            label: I18n.tr("Icon color")
-            model: root.inkColors
-            currentValue: root.selectColorValue("iconColor")
-            inputRegionService: PopupInputRegionService
-            modified: String(root.val("iconColor") || "") !== ""
-            onSelected: value => root.set("iconColor", BarColorHelper.resolvePick(value, root.val("iconColor"), "#ffffff"))
-            onResetRequested: root.set("iconColor", "")
-        }
-
-        PreferenceInput {
-            visible: BarColorHelper.isCustomColor(String(root.val("iconColor") || ""))
-            label: I18n.tr("Custom icon color")
-            placeholderText: "#ffffff"
-            value: String(root.val("iconColor") || "")
-            validate: BarColorHelper.HEX_REGEX
-            errorText: I18n.tr("Hex color, e.g. #ffffff")
-            onEditingFinished: value => root.set("iconColor", String(value || "").trim())
+        BarColorSpecRow {
+            icon: "border_color"
+            label: I18n.tr("Outline color")
+            colorRole: "border"
+            value: String(root.val("capsuleBorder") || "")
+            inheritLabel: I18n.tr("None")
+            modified: String(root.val("capsuleBorder") || "") !== ""
+            onSelected: value => root.set("capsuleBorder", value)
+            onResetRequested: root.set("capsuleBorder", "")
         }
 
         PreferenceSlider {
+            visible: String(root.val("capsuleBorder") || "") !== ""
             icon: "line_weight"
             label: I18n.tr("Outline width")
             from: -1
-            to: 4
-            stepSize: 1
-            value: Number(root.val("borderWidth"))
-            valueLabel: root.val("borderWidth") < 0 ? I18n.tr("Auto") : root.val("borderWidth") + " px"
-            modified: root.val("borderWidth") >= 0
-            onMoved: value => root.set("borderWidth", Math.round(value))
-            onResetRequested: root.set("borderWidth", -1)
-        }
-
-        PreferenceSelect {
-            visible: Number(root.val("borderWidth")) > 0 || (Number(root.val("borderWidth")) < 0 && root.barAxes.widgetOutlineEnabled)
-            icon: "border_color"
-            label: I18n.tr("Outline color")
-            model: root.fillColors
-            currentValue: root.selectColorValue("borderColor")
-            inputRegionService: PopupInputRegionService
-            modified: String(root.val("borderColor") || "") !== ""
-            onSelected: value => root.set("borderColor", BarColorHelper.resolvePick(value, root.val("borderColor"), "#40484c"))
-            onResetRequested: root.set("borderColor", "")
-        }
-
-        PreferenceInput {
-            visible: (Number(root.val("borderWidth")) > 0 || (Number(root.val("borderWidth")) < 0 && root.barAxes.widgetOutlineEnabled)) && BarColorHelper.isCustomColor(String(root.val("borderColor") || ""))
-            label: I18n.tr("Custom border color")
-            placeholderText: "#40484c"
-            value: String(root.val("borderColor") || "")
-            validate: BarColorHelper.HEX_REGEX
-            errorText: I18n.tr("Hex color, e.g. #40484c")
-            onEditingFinished: value => root.set("borderColor", String(value || "").trim())
+            to: 8
+            stepSize: 0.5
+            value: Number(root.val("capsuleBorderWidth"))
+            valueLabel: root.val("capsuleBorderWidth") < 0 ? I18n.tr("Auto") : root.val("capsuleBorderWidth") + " px"
+            modified: root.val("capsuleBorderWidth") >= 0
+            onMoved: value => root.set("capsuleBorderWidth", value < 0 ? -1 : Math.round(value * 10) / 10)
+            onResetRequested: root.set("capsuleBorderWidth", -1)
         }
     }
 }

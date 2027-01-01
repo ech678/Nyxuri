@@ -46,7 +46,7 @@ Rectangle {
             MaterialShapeWrappedMaterialSymbol {
                 shape: root.iconShape
                 text: root.iconText
-                iconSize: NexusStyle.font.titleLarge
+                iconSize: M3Tokens.type.baseline.titleLarge.size
                 implicitSize: 28
                 color: "transparent" // I know that you are going to give me color one day =P
                 colSymbol: root.usageColor(root.value)
@@ -59,7 +59,7 @@ Rectangle {
 
             StyledText {
                 text: root.available ? `${Math.round(root.value * 100)}%` : "—"
-                font.pixelSize: NexusStyle.font.bodyLarge || 18
+                font.pixelSize: M3Tokens.type.baseline.bodyLarge.size || 18
                 font.weight: Font.Bold
                 font.features: {
                     "tnum": 1
@@ -75,7 +75,7 @@ Rectangle {
 
             StyledText {
                 text: root.label
-                font.pixelSize: NexusStyle.font.bodyMedium
+                font.pixelSize: M3Tokens.type.baseline.bodyMedium.size
                 font.weight: Font.Medium
                 color: Appearance.colors.colOnSurface
                 Layout.fillWidth: true
@@ -84,7 +84,7 @@ Rectangle {
 
             StyledText {
                 text: root.available ? root.sublabel : qsTr("Unavailable")
-                font.pixelSize: NexusStyle.font.labelSmall || 10
+                font.pixelSize: M3Tokens.type.baseline.labelSmall.size || 10
                 color: root.sublabelColor
                 font.features: {
                     "tnum": 1

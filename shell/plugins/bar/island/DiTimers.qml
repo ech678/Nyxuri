@@ -17,7 +17,7 @@ Item {
     }
 
     readonly property real iconSize: di.isMaterial ? 24 : 18
-    readonly property real textSize: di.isMaterial ? NexusStyle.font.bodyMedium : NexusStyle.font.bodySmall
+    readonly property real textSize: di.isMaterial ? M3Tokens.type.baseline.bodyMedium.size : M3Tokens.type.baseline.bodySmall.size
 
     RowLayout {
         id: rowFace
@@ -109,7 +109,7 @@ Item {
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             text: diTimersRoot.di.timerValueText()
-            font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(diTimersRoot.di.widgetBar)
+            font.pixelSize: M3Tokens.type.baseline.bodySmall.size * BarScale.fontFor(diTimersRoot.di.widgetBar)
             font.features: {
                 "tnum": 1
             }

@@ -12,11 +12,11 @@ import qs.ui.m3 as M3
 import qs.ui.preferences
 import "settings"
 
-// Bar & Island settings plugin root (pure M3 Expressive):
+// Bar & Island settings plugin root (original 873da75e 4-tab layout on pure M3E):
 // - Compact multi-bar switcher header (BarManagerCard)
 // - 4 orthogonal left-aligned tabs: Layout | Style | Widgets | Behavior
-// - Consistent canonical 800dp width across every tab (zero layout jump)
 // - Secondary tuning lives inside standard collapsed PreferenceCollapsibleGroups
+// - Keeps single permanent tabHost Item so Quickshell never zero-widths hidden tabs
 Item {
     id: root
 
@@ -48,26 +48,10 @@ Item {
     property string pendingIslandSection: ""
 
     readonly property var tabOptions: [
-        {
-            "label": I18n.tr("Layout"),
-            "icon": "dock_to_bottom",
-            "value": "layout"
-        },
-        {
-            "label": I18n.tr("Style"),
-            "icon": "palette",
-            "value": "style"
-        },
-        {
-            "label": I18n.tr("Widgets"),
-            "icon": "widgets",
-            "value": "modules"
-        },
-        {
-            "label": I18n.tr("Behavior"),
-            "icon": "tune",
-            "value": "behavior"
-        }
+        { "label": I18n.tr("Layout"), "icon": "dock_to_bottom", "value": "layout" },
+        { "label": I18n.tr("Style"), "icon": "palette", "value": "style" },
+        { "label": I18n.tr("Widgets"), "icon": "widgets", "value": "modules" },
+        { "label": I18n.tr("Behavior"), "icon": "tune", "value": "behavior" }
     ]
 
     readonly property int activeTabIndex: {

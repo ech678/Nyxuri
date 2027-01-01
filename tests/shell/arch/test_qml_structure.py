@@ -169,10 +169,6 @@ class TestQmlSingletonImports(unittest.TestCase):
                         posixpath.join(relative.parent.as_posix(), rel_spec))
                     relative_dirs.add(resolved)
             for name in sorted(set(re.findall(r"\b([A-Z][A-Za-z0-9_]*)\.", code))):
-                if (relative.as_posix(), name) in {
-                    ("scripts/dev/probe-bar.qml", "BarWidgetActions"),
-                }:
-                    continue
                 entry = singletons.get(name)
                 if entry is None:
                     continue

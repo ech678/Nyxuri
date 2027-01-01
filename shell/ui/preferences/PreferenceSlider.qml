@@ -14,6 +14,7 @@ ConnectedRect {
 
     property string icon: ""
     property alias label: titleLabel.text
+    property string subtext: ""
     property alias valueLabel: valueLabel.text
     property real value: 0
     property real from: 0
@@ -102,6 +103,16 @@ ConnectedRect {
                         }
                     }
                 }
+            }
+
+            StyledText {
+                visible: root.subtext.length > 0
+                Layout.fillWidth: true
+                text: root.subtext
+                color: M3Tokens.color.m3onSurfaceVariant
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
+                font.weight: M3Tokens.type.baseline.labelSmall.weight
+                wrapMode: Text.WordWrap
             }
 
             M3.Slider {

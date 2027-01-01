@@ -121,7 +121,8 @@ class IslandCapsuleSafeAreaTest(unittest.TestCase):
 
         lyrics = read(ISLAND / "DiLyrics.qml")
         self.assertIn("radius: Math.min(width, height) / 2", lyrics)
-        self.assertIn("layerRadius: lyricsShell.radius", lyrics)
+        self.assertIn("M3.StateLayer {", lyrics)
+        self.assertIn("radius: lyricsShell.radius", lyrics)
         self.assertIn("readonly property int artLeadMargin: Math.round((di.pillHeight - diLyricsRoot.artSize) / 2)", lyrics)
         self.assertIn("readonly property int artSize: Math.max(18, Math.round(di.pillHeight - 4))", lyrics)
         self.assertIn("readonly property int trailExtent:", lyrics)

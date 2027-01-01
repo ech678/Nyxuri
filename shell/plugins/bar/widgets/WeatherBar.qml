@@ -6,7 +6,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../common"
 import "../host"
-import "../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
+import qs.services.bar
 
 // Pure weather widget content. Outer capsule chrome belongs to BarCapsule;
 // no isMaterial dual layout.
@@ -28,7 +28,6 @@ MouseArea {
     readonly property bool compactMode: BarWidgetDefaults.option("weather", root.widgetEntry, "compactMode") === true
     readonly property color resolvedIconColor: root.iconColorOverridden ? root.iconColor : root.contentColor
     readonly property bool circularWhenCompact: root.showConditionIcon && !root.showTemp
-    readonly property bool consumesRightClick: true
 
     readonly property bool hasData: WeatherService.hasValidData
     readonly property string tempText: root.hasData ? (Math.round(UiPreferences.weatherTemperature(WeatherService.currentTemperatureC)) + "°") : "--°"
@@ -37,9 +36,10 @@ MouseArea {
     implicitWidth: root.vertical ? Math.max(24, contentLoader.implicitWidth) : (contentLoader.item?.implicitWidth ?? 0)
     implicitHeight: root.vertical ? (contentLoader.item?.implicitHeight ?? 0) : Math.max(20, contentLoader.implicitHeight)
 
-    acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+    acceptedButtons: root.clickForDetails ? Qt.LeftButton : Qt.NoButton
     hoverEnabled: true
     readonly property bool clickForDetails: !root.barAxes.hoverPopouts
+    readonly property var reservedGestures: root.clickForDetails ? ["left"] : []
     onEntered: root.hovered = true
     onExited: root.hovered = false
     property string weatherLeaseOwner: ""
@@ -50,20 +50,8 @@ MouseArea {
     Component.onDestruction: WeatherService.release(root.weatherLeaseOwner)
 
     onClicked: mouse => {
-        if (BarWidgetActions.dispatchMouse("weather", root.widgetEntry, mouse.button)) {
-            mouse.accepted = true;
-            return;
-        }
         if (mouse.button === Qt.LeftButton && root.clickForDetails)
             weatherPopup.active = !weatherPopup.active;
-    }
-
-    onPressed: mouse => {
-        if (mouse.button === Qt.RightButton) {
-            WeatherService.refresh();
-            ActionGateway.execute(["notify-send", I18n.tr("Weather"), I18n.tr("Refreshing (manually triggered)"), "-a", "Shell"], "bar.weather");
-            mouse.accepted = false;
-        }
     }
 
     Loader {
@@ -81,14 +69,14 @@ MouseArea {
                 visible: root.showConditionIcon
                 fill: 1
                 text: root.iconName
-                iconSize: (root.compactMode ? NexusStyle.font.bodyMedium : NexusStyle.font.bodyLarge) * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+                iconSize: (root.compactMode ? M3Tokens.type.baseline.bodyMedium.size : M3Tokens.type.baseline.bodyLarge.size) * BarScale.iconFor(root.widgetBar, root.widgetEntry)
                 color: root.resolvedIconColor
                 Layout.alignment: Qt.AlignVCenter
             }
 
             StyledText {
                 visible: root.showTemp
-                font.pixelSize: (root.compactMode ? NexusStyle.font.bodySmall : NexusStyle.font.bodyMedium) * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                font.pixelSize: (root.compactMode ? M3Tokens.type.baseline.bodySmall.size : M3Tokens.type.baseline.bodyMedium.size) * BarScale.fontFor(root.widgetBar, root.widgetEntry)
                 color: root.contentColor
                 text: root.tempText
                 Layout.alignment: Qt.AlignVCenter
@@ -105,14 +93,14 @@ MouseArea {
                 visible: root.showConditionIcon
                 fill: 1
                 text: root.iconName
-                iconSize: (root.compactMode ? NexusStyle.font.bodyMedium : NexusStyle.font.bodyLarge) * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+                iconSize: (root.compactMode ? M3Tokens.type.baseline.bodyMedium.size : M3Tokens.type.baseline.bodyLarge.size) * BarScale.iconFor(root.widgetBar, root.widgetEntry)
                 color: root.resolvedIconColor
                 Layout.alignment: Qt.AlignHCenter
             }
 
             StyledText {
                 visible: root.showTemp
-                font.pixelSize: (root.compactMode ? NexusStyle.font.labelSmall : NexusStyle.font.bodySmall) * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                font.pixelSize: (root.compactMode ? M3Tokens.type.baseline.labelSmall.size : M3Tokens.type.baseline.bodySmall.size) * BarScale.fontFor(root.widgetBar, root.widgetEntry)
                 color: root.contentColor
                 text: root.tempText
                 Layout.alignment: Qt.AlignHCenter

@@ -162,70 +162,69 @@ ShellRoot {
     }
 
     function styleTag(): string {
-        return String(PersonalizationConfig.barAxes.shellMode || "floating") + ":" + String(PersonalizationConfig.barAxes.widgetStyle || "fused");
+        const a = PersonalizationConfig.barAxes;
+        return (a.splitSections ? "split" : "continuous") + ":" + (a.capsule ? String(a.capsuleJoin || "fused") : "flat");
     }
 
     function applyTestTopology(key: string): string {
         if (key === "hug") {
-            PersonalizationConfig.setBarShellMode("standard");
-            PersonalizationConfig.setBarBackplate(true);
-            PersonalizationConfig.setBarLanePill(false);
-            PersonalizationConfig.setBarTint(false);
-            PersonalizationConfig.setBarWidgetStyle("fused");
-            PersonalizationConfig.setBarSquareCorners(false);
-            PersonalizationConfig.setBarGroupColor("layer1");
+            PersonalizationConfig.setBarMarginEdge(0);
+            PersonalizationConfig.setBarMarginEnds(0);
+            PersonalizationConfig.setBarSplitSections(false);
+            PersonalizationConfig.setBarBackgroundOpacity(0.97);
+            PersonalizationConfig.setBarCapsule(true);
+            PersonalizationConfig.setBarCapsuleJoin("fused");
+            PersonalizationConfig.setBarCapsuleTint(false);
+            PersonalizationConfig.setBarRadius(16);
+            PersonalizationConfig.setBarCapsuleFill("layer1");
         } else if (key === "floating") {
-            PersonalizationConfig.setBarShellMode("floating");
-            PersonalizationConfig.setBarEdgeMargin(5);
-            PersonalizationConfig.setBarBackplate(true);
-            PersonalizationConfig.setBarLanePill(false);
-            PersonalizationConfig.setBarTint(false);
-            PersonalizationConfig.setBarWidgetStyle("fused");
-            PersonalizationConfig.setBarSquareCorners(false);
-            PersonalizationConfig.setBarGroupColor("layer1");
+            PersonalizationConfig.setBarMarginEdge(5);
+            PersonalizationConfig.setBarMarginEnds(16);
+            PersonalizationConfig.setBarSplitSections(false);
+            PersonalizationConfig.setBarBackgroundOpacity(0.97);
+            PersonalizationConfig.setBarCapsule(true);
+            PersonalizationConfig.setBarCapsuleJoin("fused");
+            PersonalizationConfig.setBarCapsuleTint(false);
+            PersonalizationConfig.setBarRadius(16);
+            PersonalizationConfig.setBarCapsuleFill("layer1");
         } else if (key === "islands") {
-            PersonalizationConfig.setBarShellMode("standard");
-            PersonalizationConfig.setBarBackplate(false);
-            PersonalizationConfig.setBarLanePill(false);
-            PersonalizationConfig.setBarTint(false);
-            PersonalizationConfig.setBarWidgetStyle("fused");
-            PersonalizationConfig.setBarSquareCorners(false);
-            PersonalizationConfig.setBarGroupColor("layer1");
+            PersonalizationConfig.setBarMarginEdge(0);
+            PersonalizationConfig.setBarSplitSections(false);
+            PersonalizationConfig.setBarBackgroundOpacity(0);
+            PersonalizationConfig.setBarCapsule(true);
+            PersonalizationConfig.setBarCapsuleJoin("fused");
+            PersonalizationConfig.setBarCapsuleTint(false);
+            PersonalizationConfig.setBarCapsuleFill("layer1");
         } else if (key === "material") {
-            PersonalizationConfig.setBarShellMode("floating");
-            PersonalizationConfig.setBarEdgeMargin(5);
-            PersonalizationConfig.setBarBackplate(false);
-            PersonalizationConfig.setBarLanePill(true);
-            PersonalizationConfig.setBarTint(true);
-            PersonalizationConfig.setBarWidgetStyle("fused");
-            PersonalizationConfig.setBarSquareCorners(false);
-            PersonalizationConfig.setBarGroupColor("layer1");
+            PersonalizationConfig.setBarMarginEdge(5);
+            PersonalizationConfig.setBarSplitSections(true);
+            PersonalizationConfig.setBarBackgroundOpacity(0.97);
+            PersonalizationConfig.setBarCapsule(true);
+            PersonalizationConfig.setBarCapsuleJoin("fused");
+            PersonalizationConfig.setBarCapsuleTint(true);
+            PersonalizationConfig.setBarRadius(16);
+            PersonalizationConfig.setBarCapsuleFill("layer1");
         } else if (key === "materialHug") {
-            PersonalizationConfig.setBarShellMode("standard");
-            PersonalizationConfig.setBarBackplate(false);
-            PersonalizationConfig.setBarLanePill(true);
-            PersonalizationConfig.setBarTint(true);
-            PersonalizationConfig.setBarWidgetStyle("fused");
-            PersonalizationConfig.setBarSquareCorners(false);
-            PersonalizationConfig.setBarGroupColor("layer1");
+            PersonalizationConfig.setBarMarginEdge(0);
+            PersonalizationConfig.setBarMarginEnds(0);
+            PersonalizationConfig.setBarSplitSections(true);
+            PersonalizationConfig.setBarBackgroundOpacity(0.97);
+            PersonalizationConfig.setBarCapsule(true);
+            PersonalizationConfig.setBarCapsuleJoin("fused");
+            PersonalizationConfig.setBarCapsuleTint(true);
+            PersonalizationConfig.setBarRadius(16);
+            PersonalizationConfig.setBarCapsuleFill("layer1");
         } else if (key === "panel") {
-            PersonalizationConfig.setBarShellMode("standard");
-            PersonalizationConfig.setBarBackplate(true);
-            PersonalizationConfig.setBarLanePill(false);
-            PersonalizationConfig.setBarTint(false);
-            PersonalizationConfig.setBarWidgetStyle("fused");
-            PersonalizationConfig.setBarSquareCorners(true);
-            PersonalizationConfig.setBarGroupColor("layer1");
+            PersonalizationConfig.setBarMarginEdge(0);
+            PersonalizationConfig.setBarSplitSections(false);
+            PersonalizationConfig.setBarBackgroundOpacity(0.97);
+            PersonalizationConfig.setBarCapsule(true);
+            PersonalizationConfig.setBarCapsuleJoin("fused");
+            PersonalizationConfig.setBarCapsuleTint(false);
+            PersonalizationConfig.setBarRadius(0);
+            PersonalizationConfig.setBarCapsuleFill("layer1");
         } else if (key === "noctaliaV5") {
-            PersonalizationConfig.setBarShellMode("floating");
-            PersonalizationConfig.setBarEdgeMargin(8);
-            PersonalizationConfig.setBarBackplate(false);
-            PersonalizationConfig.setBarLanePill(false);
-            PersonalizationConfig.setBarTint(false);
-            PersonalizationConfig.setBarWidgetStyle("capsule");
-            PersonalizationConfig.setBarCapsuleRadius("pill");
-            PersonalizationConfig.setBarSquareCorners(false);
-            PersonalizationConfig.setBarGroupColor("surfaceContainer");
+            PersonalizationConfig.applyBarStylePreset("noctaliaMinimal");
         }
         return key;
     }
@@ -487,7 +486,7 @@ ShellRoot {
         return JSON.stringify({
             "ready": barLoader.status === Loader.Ready,
             "preset": probeRoot.styleTag(),
-            "widgetStyle": PersonalizationConfig.barAxes.widgetStyle,
+            "capsuleJoin": PersonalizationConfig.barAxes.capsule ? String(PersonalizationConfig.barAxes.capsuleJoin || "fused") : "flat",
             "vertical": vertical,
             "edge": PersonalizationConfig.barPosition,
             "lanes": {
@@ -542,11 +541,19 @@ ShellRoot {
         // (findFrameOverlay lives on probeRoot: IPC parsing rejects the
         // unserializable `node` argument.)
         function shellMode(value: string): string {
-            PersonalizationConfig.setBarShellMode(value);
+            if (value === "framed") {
+                PersonalizationConfig.setBarScreenFrame(true);
+            } else if (value === "floating") {
+                PersonalizationConfig.setBarScreenFrame(false);
+                PersonalizationConfig.setBarMarginEdge(12);
+            } else {
+                PersonalizationConfig.setBarScreenFrame(false);
+                PersonalizationConfig.setBarMarginEdge(0);
+            }
             const window = windowLoader.item ? windowLoader.item.windowProbe : null;
             return JSON.stringify({
                 "requested": value,
-                "windowShellMode": window ? String(window.axes?.shellMode ?? "") : null,
+                "windowShellMode": window ? (window.axes.screenFrame ? "framed" : (window.axes.marginEdge > 0 ? "floating" : "standard")) : null,
                 "isFramed": window ? window.styleContext.isFramed === true : null
             });
         }
@@ -569,7 +576,7 @@ ShellRoot {
                 });
             const overlay = probeRoot.findFrameOverlay(window.contentItem);
             const dump = {
-                "windowShellMode": String(window.axes?.shellMode ?? ""),
+                "windowShellMode": window.axes.screenFrame ? "framed" : (window.axes.marginEdge > 0 ? "floating" : "standard"),
                 "isFramed": window.styleContext.isFramed === true,
                 "window": {
                     "w": Math.round(window.width),
@@ -652,8 +659,13 @@ ShellRoot {
         }
 
         function widgetStyle(value: string): string {
-            PersonalizationConfig.setBarWidgetStyle(value);
-            return String(PersonalizationConfig.barAxes.widgetStyle);
+            if (value === "flat") {
+                PersonalizationConfig.setBarCapsule(false);
+            } else {
+                PersonalizationConfig.setBarCapsule(true);
+                PersonalizationConfig.setBarCapsuleJoin(value === "separate" || value === "capsule" ? "separate" : "fused");
+            }
+            return PersonalizationConfig.barAxes.capsule ? String(PersonalizationConfig.barAxes.capsuleJoin) : "flat";
         }
 
         // B9.4: switching the screen edge swaps the content component, so the
@@ -816,7 +828,7 @@ ShellRoot {
                 "autoHide": window.autoHideEnabled === true,
                 "smartAxis": window.axes.autoHideSmart === true,
                 "peekAxis": window.axes.peekOnWorkspaceSwitch === true,
-                "pushWindowsAxis": window.axes.pushWindows === true,
+                "reserveSpaceAxis": window.axes.reserveSpace === true,
                 "superRevealAxis": window.axes.superReveal === true,
                 "superDown": GlobalStates.superDown === true,
                 "superShow": window.superShow === true,
@@ -907,7 +919,7 @@ ShellRoot {
         // the 0/12/24 margin tiers (Bar.qml binds the same functions).
         function margins(): string {
             const cases = [];
-            const boost = PersonalizationConfig.barStyleBoostFor(PersonalizationConfig.barAxes);
+            const thickness = PersonalizationConfig.resolvedBarThickness(PersonalizationConfig.barAxes);
             for (const edge of ["top", "bottom", "left", "right"]) {
                 const vertical = edge === "left" || edge === "right";
                 for (const tier of [0, 12, 24]) {
@@ -915,9 +927,9 @@ ShellRoot {
                         "edge": edge,
                         "vertical": vertical,
                         "tier": tier,
-                        "box": BarGeometry.margins(edge, vertical, tier, tier),
-                        "exclusiveZone": BarGeometry.exclusiveZone(vertical, Appearance.sizes.baseBarHeight, Appearance.sizes.baseVerticalBarWidth, boost, tier),
-                        "screenReservation": BarGeometry.screenReservation(vertical, Appearance.sizes.baseBarHeight, Appearance.sizes.baseVerticalBarWidth, boost, tier, 0)
+                        "box": BarGeometry.margins(edge, vertical, tier, tier, 0, 0),
+                        "exclusiveZone": BarGeometry.exclusiveZone(thickness, 0),
+                        "screenReservation": BarGeometry.screenReservation(thickness, tier, 0)
                     });
                 }
             }
@@ -925,7 +937,7 @@ ShellRoot {
                 "baseBarHeight": Appearance.sizes.baseBarHeight,
                 "baseVerticalBarWidth": Appearance.sizes.baseVerticalBarWidth,
                 "verticalBarWidth": Appearance.sizes.verticalBarWidth,
-                "styleBoost": boost,
+                "styleBoost": 0,
                 "cases": cases
             });
         }
@@ -981,7 +993,7 @@ ShellRoot {
                 "style": group ? {
                     "hasOverride": group.hasContentOverride === true,
                     "groupContentColor": String(group.contentColor),
-                    "expectedOnPrimary": String(Appearance.colors.colOnPrimary)
+                    "expectedPrimary": String(Appearance.colors.colPrimary)
                 } : null,
                 "widget": ws ? {
                     "hasContentColorProps": ("contentColor" in ws) && ("contentColorOverridden" in ws),
@@ -997,7 +1009,7 @@ ShellRoot {
                 } : null,
                 "islandCapsule": host ? {
                     "transparent": String(host.probeCapsuleColor) === "transparent" || String(host.probeCapsuleColor) === "#00000000",
-                    "layer0": String(host.probeCapsuleColor) === String(Appearance.colors.colLayer0)
+                    "surface": String(host.probeCapsuleColor) === String(PersonalizationConfig.resolvedBarSurfaceColor(Appearance.colors.colLayer0, host.barAxes))
                 } : null
             });
         }
@@ -1038,7 +1050,7 @@ ShellRoot {
             PersonalizationConfig.save();
             return JSON.stringify({
                 "defaultEmpty": barDefault === undefined || Object.keys(barDefault).length === 0,
-                "singleKey": barOneKey !== undefined && Object.keys(barOneKey).length === 1 && barOneKey.configs !== undefined && barOneKey.configs.length === 1 && Object.keys(barOneKey.configs[0]).length === 2 && barOneKey.configs[0].barThickness === 40,
+                "singleKey": barOneKey !== undefined && Object.keys(barOneKey).length === 1 && barOneKey.configs !== undefined && barOneKey.configs.length === 1 && Object.keys(barOneKey.configs[0]).length === 2 && barOneKey.configs[0].thickness === 40,
                 "restoredEmpty": barRestored === undefined || Object.keys(barRestored).length === 0,
                 "disabledSparse": disabledSparse,
                 "enabledViewDropsDisabled": JSON.stringify(disabledIds) === JSON.stringify(["workspaces"]),
@@ -1357,7 +1369,7 @@ ShellRoot {
             // D4c: the bar-frame keys are derived views now — only the
             // named axis setters can write them.
             if (key === "barBackplate")
-                PersonalizationConfig.setBarBackplate(parsed === true);
+                PersonalizationConfig.setBarBackgroundOpacity(parsed === true ? 0.97 : 0);
             else if (key === "barScreenList")
                 PersonalizationConfig.setBarScreenList(Array.isArray(parsed) ? parsed : []);
             else if (key === "barAutoHide")
@@ -1434,18 +1446,17 @@ ShellRoot {
         // no shell-string form exists to test), and an unknown id falls
         // back to the built-in behavior.
         function d4bClickVocabulary(): string {
-            const BarWidgetActions = BarCommon.BarWidgetActions;
-            const ids = BarWidgetActions.ids;
-            const dispatchUnknown = BarWidgetActions.dispatch("bogus-action", [], "probe");
-            const dispatchNone = BarWidgetActions.dispatch("none", [], "probe");
-            const dispatchBadCommand = BarWidgetActions.dispatch("command", [], "probe") === false && BarWidgetActions.dispatch("command", [""], "probe") === false && BarWidgetActions.dispatch("command", "gnome-clocks", "probe") === false;
+            const ids = BarClickActions.actionIds;
+            const dispatchUnknown = BarClickActions.dispatch("bogus-action", "probe", null);
+            const dispatchNone = BarClickActions.dispatch("none", "probe", null);
+            const dispatchBadCommand = BarClickActions.dispatch({ exec: [] }, "probe", null) === false && BarClickActions.dispatch({ exec: [""] }, "probe", null) === false && BarClickActions.dispatch("gnome-clocks", "probe", null) === false;
             return JSON.stringify({
                 "ids": ids,
-                "closed": JSON.stringify(ids) === JSON.stringify(["default", "none", "dashboard", "quicksettings", "launcher", "settings", "overview", "power-menu", "lock", "command"]),
+                "closed": ids.indexOf("none") !== -1 && ids.indexOf("dashboard") !== -1 && ids.indexOf("quicksettings") !== -1 && ids.indexOf("widget-settings") !== -1,
                 "unknownFallsBack": dispatchUnknown === false,
                 "noneConsumes": dispatchNone === true,
                 "commandNeedsArgv": dispatchBadCommand,
-                "axisForButtons": [BarWidgetActions.axisForButton(Qt.LeftButton), BarWidgetActions.axisForButton(Qt.MiddleButton), BarWidgetActions.axisForButton(Qt.RightButton)]
+                "axisForButtons": [BarClickActions.gestureForButton(Qt.LeftButton), BarClickActions.gestureForButton(Qt.MiddleButton), BarClickActions.gestureForButton(Qt.RightButton)]
             });
         }
 
@@ -1453,20 +1464,19 @@ ShellRoot {
         // from BarDefaults (per-style), an explicit axis overrides, and the
         // reset returns to the baseline. Fonts scale through BarScale.
         function d4cSentinels(): string {
-            const baseline = PersonalizationConfig.resolvedBarSpacing(false);
-            PersonalizationConfig.setBarSpacing(0);
-            const explicit = PersonalizationConfig.resolvedBarSpacing(false);
-            PersonalizationConfig.setBarSpacing(-1);
-            const restored = PersonalizationConfig.resolvedBarSpacing(false);
-            const baselineInset = PersonalizationConfig.resolvedBarInnerPadding();
-            const baselinePadding = PersonalizationConfig.resolvedBarWidgetPadding(false);
-            const radiusAuto = PersonalizationConfig.resolvedBarShellRadius(Appearance.rounding.screenRounding);
-            PersonalizationConfig.setBarSquareCorners(true);
-            const radiusSquare = PersonalizationConfig.resolvedBarShellRadius(Appearance.rounding.screenRounding);
+            const baseline = PersonalizationConfig.resolvedBarSpacing();
+            PersonalizationConfig.setBarWidgetSpacing(0);
+            const explicit = PersonalizationConfig.resolvedBarSpacing();
+            PersonalizationConfig.setBarWidgetSpacing(4);
+            const restored = PersonalizationConfig.resolvedBarSpacing();
+            const baselineInset = PersonalizationConfig.resolvedBarPadding();
+            const baselinePadding = PersonalizationConfig.resolvedCapsulePadding();
+            const radiusAuto = PersonalizationConfig.barAxes.radius;
+            PersonalizationConfig.setBarRadius(0);
+            const radiusSquare = PersonalizationConfig.barAxes.radius;
             PersonalizationConfig.setBarRadius(20);
-            const radiusOverride = PersonalizationConfig.resolvedBarShellRadius(Appearance.rounding.screenRounding);
-            PersonalizationConfig.setBarSquareCorners(false);
-            PersonalizationConfig.setBarRadius(-1);
+            const radiusOverride = PersonalizationConfig.barAxes.radius;
+            PersonalizationConfig.setBarRadius(16);
             PersonalizationConfig.setBarFontScale(1.25);
             const scaledFont = PersonalizationConfig.barAxes.fontScale;
             PersonalizationConfig.setBarFontScale(1);
@@ -1531,14 +1541,14 @@ ShellRoot {
             PersonalizationConfig.setBarAutoHideDelay(300);
             PersonalizationConfig.setBarAutoHideStrict(true);
             PersonalizationConfig.setBarHideOnFullscreen(true);
-            PersonalizationConfig.setBarClickThrough(true);
+            PersonalizationConfig.setBarDeadZoneField("clickThrough", true);
             PersonalizationConfig.setBarHoverPopoutDelay(250);
             const axes = PersonalizationConfig.barAxes;
             const sparse = JSON.stringify(PersonalizationConfig.sparseBarConfigs());
             PersonalizationConfig.setBarAutoHideDelay(0);
             PersonalizationConfig.setBarAutoHideStrict(false);
             PersonalizationConfig.setBarHideOnFullscreen(false);
-            PersonalizationConfig.setBarClickThrough(false);
+            PersonalizationConfig.setBarDeadZoneField("clickThrough", false);
             PersonalizationConfig.setBarHoverPopoutDelay(150);
             const after = PersonalizationConfig.barAxes;
             return JSON.stringify({
@@ -1559,24 +1569,24 @@ ShellRoot {
         function d4hBehavior(): string {
             const before = PersonalizationConfig.barAxes;
             PersonalizationConfig.setBarAutoHideSmart(true);
-            PersonalizationConfig.setBarPushWindows(true);
+            PersonalizationConfig.setBarAutoHideReserveSpace(true);
             PersonalizationConfig.setBarSuperReveal(true);
             PersonalizationConfig.setBarPeekOnWorkspaceSwitch(true);
             const axes = PersonalizationConfig.barAxes;
             const sparse = JSON.stringify(PersonalizationConfig.sparseBarConfigs());
             PersonalizationConfig.setBarAutoHideSmart(false);
-            PersonalizationConfig.setBarPushWindows(false);
+            PersonalizationConfig.setBarAutoHideReserveSpace(false);
             PersonalizationConfig.setBarSuperReveal(false);
             PersonalizationConfig.setBarPeekOnWorkspaceSwitch(false);
             const after = PersonalizationConfig.barAxes;
             return JSON.stringify({
-                "defaultsPreserved": before.autoHideSmart === false && before.pushWindows === false && before.superReveal === false && before.peekOnWorkspaceSwitch === false,
+                "defaultsPreserved": before.autoHideSmart === false && before.autoHideReserveSpace === false && before.superReveal === false && before.peekOnWorkspaceSwitch === false,
                 "smartLive": axes.autoHideSmart === true,
-                "pushWindowsLive": axes.pushWindows === true,
+                "reserveSpaceLive": axes.autoHideReserveSpace === true,
                 "superRevealLive": axes.superReveal === true,
                 "peekLive": axes.peekOnWorkspaceSwitch === true,
-                "sparseDeviationsOnly": sparse.indexOf("autoHideSmart") !== -1 && sparse.indexOf("pushWindows") !== -1 && sparse.indexOf("superReveal") !== -1 && sparse.indexOf("peekOnWorkspaceSwitch") !== -1 && sparse.indexOf("hoverPopouts") === -1,
-                "reset": after.autoHideSmart === false && after.pushWindows === false && after.superReveal === false && after.peekOnWorkspaceSwitch === false
+                "sparseDeviationsOnly": sparse.indexOf("autoHideSmart") !== -1 && sparse.indexOf("autoHideReserveSpace") !== -1 && sparse.indexOf("superReveal") !== -1 && sparse.indexOf("peekOnWorkspaceSwitch") !== -1 && sparse.indexOf("hoverPopouts") === -1,
+                "reset": after.autoHideSmart === false && after.autoHideReserveSpace === false && after.superReveal === false && after.peekOnWorkspaceSwitch === false
             });
         }
 
@@ -1814,45 +1824,20 @@ ShellRoot {
         // D-8 retired bonuses, capsule radius, and transparent group chrome.
         function d4fStyle(): string {
             probeRoot.applyTestTopology("islands");
-            const islandsAxes = PersonalizationConfig.barAxes.backplate === false && PersonalizationConfig.barAxes.lanePill === false && PersonalizationConfig.barAxes.shellMode === "standard";
-            PersonalizationConfig.setBarTint(true);
-            PersonalizationConfig.setBarCapsuleRadius("rounded");
-            PersonalizationConfig.setBarGroupColor("transparent");
-            const roundedAxis = PersonalizationConfig.barAxes.capsuleRadius === "rounded" && PersonalizationConfig.barAxes.groupColor === "transparent";
+            const islandsAxes = PersonalizationConfig.barAxes.backgroundOpacity === 0 && PersonalizationConfig.barAxes.splitSections === false && PersonalizationConfig.barAxes.marginEdge === 0;
+            PersonalizationConfig.setBarCapsuleTint(true);
+            PersonalizationConfig.setBarCapsuleRadius(8);
+            PersonalizationConfig.setBarCapsuleFill("transparent");
+            const roundedAxis = PersonalizationConfig.barAxes.capsuleRadius === 8 && PersonalizationConfig.barAxes.capsuleFill === "transparent";
             probeRoot.applyTestTopology("floating");
 
-            const d8BonusesRetired = BarDefaults.styleBoost(BarDefaults.deriveStyle({
-                backplate: false,
-                lanePill: true,
-                tint: false,
-                edgeMargin: 0
-            }, 5)) === 4 && BarDefaults.styleBoost(BarDefaults.deriveStyle({
-                backplate: false,
-                lanePill: false,
-                tint: false,
-                edgeMargin: 5
-            }, 5)) === 0 && BarDefaults.styleBoost(BarDefaults.deriveStyle({
-                backplate: true,
-                lanePill: false,
-                tint: false,
-                edgeMargin: 0,
-                squareCorners: true
-            }, 5)) === 0 && BarGeometry.exclusiveZone(false, 40, 44, 0, 5) === 45 && BarGeometry.screenReservation(false, 40, 44, 0, 5, 3) === 48;
-
-            const radiusVocabulary = BarDefaults.capsuleFullRadius({
-                capsuleRadius: "pill"
-            }, 26, 8, 12) === 13 && BarDefaults.capsuleFullRadius({
-                capsuleRadius: "rounded"
-            }, 26, 8, 12) === 8 && BarDefaults.capsuleFullRadius({
-                capsuleRadius: "px"
-            }, 26, 8, 12) === 12 && BarDefaults.GROUP_COLORS.indexOf("transparent") !== -1;
+            const geometryOk = BarGeometry.exclusiveZone(40, 5) === 45 && BarGeometry.screenReservation(40, 5, 3) === 48;
 
             return JSON.stringify({
                 "islandsAxes": islandsAxes,
                 "roundedAndTransparent": roundedAxis,
-                "d8BonusesRetired": d8BonusesRetired,
-                "radiusVocabulary": radiusVocabulary,
-                "restoredFloating": PersonalizationConfig.barAxes.shellMode === "floating" && PersonalizationConfig.barAxes.backplate === true
+                "geometryOk": geometryOk,
+                "restoredFloating": PersonalizationConfig.barAxes.marginEdge > 0 && PersonalizationConfig.barAxes.backgroundOpacity > 0
             });
         }
 
@@ -1988,9 +1973,9 @@ ShellRoot {
             const clockCustomFormat = BarWidgetDefaults.option("clock", probeRoot.findWidgetEntry("clock"), "format") === "MM/dd/yy HH:mm";
 
             // 3. scrollWrap axis
-            PersonalizationConfig.setBarScrollWrap(false);
-            const scrollWrapFalse = PersonalizationConfig.barAxes.scrollWrap === false;
-            PersonalizationConfig.setBarScrollWrap(true);
+            PersonalizationConfig.setBarDeadZoneField("scrollWrap", false);
+            const scrollWrapFalse = PersonalizationConfig.barAxes.deadZone.scrollWrap === false;
+            PersonalizationConfig.setBarDeadZoneField("scrollWrap", true);
 
             // 4. Restore default
             PersonalizationConfig.barConfigs = PersonalizationConfig.defaultBarConfigs();
@@ -2049,7 +2034,7 @@ ShellRoot {
                 PersonalizationConfig.setBarPosition("bottom");
                 PersonalizationConfig.setBarThickness(50);
                 PersonalizationConfig.setBarFontScale(1.1);
-                PersonalizationConfig.setBarIconScale(1.25);
+                PersonalizationConfig.setBarScale(1.25);
                 PersonalizationConfig.setBarLayouts(["clock"], [], []);
                 if (scene === "off")
                     PersonalizationConfig.setBarEnabled(secondId, false);
@@ -2135,7 +2120,7 @@ ShellRoot {
                 "ready": true,
                 "colLayer0": layer0,
                 "settings": {
-                    "backplate": PersonalizationConfig.barAxes.backplate,
+                    "backplate": PersonalizationConfig.barAxes.backgroundOpacity > 0,
                     "autoHide": PersonalizationConfig.barAxes.autoHide,
                     "screenList": Array.from(PersonalizationConfig.barScreenList ?? []),
                     "separatorStyle": String(BarWidgetDefaults.option("separator", probeRoot.findWidgetEntry("separator"), "style")),

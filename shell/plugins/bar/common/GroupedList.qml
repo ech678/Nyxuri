@@ -7,8 +7,8 @@ import qs.services
 Item {
     id: root
     default property list<Item> items
-    property real bigRadius: Appearance.rounding.normal
-    property real smallRadius: Appearance.rounding.unsharpenmore
+    property real bigRadius: M3Tokens.shape.medium
+    property real smallRadius: M3Tokens.dp(2)
     property color bgcolor: Appearance.colors.colLayer1
     property real itemVerticalPadding: 24
     Layout.fillWidth: true

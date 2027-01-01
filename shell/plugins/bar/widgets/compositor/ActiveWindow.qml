@@ -56,21 +56,9 @@ Item {
 
     readonly property color subtextColor: root.contentColorOverridden ? Qt.alpha(root.contentColor, 0.7) : Appearance.colors.colSubtext
 
-    readonly property bool hasRightAction: String(BarWidgetDefaults.option("activeWindow", root.widgetEntry, "rightClickAction") || "none") !== "none"
-    readonly property bool consumesRightClick: root.hasRightAction
-
     visible: root.barWidgetVisible
-    implicitWidth: !root.barWidgetVisible ? 0 : root.vertical ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : (root.useFixedWidth ? root.maxWidth : Math.min(rowWrap.implicitWidth + 12, root.maxWidth))
-    implicitHeight: !root.barWidgetVisible ? 0 : root.vertical ? 22 : PersonalizationConfig.resolvedBarHeight(root.barAxes)
-
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: root.hasRightAction ? (Qt.LeftButton | Qt.MiddleButton | Qt.RightButton) : (Qt.LeftButton | Qt.MiddleButton)
-        enabled: BarWidgetDefaults.option("activeWindow", root.widgetEntry, BarWidgetActions.axisForButton(Qt.LeftButton)) !== "none" || BarWidgetDefaults.option("activeWindow", root.widgetEntry, BarWidgetActions.axisForButton(Qt.MiddleButton)) !== "none" || root.hasRightAction
-        onClicked: mouse => {
-            mouse.accepted = BarWidgetActions.dispatchMouse("activeWindow", root.widgetEntry, mouse.button);
-        }
-    }
+    implicitWidth: !root.barWidgetVisible ? 0 : root.vertical ? PersonalizationConfig.resolvedBarThickness(root.barAxes) : (root.useFixedWidth ? root.maxWidth : Math.min(rowWrap.implicitWidth + 12, root.maxWidth))
+    implicitHeight: !root.barWidgetVisible ? 0 : root.vertical ? 22 : PersonalizationConfig.resolvedBarThickness(root.barAxes)
 
     // Vertical
     Item {
@@ -154,7 +142,7 @@ Item {
             StyledText {
                 visible: !root.compactMode
                 Layout.fillWidth: true
-                font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                font.pixelSize: M3Tokens.type.baseline.bodySmall.size * BarScale.fontFor(root.widgetBar, root.widgetEntry)
                 color: root.subtextColor
                 elide: Text.ElideRight
                 text: root.activeAppClass !== "" ? root.activeAppClass : I18n.tr("Desktop")
@@ -162,7 +150,7 @@ Item {
 
             StyledText {
                 Layout.fillWidth: true
-                font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                font.pixelSize: M3Tokens.type.baseline.bodyMedium.size * BarScale.fontFor(root.widgetBar, root.widgetEntry)
                 color: root.contentColor
                 elide: Text.ElideRight
                 text: root.activeTitle !== "" ? root.activeTitle : root.workspaceFallbackTitle

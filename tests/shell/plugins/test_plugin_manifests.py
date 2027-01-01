@@ -621,9 +621,8 @@ console.log(JSON.stringify({
         self.assertEqual(m.bar_widget["palette"], "tertiary")
         widget_qml = (fixture / "ProbeBarWidgetState.qml").read_text(encoding="utf-8")
         self.assertIn("import qs.services", widget_qml)
-        self.assertIn("BarClickActions.axisForButton(Qt.LeftButton)", widget_qml)
-        self.assertIn("readonly property var ids: BarClickActions.ids",
-                      read("plugins", "bar", "common", "BarWidgetActions.qml"))
+        self.assertIn("BarClickActions.gestureForButton(Qt.LeftButton)", widget_qml)
+        self.assertFalse((Path(SHELL_DIR) / "plugins" / "bar" / "common" / "BarWidgetActions.qml").exists())
         self.assertTrue(os.path.isfile(os.path.join(SHELL_DIR, "services", "bar", "BarClickActions.qml")))
 
 

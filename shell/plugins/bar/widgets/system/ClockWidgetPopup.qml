@@ -53,7 +53,7 @@ StyledPopup {
 
                     Layout.fillWidth: true
                     height: Math.max(58, Math.round(60 * Appearance.fontSizeScale))
-                    radius: Appearance.rounding.normal
+                    radius: M3Tokens.shape.medium
                     color: isToday ? Appearance.colors.colPrimaryContainer : Appearance.colors.colSurfaceContainerHigh
 
                     ColumnLayout {
@@ -63,7 +63,7 @@ StyledPopup {
                         StyledText {
                             Layout.alignment: Qt.AlignHCenter
                             text: Qt.locale().toString(date, "ddd").slice(0, 2)
-                            font.pixelSize: NexusStyle.font.bodySmall * BarScale.font
+                            font.pixelSize: M3Tokens.type.baseline.bodySmall.size * BarScale.font
                             color: isToday ? Appearance.colors.colPrimary : Appearance.colors.colOnSurfaceVariant
                             font.weight: isToday ? Font.Bold : Font.Normal
                         }
@@ -71,7 +71,7 @@ StyledPopup {
                         StyledText {
                             Layout.alignment: Qt.AlignHCenter
                             text: date.getDate()
-                            font.pixelSize: isToday ? NexusStyle.font.bodyLarge * BarScale.font : NexusStyle.font.bodyMedium * BarScale.font
+                            font.pixelSize: isToday ? M3Tokens.type.baseline.bodyLarge.size * BarScale.font : M3Tokens.type.baseline.bodyMedium.size * BarScale.font
                             font.weight: isToday ? Font.Bold : Font.Normal
                             color: isToday ? Appearance.colors.colPrimary : Appearance.colors.colOnLayer1
                         }
@@ -82,12 +82,12 @@ StyledPopup {
 
         RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.max(20, NexusStyle.font.bodyMedium * BarScale.font + 6)
+            Layout.preferredHeight: Math.max(20, M3Tokens.type.baseline.bodyMedium.size * BarScale.font + 6)
             spacing: 6
 
             MaterialSymbol {
                 text: "timelapse"
-                iconSize: NexusStyle.font.bodyMedium * BarScale.font
+                iconSize: M3Tokens.type.baseline.bodyMedium.size * BarScale.font
                 color: Appearance.colors.colOnSurfaceVariant
             }
 
@@ -96,7 +96,7 @@ StyledPopup {
                 text: I18n.tr("System Uptime") + "  •  " + SystemIdentityService.uptimeCompactText
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
-                font.pixelSize: NexusStyle.font.bodySmall * BarScale.font
+                font.pixelSize: M3Tokens.type.baseline.bodySmall.size * BarScale.font
                 color: Appearance.colors.colOnSurfaceVariant
             }
         }

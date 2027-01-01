@@ -1,27 +1,31 @@
-// Shared pure geometry for the bar window (B9.4/B9.5/D4f).
+// Shared pure geometry for the bar window (Noctalia v5 orthogonal model).
 //
-// Bar.qml binds these values; the runtime probe evaluates the same functions,
-// so the outer-margin and exclusive-zone contract has evidence without a
-// compositor round-trip and without a second copy of the math.
+// Bar.qml, ScreenBarLayout.qml and the runtime probe share these functions so
+// margins and exclusive-zone reservations cannot drift.
 
-function margins(edge, vertical, edgeMargin, sideMargin) {
-    const normal = edgeMargin;
+function margins(edge, vertical, marginEdge, marginEndsPx, flareStart, flareEnd) {
+    const normal = Math.max(0, Number(marginEdge) || 0);
+    const ends = Math.max(0, Number(marginEndsPx) || 0);
+    const fs = Math.max(0, Number(flareStart) || 0);
+    const fe = Math.max(0, Number(flareEnd) || 0);
+    const startMargin = Math.max(0, ends - fs);
+    const endMargin = Math.max(0, ends - fe);
     return {
-        "top": edge === "top" ? normal : (vertical ? sideMargin : 0),
-        "bottom": edge === "bottom" ? normal : (vertical ? sideMargin : 0),
-        "left": edge === "left" ? normal : (vertical ? 0 : sideMargin),
-        "right": edge === "right" ? normal : (vertical ? 0 : sideMargin)
+        "top": edge === "top" ? normal : (vertical ? startMargin : 0),
+        "bottom": edge === "bottom" ? normal : (vertical ? endMargin : 0),
+        "left": edge === "left" ? normal : (vertical ? 0 : startMargin),
+        "right": edge === "right" ? normal : (vertical ? 0 : endMargin)
     };
 }
 
 // PanelWindow.exclusiveZone is additive to margins[edge] in wlr-layer-shell (Niri),
-// so only thickness + boostExtra + innerMargin belongs here (never edgeMargin,
-// which is already in margins[edge] and would otherwise be counted twice).
-function exclusiveZone(vertical, baseBarHeight, baseVerticalBarWidth, boostExtra, innerMargin) {
-    return (vertical ? baseVerticalBarWidth : baseBarHeight) + (boostExtra || 0) + (innerMargin || 0);
+// so only thickness + marginOppositeEdge belongs here (never marginEdge, which is
+// already in margins[edge] and would otherwise be counted twice).
+function exclusiveZone(thickness, marginOppositeEdge) {
+    return Math.max(0, (Number(thickness) || 0) + (Number(marginOppositeEdge) || 0));
 }
 
 // Total band distance from the screen edge (for ScreenBarLayout avoidance & corner tuck).
-function screenReservation(vertical, baseBarHeight, baseVerticalBarWidth, boostExtra, edgeMargin, innerMargin) {
-    return exclusiveZone(vertical, baseBarHeight, baseVerticalBarWidth, boostExtra, innerMargin) + (edgeMargin || 0);
+function screenReservation(thickness, marginEdge, marginOppositeEdge) {
+    return exclusiveZone(thickness, marginOppositeEdge) + Math.max(0, Number(marginEdge) || 0);
 }

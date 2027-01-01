@@ -1,23 +1,12 @@
-// Fork & Trim: end4-pC modules/ii/bar/BarContent.qml
+// Fork & Trim: end4-pC modules/ii/bar/BarContent.qml + Noctalia v5 orthogonal bar layout
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Trimmed for Nyxuri:
-//   - Dynamic-island satellite loaders removed: the island is a middle-lane
-//     widget (componentId "island"), not a reserved gap (ROADMAP B-3).
-//   - left/right pill corner decorators stay in Bar.qml (window layer), so the
-//     copies inside the upstream file are trimmed here.
-//   - lane widths collapse to 0 when the lane has no widgets (no phantom host).
-//   - background spectrum (CavaProcess/SurfaceSpectrum) retired with B8.1.
-//
-// D4g single host: the former VerticalBarContent (end4's vertical twin) is
-// merged back — one host lays the same lane tree out as a row or a rail,
-// through the AxisContext built off the bar's own axes.position. 批一 kept
-// end4's rail-specific behaviour verbatim (vertical spacing ladder, no edge
-// scroll strips yet — D4h); 批三 replaces the last of it: the island now
-// mounts on the rail as the compact face growing along the track (D-9),
-// so the rail-only island filter is gone. Every geometry binding below is
-// axis-branch explicit, because a binding that yields `undefined` never
-// clears a QML anchor (see Bar.qml's flip regression note).
+// Single-host lane tree for both horizontal rows and vertical rails:
+// - Continuous bar surface (splitSections = false) OR 3 section wrappers (splitSections = true)
+// - Independent 4-corner radii & continuous backgroundOpacity (no mode locks)
+// - Center anchor pinning (Noctalia bar.cpp:1202)
+// - Unified deadZone (clickThrough + split/unified scroll + 9-gesture bindings)
+// - Dynamic overflow engine (1ms debounce Timer)
 
 import QtQuick
 import QtQuick.Effects
@@ -44,54 +33,46 @@ import "BarPalette.js" as BarPalette
 Item {
     id: root
 
-    // D4e per-bar host: the window injects its entry's config; standalone
-    // mounts (the probe harness, direct file:// loads) fall back to the
-    // settings-facing entry. Every bar-level read below resolves through
-    // this, never the global views.
     property var barConfig: PersonalizationConfig.activeBarConfig()
     readonly property var axes: root.barConfig ? root.barConfig.axes : BarDefaults.defaults
-    // Orientation truth is the bar's own position (D-9: the rail is the
-    // same axes, not a second config); `vertical` is the marker the probe
-    // and Bar.qml read instead of guessing from the screen edge.
+    readonly property var deadZone: root.axes && root.axes.deadZone ? root.axes.deadZone : BarDefaults.defaultDeadZone
     readonly property AxisContext axis: AxisContext {
-        edge: root.axes.position
+        edge: root.axes.position || "top"
     }
     readonly property bool vertical: root.axis.isVertical
     readonly property bool onRight: root.axes.position === "right"
+    readonly property var screen: root.QsWindow.window?.screen
+    readonly property real axisSpan: root.vertical ? (root.screen?.height ?? root.height) : (root.screen?.width ?? root.width)
+    readonly property real marginEndsPx: BarDefaults.resolveLengthSpec(root.axes.marginEnds, root.axisSpan)
 
-    // Implicit thickness on both axes (a row's height, a rail's width);
-    // the cross axis fills the window.
-    implicitHeight: PersonalizationConfig.resolvedBarHeight(root.axes)
-    implicitWidth: PersonalizationConfig.resolvedVerticalBarWidth(root.axes)
+    readonly property real thickness: PersonalizationConfig.resolvedBarThickness(root.axes)
+    implicitHeight: root.thickness
+    implicitWidth: root.thickness
     width: root.vertical ? implicitWidth : parent.width
     height: root.vertical ? (parent ? parent.height : 0) : implicitHeight
 
-    // Implicit extent of a lane layout along the flow axis.
     function primaryImplicit(layout) {
         return BarLayoutEngine.primaryImplicit(layout, root.vertical);
     }
 
-    readonly property real barPadding: 0
     readonly property var styleContext: BarStyle.resolve(root.axes, {
-        shellRadius: root.shellRadius,
-        centerOnly: root.centerOnly
+        marginEndsPx: root.marginEndsPx,
+        axisLength: root.axisSpan
     })
-    readonly property bool isMaterial: root.styleContext.lanePill
-    readonly property bool isMaterialHug: root.styleContext.isLaneHug
-    readonly property bool isPanel: root.styleContext.isSquare
-    // end4 lane inset (references/end4-pC/modules/ii/bar/BarContent.qml:193):
-    // Material hug sits flush, the Material pill keeps its 5px outer gutter,
-    // Float and Panel inset 4, every other style 8. D4c: the per-style values
-    // are the baseline under the innerPadding axis (sentinel -1 = these).
-    readonly property real laneMargin: PersonalizationConfig.resolvedBarInnerPadding(root.axes)
-    readonly property real materialPillPadX: Math.max(0, Number(root.axes ? root.axes.capsuleVerticalInset : 4))
+    readonly property bool showSectionPills: root.styleContext.showSectionPills
+    readonly property bool isSectionHug: root.styleContext.isSectionHug
+    readonly property real hugRadius: root.styleContext.concave.hugRadius || 0
+    readonly property real laneMargin: PersonalizationConfig.resolvedBarPadding(root.axes)
+    readonly property real sectionPillPad: Math.max(2, Math.round(root.thickness * (1 - root.styleContext.capsuleThickness) * 0.5))
+    readonly property color surfaceColor: PersonalizationConfig.resolvedBarSurfaceColor(Appearance.colors.colLayer0, root.axes)
+    readonly property real surfaceBorderWidth: PersonalizationConfig.barSurfaceBorderWidth(root.axes)
+    readonly property color surfaceBorderColor: PersonalizationConfig.barSurfaceBorderColor(Appearance.colors.colLayer0Border, root.axes)
 
-    readonly property color materialPillBgColor: PersonalizationConfig.resolvedBarSurfaceColor(Appearance.colors.colLayer0, root.axes)
     readonly property Item barBackgroundItem: barBackground
     property int _capsuleBlurRevision: 0
     readonly property var capsuleBlurItems: {
         void root._capsuleBlurRevision;
-        if (root.styleContext.showBackplateFill || root.styleContext.showCenterPill || root.styleContext.lanePill || root.styleContext.isFlat)
+        if (root.styleContext.showBackplateFill || root.showSectionPills || !root.styleContext.capsuleEnabled)
             return [];
         const items = [];
         const collect = repeater => {
@@ -108,41 +89,23 @@ Item {
         collect(rightGroups);
         return items;
     }
-    readonly property Item blurPrimaryItem: root.styleContext.showCenterPill ? centerPill : (root.styleContext.showBackplateFill ? barBackground : null)
-    readonly property var blurAdditionalItems: root.styleContext.lanePill ? [leftMaterialPill, centerMaterialPill, rightMaterialPill] : root.capsuleBlurItems
-    // D4c bar shell radius axis: -1 keeps the theme's screen rounding,
-    // squareCorners flattens, an explicit value overrides — one alias per
-    // host keeps every corner expression on a single source.
-    readonly property real shellRadius: PersonalizationConfig.resolvedBarShellRadius(Appearance.rounding.screenRounding, root.axes)
-    readonly property real centerPillX: centerPill.x
-    readonly property real centerPillWidth: centerPill.width
-    readonly property real centerPillY: centerPill.y
-    readonly property real centerPillHeight: centerPill.height
-    // Probe surface (scripts/dev/probe-bar.sh): the optical centre lane and its
-    // evaluated geometry, so a runtime probe can catch NaN / left-edge collapse
-    // without duplicating the layout math. The horizontal and rail surfaces
-    // are both exported; each probe branch reads its own axis.
+    readonly property Item blurPrimaryItem: root.styleContext.showBackplateFill ? barBackground : null
+    readonly property var blurAdditionalItems: root.showSectionPills ? [leftSectionPill, centerSectionPill, rightSectionPill] : root.capsuleBlurItems
+
+    // Probe surface geometry
     readonly property real laneCenterX: absoluteCenter.x + contentContainer.x
     readonly property real laneCenterWidth: absoluteCenter.width
     readonly property real laneCenterY: absoluteCenter.y + contentContainer.y
     readonly property real laneCenterHeight: absoluteCenter.height
-    // A lane whose only widgets hide themselves (Media with no track) must
-    // evaluate to 0, not to its capsule padding. The probe asserts this.
     readonly property real laneLeftWidth: leftLane.width
     readonly property real laneRightWidth: rightLane.width
     readonly property real laneTopHeight: leftLane.height
     readonly property real laneBottomHeight: rightLane.height
-    // D4d click-through mask surfaces: the three lane items (an empty lane
-    // collapses to zero width, so its region vanishes) — Bar.qml's input
-    // mask unions exactly these when the clickThrough axis is on.
+    readonly property real centerPillWidth: centerSectionPill.width
     readonly property Item laneMaskLeft: leftLane
     readonly property Item laneMaskMiddle: absoluteCenter
     readonly property Item laneMaskRight: rightLane
-    // B9.6 probe surface: the raw middle-row width, so the island-hug branch
-    // (frame width = row - 4, not row + 10) is assertable at runtime.
     readonly property real middleRowImplicitWidth: middleRow.implicitWidth
-    // D4h probe surface: the orientation-aware scroll strips — row: either
-    // side of the middle lane; rail: the start/end halves along the track.
     readonly property var scrollZones: ({
             "start": {
                 "x": Math.round(barLeftScrollArea.x),
@@ -160,6 +123,12 @@ Item {
     readonly property bool trayHasItems: SystemTray.items.values.length > 0
     readonly property bool batteryAvailable: Battery.available
 
+    // Spacing
+    readonly property real laneLayoutSpacing: PersonalizationConfig.resolvedBarSpacing(root.axes)
+    readonly property real rowSpacing: root.laneLayoutSpacing
+    readonly property real laneSpacing: root.laneLayoutSpacing
+
+    // Segment roles for fused capsules
     function laneSegmentRoles(entries, repeater) {
         return BarOverflow.segmentRoles(entries, repeater, SegmentRoles);
     }
@@ -168,9 +137,7 @@ Item {
     readonly property var middleSegmentRoles: root.laneSegmentRoles(root.effectiveMiddleLayout, middleGroups)
     readonly property var rightSegmentRoles: root.laneSegmentRoles(root.effectiveRightLayout, rightGroups)
 
-    // D4d overflow engine (bar-config.md D4d): measures the lane's groups,
-    // resolves through the forked dux OverflowLayout (hidden sets + flexible
-    // allotments + hysteresis) and pushes the results back onto the groups.
+    // Overflow engine (1ms debounce Timer — never Qt.callLater during incubation).
     readonly property real overflowLength: root.vertical ? contentContainer.height : contentContainer.width
     readonly property real overflowTriggerSize: root.axis.primarySize(leftOverflowHost)
     readonly property var overflowPlan: ({
@@ -178,22 +145,15 @@ Item {
             center: root.overflowMeasure(root.effectiveMiddleLayout, middleGroups, "middle"),
             right: root.overflowMeasure(root.effectiveRightLayout, rightGroups, "right")
         })
-    // Debounce on a 1ms timer (LIFE007's allowed non-zero interval; NOT
-    // Qt.callLater — a callLater scheduled by the initial binding evaluation
-    // fires mid-incubation, before the engine methods are installed on the
-    // object, which crashed the probe window).
     onOverflowPlanChanged: overflowTimer.restart()
     onOverflowLengthChanged: overflowTimer.restart()
-    onRowSpacingChanged: overflowTimer.restart()
-    onLaneSpacingChanged: overflowTimer.restart()
-    onIsMaterialChanged: overflowTimer.restart()
+    onLaneLayoutSpacingChanged: overflowTimer.restart()
+    onShowSectionPillsChanged: overflowTimer.restart()
     property var overflowPrevious: ({
             left: [],
             center: [],
             right: []
         })
-    // Resolver outputs for the lane hosts (active-branch hidden groups, lane
-    // order) and the probe.
     property var overflowHiddenGroupsLeft: []
     property var overflowHiddenGroupsMiddle: []
     property var overflowHiddenGroupsRight: []
@@ -252,13 +212,6 @@ Item {
         onTriggered: root.resolveOverflow()
     }
 
-    // D4a: the lane model is normalized entry objects off the barConfigs
-    // truth. filterLayout keeps the system gates (no tray host without
-    // items, no battery widget without a battery) and now also drops
-    // entries the user disabled — a disabled widget is not instantiated,
-    // so its lane collapses like any other hidden widget. 批三: the island
-    // mounts on the rail as the compact face, so the old rail-only island
-    // drop is gone (end4's behaviour retired with the batch).
     function filterLayout(entries) {
         return BarLayoutEngine.filterLayout(entries, root);
     }
@@ -278,16 +231,19 @@ Item {
     readonly property bool leftLaneFilled: root.effectiveLeftLayout.length > 0
     readonly property bool centerLaneFilled: root.effectiveMiddleLayout.length > 0
     readonly property bool rightLaneFilled: root.effectiveRightLayout.length > 0
+    readonly property bool centerOnly: !root.leftLaneFilled && !root.rightLaneFilled
+
+    Binding {
+        target: GlobalStates
+        property: "barCenterOnly"
+        value: root.centerOnly
+        restoreMode: Binding.RestoreBinding
+    }
 
     function widgetAvailable(id) {
         return BarWidgetRegistry.isAvailable(id);
     }
 
-    // D4a property-injection protocol: hosts push the lane entry into
-    // widgets that declare `widgetEntry`; the widget resolves its own axes
-    // through BarClickActions.option() (builtin/plugin aware) and never touches storage. The
-    // orientation rides a binding so an edge flip re-lays the widgets live
-    // (the single host is no longer recreated on a flip).
     function injectWidgetEntry(loader, entry) {
         if (loader.item && loader.item.widgetEntry !== undefined)
             loader.item.widgetEntry = entry;
@@ -323,6 +279,32 @@ Item {
         return BarPalette.pillContainer(root.capsulePaint(entryOrName).palette, M3Tokens.color);
     }
 
+    // Center anchor pinning (Noctalia bar.cpp:1202): if a middle-lane entry
+    // declares overrides.anchor === true, pin THAT widget's center to the bar
+    // midline instead of the whole lane's geometric midpoint.
+    readonly property real centerAnchorPos: {
+        const containerSpan = root.vertical ? contentContainer.height : contentContainer.width;
+        const laneSpan = root.vertical ? absoluteCenter.height : absoluteCenter.width;
+        const midline = containerSpan * 0.5;
+        let anchorItem = null;
+        for (let i = 0; i < middleGroups.count; i += 1) {
+            const cap = middleGroups.itemAt(i);
+            if (cap && cap.visible && cap.widgetEntry && cap.widgetEntry.overrides && cap.widgetEntry.overrides.anchor === true) {
+                anchorItem = cap;
+                break;
+            }
+        }
+        if (!anchorItem)
+            return Math.round(midline - laneSpan * 0.5);
+        const mapped = anchorItem.mapToItem(absoluteCenter, anchorItem.width * 0.5, anchorItem.height * 0.5);
+        const anchorCenter = root.vertical ? mapped.y : mapped.x;
+        const startBound = leftLane.hasContent ? ((root.vertical ? leftLane.y + leftLane.height : leftLane.x + leftLane.width) + root.laneLayoutSpacing) : root.laneMargin;
+        const endBound = (rightLane.hasContent ? ((root.vertical ? rightLane.y : rightLane.x) - root.laneLayoutSpacing) : (containerSpan - root.laneMargin)) - laneSpan;
+        const desired = Math.round(midline - anchorCenter);
+        return Math.max(startBound, Math.min(Math.max(startBound, endBound), desired));
+    }
+
+    // Live editor anchor & host
     property Item liveEditorAnchor: null
     property Item liveEditorSourceAnchor: null
     property string liveEditorUid: ""
@@ -365,22 +347,19 @@ Item {
         root.liveEditorIsGroup = false;
     }
 
-    // Edge scroll (iNiR behaviour kept through the B8.1 re-fork): the bare bar
-    // on either side of the middle lane steps brightness / volume. Widgets sit
-    // above these areas, so a scroll over a widget still belongs to the widget.
-    // D4h rail counterpart: the strips become the rail's start/end halves
-    // along the track (zone 即真相 — the start half keeps the start action,
-    // the end half the end action; D-9, the same axis pair serves both
-    // orientations). Dead under click-through, as registered in D4d.
-    readonly property string leftAction: root.axes.leftScrollAction ?? "brightness"
-    readonly property string rightAction: root.axes.rightScrollAction ?? "volume"
-    readonly property bool scrollHintsEnabled: root.axes.showScrollHints !== false
-    readonly property bool reverseScroll: root.axes.reverseScroll === true
+    // Dead-zone gesture & scroll handling (Noctalia v5 dead_zone + Nyxuri split scroll mode).
+    readonly property string deadZoneScrollMode: String(root.deadZone.scrollMode || "split")
+    readonly property string leftAction: String(root.deadZone.leftScrollAction || "brightness")
+    readonly property string rightAction: String(root.deadZone.rightScrollAction || "volume")
+    readonly property bool scrollHintsEnabled: root.deadZone.showScrollHints !== false
+    readonly property bool reverseScroll: root.deadZone.reverseScroll === true
+    readonly property var deadZoneBindings: BarClickActions.resolveDeadZoneBindings(root.deadZone.actions)
 
-    function performEmptyClick(action: string, command): void {
-        if (!action || action === "none")
+    function dispatchDeadZoneGesture(gesture: string): void {
+        const spec = root.deadZoneBindings[gesture];
+        if (!spec)
             return;
-        BarClickActions.dispatch(action, command, "bar:empty-click");
+        BarClickActions.dispatch(spec, "bar:dead-zone", { screen: root.screen });
     }
 
     function performScrollAction(action: string, isUp: bool): void {
@@ -392,8 +371,7 @@ Item {
             VolumeService.setSinkVolume(VolumeService.sinkVolume + (isUp ? 0.05 : -0.05));
         } else if (action === "workspace") {
             let up = isUp;
-
-            if (root.axes.scrollWrap === false) {
+            if (root.deadZone.scrollWrap === false) {
                 const list = CompositorDriver.workspacesForOutput(root.screen ? root.screen.name : "");
                 if (Array.isArray(list) && list.length > 0) {
                     const idxs = list.map(w => Number(w ? w.idx : NaN)).filter(n => isFinite(n)).sort((a, b) => a - b);
@@ -407,7 +385,6 @@ Item {
                     }
                 }
             }
-
             if (up)
                 CompositorDriver.focusWorkspaceUp();
             else
@@ -417,7 +394,16 @@ Item {
         }
     }
 
-    function closeOSD(action: string): void {
+    function handleDeadZoneScroll(zoneAction: string, isUp: bool): void {
+        const effUp = root.reverseScroll ? !isUp : isUp;
+        if (root.deadZoneScrollMode === "unified") {
+            root.dispatchDeadZoneGesture(effUp ? "scroll_up" : "scroll_down");
+            return;
+        }
+        root.performScrollAction(zoneAction, effUp);
+    }
+
+    function closeOSD(): void {
         if (GlobalStates.osdKind !== "")
             GlobalStates.osdKind = "";
     }
@@ -431,19 +417,22 @@ Item {
         return key === "" ? "" : I18n.tr(key);
     }
 
-    property var screen: root.QsWindow.window?.screen
-
-    readonly property bool isFitLength: root.axes.lengthMode === "fit" && !root.centerOnly
+    // Fit content length mode
+    readonly property bool isFitLength: root.axes.fitContent === true && !root.centerOnly
     readonly property real fitContentSpan: BarOverflow.fitSpan(leftLane, absoluteCenter, rightLane, root.vertical, root.laneMargin, root.laneLayoutSpacing, root.vertical ? root.height : root.width)
 
+    // Continuous bar surface shadow & background (splitSections === false && hasSurface)
     RectangularShadow {
         visible: root.styleContext.shadowEnabled && root.styleContext.showBackplateFill
         anchors.fill: barBackground
-        radius: barBackground.radius
-        blur: 10
+        topLeftRadius: barBackground.topLeftRadius
+        topRightRadius: barBackground.topRightRadius
+        bottomLeftRadius: barBackground.bottomLeftRadius
+        bottomRightRadius: barBackground.bottomRightRadius
+        blur: 12
         offset: Qt.vector2d(0, 2)
         spread: 1
-        color: Qt.alpha(Appearance.colors.colShadow, root.axes.shadowOpacity ?? 0.45)
+        color: Qt.alpha(Appearance.colors.colShadow, root.styleContext.shadowOpacity)
         cached: true
     }
 
@@ -453,181 +442,128 @@ Item {
         anchors.centerIn: parent
         width: root.isFitLength && !root.vertical ? root.fitContentSpan : parent.width
         height: root.isFitLength && root.vertical ? root.fitContentSpan : parent.height
-        color: root.styleContext.showBackplateFill ? PersonalizationConfig.resolvedBarSurfaceColor(Appearance.colors.colLayer0, root.axes) : "transparent"
-        radius: root.styleContext.isFloating ? PersonalizationConfig.resolvedBarShellRadius(Appearance.rounding.windowRounding, root.axes) : 0
-        border.width: (!root.styleContext.backplate && root.styleContext.lanePill) ? 0 : PersonalizationConfig.barSurfaceBorderWidth(root.styleContext.defaultSurfaceBorderWidth, root.axes)
-        border.color: PersonalizationConfig.barSurfaceBorderColor(root.styleContext.surfaceBorderTransparent ? "transparent" : ColorUtils.transparentize(Appearance.colors.colLayer0Border, 0.8), root.axes)
-    }
-
-    // center-only
-    readonly property bool centerOnly: !root.leftLaneFilled && !root.rightLaneFilled
-
-    Binding {
-        target: GlobalStates
-        property: "barCenterOnly"
-        value: root.centerOnly
-        restoreMode: Binding.RestoreBinding
-    }
-
-    RectangularShadow {
-        visible: root.styleContext.shadowEnabled && root.styleContext.showCenterPill
-        anchors.fill: centerPill
-        radius: centerPill.radius
-        blur: 10
-        offset: Qt.vector2d(0, 2)
-        spread: 1
-        color: Qt.alpha(Appearance.colors.colShadow, root.axes.shadowOpacity ?? 0.45)
-        cached: true
-    }
-
-    Rectangle {
-        id: centerPill
-        visible: root.styleContext.showCenterPill
-        // Fully centred on both axes (unconditional anchors — the pill is
-        // centred in the row and in the rail alike).
-        anchors.centerIn: parent
-        // end4: when the island occupies the middle lane the frame hugs it
-        // (-4/+8) at full height instead of the +10 padding. The rail has
-        // no island (filtered), so it keeps the plain +10 depth.
-        readonly property bool islandInMiddle: PersonalizationConfig.islandInLayout && root.effectiveMiddleLayout.some(entry => entry.widgetId === "island")
-        width: root.vertical ? parent.width : (absoluteCenter.hasContent ? (centerPill.islandInMiddle ? (root.styleContext.isFloating ? middleRow.implicitWidth + 8 : middleRow.implicitWidth - 4) : middleRow.implicitWidth + 10) : 0)
-        height: root.vertical ? (absoluteCenter.hasContent ? middleRow.implicitHeight + 10 : 0) : parent.height
-        color: root.styleContext.lanePill ? "transparent" : PersonalizationConfig.resolvedBarSurfaceColor(Appearance.colors.colLayer0, root.axes)
-        radius: root.styleContext.isFloating || root.styleContext.lanePill ? PersonalizationConfig.resolvedBarShellRadius(Appearance.rounding.windowRounding, root.axes) : 0
-        border.width: PersonalizationConfig.barSurfaceBorderWidth(root.styleContext.isFloating ? 1 : 0, root.axes)
-        border.color: PersonalizationConfig.barSurfaceBorderColor(Appearance.colors.colLayer0Border, root.axes)
-
-        // Fusion corners face the screen edge the bar attaches to (end4
-        // verbatim per orientation): a row mirrors on top/bottom, a rail
-        // mirrors on left/right.
-        readonly property bool mirrorCorners: root.vertical ? root.onRight : root.axes.position === "bottom"
-        topLeftRadius: root.styleContext.showCenterPillCorners && centerPill.mirrorCorners ? root.shellRadius : radius
-        topRightRadius: root.styleContext.showCenterPillCorners && (centerPill.mirrorCorners !== root.vertical) ? root.shellRadius : radius
-        bottomLeftRadius: root.vertical ? (root.styleContext.showCenterPillCorners && root.onRight ? root.shellRadius : 0) : (root.styleContext.showCenterPillCorners && root.axes.position !== "bottom" ? root.shellRadius : radius)
-        bottomRightRadius: root.vertical ? (root.styleContext.showCenterPillCorners && !root.onRight ? root.shellRadius : 0) : (root.styleContext.showCenterPillCorners && root.axes.position !== "bottom" ? root.shellRadius : radius)
+        color: root.styleContext.showBackplateFill ? root.surfaceColor : "transparent"
+        topLeftRadius: root.styleContext.showBackplateFill ? root.styleContext.convexRadii.tl : 0
+        topRightRadius: root.styleContext.showBackplateFill ? root.styleContext.convexRadii.tr : 0
+        bottomLeftRadius: root.styleContext.showBackplateFill ? root.styleContext.convexRadii.bl : 0
+        bottomRightRadius: root.styleContext.showBackplateFill ? root.styleContext.convexRadii.br : 0
+        border.width: root.styleContext.showBackplateFill ? root.surfaceBorderWidth : 0
+        border.color: root.surfaceBorderColor
     }
 
     Item {
         id: contentContainer
         anchors.fill: barBackground
-        anchors.margins: root.barPadding
 
-        // Declared before the lanes so a widget always wins the click; only the
-        // bare bar around them feeds these. Row: the strips either side of the
-        // middle lane. Rail: the start/end halves along the track (D4h) —
-        // the same split relative to the middle lane, rotated.
+        // Dead-zone pointer surfaces (below lanes so widgets win).
         FocusedScrollMouseArea {
             id: barLeftScrollArea
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: root.vertical ? parent.right : undefined
-            anchors.bottom: root.vertical ? undefined : parent.bottom
+            x: 0
+            y: 0
             width: root.vertical ? parent.width : Math.max(0, absoluteCenter.x)
             height: root.vertical ? Math.max(0, absoluteCenter.y) : parent.height
 
-            onScrollDown: root.performScrollAction(root.leftAction, root.reverseScroll)
-            onScrollUp: root.performScrollAction(root.leftAction, !root.reverseScroll)
-            onMovedAway: root.closeOSD(root.leftAction)
-            onMiddleClicked: root.performEmptyClick(root.axes.middleClickAction ?? "none", root.axes.middleClickCommand)
-            onRightClicked: root.performEmptyClick(root.axes.rightClickAction ?? "none", root.axes.rightClickCommand)
+            onScrollDown: root.handleDeadZoneScroll(root.leftAction, false)
+            onScrollUp: root.handleDeadZoneScroll(root.leftAction, true)
+            onMovedAway: root.closeOSD()
+            onLeftClicked: root.dispatchDeadZoneGesture("left")
+            onMiddleClicked: root.dispatchDeadZoneGesture("middle")
+            onRightClicked: root.dispatchDeadZoneGesture("right")
 
             ScrollHint {
-                reveal: barLeftScrollArea.hovered && root.scrollHintsEnabled && root.leftAction !== "none"
+                reveal: barLeftScrollArea.hovered && root.scrollHintsEnabled && root.deadZoneScrollMode === "split" && root.leftAction !== "none"
                 icon: root.getScrollIcon(root.leftAction)
                 tooltipText: root.getScrollTooltip(root.leftAction)
                 side: root.vertical ? "top" : "left"
-                anchors.right: root.vertical ? undefined : parent.right
-                anchors.rightMargin: Appearance.sizes.spacingLarge
-                anchors.bottom: root.vertical ? parent.bottom : undefined
-                anchors.bottomMargin: Appearance.sizes.spacingLarge
-                anchors.horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
-                anchors.verticalCenter: root.vertical ? undefined : parent.verticalCenter
+                x: root.vertical ? Math.round((parent.width - width) * 0.5) : Math.max(0, parent.width - width - Appearance.sizes.spacingLarge)
+                y: root.vertical ? Math.max(0, parent.height - height - Appearance.sizes.spacingLarge) : Math.round((parent.height - height) * 0.5)
                 z: 1
             }
         }
 
         FocusedScrollMouseArea {
             id: barRightScrollArea
-            anchors.top: root.vertical ? undefined : parent.top
-            anchors.left: root.vertical ? parent.left : undefined
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
+            x: root.vertical ? 0 : (absoluteCenter.x + absoluteCenter.width)
+            y: root.vertical ? (absoluteCenter.y + absoluteCenter.height) : 0
             width: root.vertical ? parent.width : Math.max(0, parent.width - (absoluteCenter.x + absoluteCenter.width))
             height: root.vertical ? Math.max(0, parent.height - (absoluteCenter.y + absoluteCenter.height)) : parent.height
 
-            onScrollDown: root.performScrollAction(root.rightAction, root.reverseScroll)
-            onScrollUp: root.performScrollAction(root.rightAction, !root.reverseScroll)
-            onMovedAway: root.closeOSD(root.rightAction)
-            onMiddleClicked: root.performEmptyClick(root.axes.middleClickAction ?? "none", root.axes.middleClickCommand)
-            onRightClicked: root.performEmptyClick(root.axes.rightClickAction ?? "none", root.axes.rightClickCommand)
+            onScrollDown: root.handleDeadZoneScroll(root.rightAction, false)
+            onScrollUp: root.handleDeadZoneScroll(root.rightAction, true)
+            onMovedAway: root.closeOSD()
+            onLeftClicked: root.dispatchDeadZoneGesture("left")
+            onMiddleClicked: root.dispatchDeadZoneGesture("middle")
+            onRightClicked: root.dispatchDeadZoneGesture("right")
 
             ScrollHint {
-                reveal: barRightScrollArea.hovered && root.scrollHintsEnabled && root.rightAction !== "none"
+                reveal: barRightScrollArea.hovered && root.scrollHintsEnabled && root.deadZoneScrollMode === "split" && root.rightAction !== "none"
                 icon: root.getScrollIcon(root.rightAction)
                 tooltipText: root.getScrollTooltip(root.rightAction)
                 side: root.vertical ? "bottom" : "right"
-                anchors.left: root.vertical ? undefined : parent.left
-                anchors.leftMargin: Appearance.sizes.spacingLarge
-                anchors.top: root.vertical ? parent.top : undefined
-                anchors.topMargin: Appearance.sizes.spacingLarge
-                anchors.horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
-                anchors.verticalCenter: root.vertical ? undefined : parent.verticalCenter
+                x: root.vertical ? Math.round((parent.width - width) * 0.5) : Appearance.sizes.spacingLarge
+                y: root.vertical ? Appearance.sizes.spacingLarge : Math.round((parent.height - height) * 0.5)
                 z: 1
             }
         }
 
-        // Single-tree unified lanes: left / middle / right each keep ONE
-        // Repeater + ONE LaneOverflowHost; `lanePill` wraps the same layout
-        // visually instead of duplicating 6 Repeaters (Bar 去冗余).
+        // Back/forward & horizontal wheel on dead zone.
+        TapHandler {
+            acceptedButtons: Qt.BackButton | Qt.ForwardButton
+            onTapped: (_pt, button) => {
+                const g = BarClickActions.gestureForButton(button);
+                if (g !== "")
+                    root.dispatchDeadZoneGesture(g);
+            }
+        }
 
-        // Left zone (the rail's start)
+        // Left lane (rail start)
         Item {
             id: leftLane
 
             readonly property bool hasContent: root.leftLaneFilled && root.primaryImplicit(leftRow) > 0
-            x: root.vertical ? 0 : Math.round(root.laneMargin)
-            y: root.vertical ? Math.round(root.isMaterialHug ? 0 : root.laneMargin) : 0
-            width: root.vertical ? parent.width : (!leftLane.hasContent ? 0 : (leftMaterialPill.width + (root.isMaterialHug ? leftRightOutwardCorner.implicitSize : 0)))
-            height: root.vertical ? (!leftLane.hasContent ? 0 : (leftMaterialPill.height + (root.isMaterialHug ? leftRightOutwardCorner.implicitSize : 0))) : parent.height
+            x: root.vertical ? 0 : (root.isSectionHug ? 0 : Math.round(root.laneMargin))
+            y: root.vertical ? (root.isSectionHug ? 0 : Math.round(root.laneMargin)) : 0
+            width: root.vertical ? parent.width : (!leftLane.hasContent ? 0 : (leftSectionPill.width + (root.isSectionHug ? leftRightOutwardCorner.implicitSize : 0)))
+            height: root.vertical ? (!leftLane.hasContent ? 0 : (leftSectionPill.height + (root.isSectionHug ? leftRightOutwardCorner.implicitSize : 0))) : parent.height
 
             RectangularShadow {
-                visible: root.styleContext.shadowEnabled && root.isMaterial && leftLane.hasContent
-                anchors.fill: leftMaterialPill
-                radius: leftMaterialPill.radius
+                visible: root.styleContext.shadowEnabled && root.showSectionPills && leftLane.hasContent
+                anchors.fill: leftSectionPill
+                radius: leftSectionPill.radius
                 blur: 8
                 offset: Qt.vector2d(0, 2)
                 spread: 1
-                color: Qt.alpha(Appearance.colors.colShadow, root.axes.shadowOpacity ?? 0.45)
+                color: Qt.alpha(Appearance.colors.colShadow, root.styleContext.shadowOpacity)
                 cached: true
             }
 
             Rectangle {
-                id: leftMaterialPill
+                id: leftSectionPill
                 visible: root.leftLaneFilled
-                x: root.vertical ? 0 : (root.isMaterial && !root.isMaterialHug ? Math.round((parent.width - width) / 2) : 0)
-                y: root.vertical ? 0 : (root.isMaterial && !root.isMaterialHug ? Math.round((parent.height - height) / 2) : 0)
-                width: root.vertical ? parent.width : (leftLane.hasContent ? leftRow.implicitWidth + (root.isMaterial ? (root.isMaterialHug ? 16 : root.materialPillPadX * 2) : 0) : 0)
-                height: root.vertical ? (leftLane.hasContent ? leftRow.implicitHeight + (root.isMaterial ? (root.isMaterialHug ? 16 : root.materialPillPadX * 2) : 0) : 0) : (root.isMaterial && !root.isMaterialHug ? leftRow.implicitHeight : parent.height)
-                radius: root.isMaterial ? (root.isMaterialHug ? 0 : Appearance.rounding.full) : 0
-                color: root.isMaterial ? root.materialPillBgColor : "transparent"
-                border.width: (root.isMaterial && !root.styleContext.backplate) ? PersonalizationConfig.barSurfaceBorderWidth(0, root.axes) : 0
-                border.color: PersonalizationConfig.barSurfaceBorderColor(ColorUtils.transparentize(Appearance.colors.colLayer0Border, 0.8), root.axes)
+                x: 0
+                y: root.vertical ? 0 : (root.showSectionPills && !root.isSectionHug ? Math.round((parent.height - height) / 2) : 0)
+                width: root.vertical ? parent.width : (leftLane.hasContent ? leftRow.implicitWidth + (root.showSectionPills ? (root.isSectionHug ? 16 : root.sectionPillPad * 2) : 0) : 0)
+                height: root.vertical ? (leftLane.hasContent ? leftRow.implicitHeight + (root.showSectionPills ? (root.isSectionHug ? 16 : root.sectionPillPad * 2) : 0) : 0) : (root.showSectionPills && !root.isSectionHug ? leftRow.implicitHeight : parent.height)
+                radius: root.showSectionPills ? (root.isSectionHug ? 0 : Math.min(height, width) * 0.5) : 0
+                color: root.showSectionPills ? root.surfaceColor : "transparent"
+                border.width: root.showSectionPills ? root.surfaceBorderWidth : 0
+                border.color: root.surfaceBorderColor
 
                 readonly property bool shellTL: false
                 readonly property bool shellTR: root.axis.isHorizontal && root.axes.position === "bottom"
                 readonly property bool shellBL: root.axis.isVertical && root.onRight
                 readonly property bool shellBR: root.axis.isHorizontal ? root.axes.position !== "bottom" : !root.onRight
 
-                topLeftRadius: root.isMaterial && root.isMaterialHug ? (leftMaterialPill.shellTL ? root.shellRadius : 0) : radius
-                topRightRadius: root.isMaterial && root.isMaterialHug ? (leftMaterialPill.shellTR ? root.shellRadius : 0) : radius
-                bottomLeftRadius: root.isMaterial && root.isMaterialHug ? (leftMaterialPill.shellBL ? root.shellRadius : 0) : radius
-                bottomRightRadius: root.isMaterial && root.isMaterialHug ? (leftMaterialPill.shellBR ? root.shellRadius : 0) : radius
+                topLeftRadius: root.showSectionPills && root.isSectionHug ? (leftSectionPill.shellTL ? root.hugRadius : 0) : radius
+                topRightRadius: root.showSectionPills && root.isSectionHug ? (leftSectionPill.shellTR ? root.hugRadius : 0) : radius
+                bottomLeftRadius: root.showSectionPills && root.isSectionHug ? (leftSectionPill.shellBL ? root.hugRadius : 0) : radius
+                bottomRightRadius: root.showSectionPills && root.isSectionHug ? (leftSectionPill.shellBR ? root.hugRadius : 0) : radius
 
                 GridLayout {
                     id: leftRow
                     anchors.centerIn: parent
-                    width: root.isMaterial ? implicitWidth : parent.width
-                    height: (root.isMaterial && !root.isMaterialHug) ? implicitHeight : parent.height
+                    width: root.showSectionPills ? implicitWidth : parent.width
+                    height: (root.showSectionPills && !root.isSectionHug) ? implicitHeight : parent.height
                     columns: root.vertical ? 1 : root.effectiveLeftLayout.length + 1
                     columnSpacing: root.laneLayoutSpacing
                     rowSpacing: root.laneLayoutSpacing
@@ -672,72 +608,72 @@ Item {
 
             RoundCorner {
                 id: leftRightOutwardCorner
-                visible: root.isMaterialHug && leftLane.hasContent
-                x: root.vertical ? (root.onRight ? parent.width - implicitSize : 0) : leftMaterialPill.x + leftMaterialPill.width
-                y: root.vertical ? leftMaterialPill.y + leftMaterialPill.height : (root.axes.position === "bottom" ? parent.height - implicitSize : 0)
-                implicitSize: root.shellRadius
-                color: root.materialPillBgColor
+                visible: root.isSectionHug && leftLane.hasContent
+                x: root.vertical ? (root.onRight ? parent.width - implicitSize : 0) : leftSectionPill.x + leftSectionPill.width
+                y: root.vertical ? leftSectionPill.y + leftSectionPill.height : (root.axes.position === "bottom" ? parent.height - implicitSize : 0)
+                implicitSize: root.hugRadius
+                color: root.surfaceColor
                 corner: root.vertical ? (root.onRight ? RoundCorner.CornerEnum.TopRight : RoundCorner.CornerEnum.TopLeft) : (root.axes.position !== "bottom" ? RoundCorner.CornerEnum.TopLeft : RoundCorner.CornerEnum.BottomLeft)
             }
         }
 
-        // Center zone
+        // Center lane (supports Noctalia anchor midline pinning)
         Item {
             id: absoluteCenter
             readonly property bool hasContent: root.centerLaneFilled && root.primaryImplicit(middleRow) > 0
-            x: Math.round((parent.width - width) / 2)
-            y: root.vertical ? Math.round((parent.height - height) / 2) : 0
-            width: root.vertical ? parent.width : (!absoluteCenter.hasContent ? 0 : (centerMaterialPill.width + (root.isMaterialHug ? (centerLeftOutwardCorner.implicitSize + centerRightOutwardCorner.implicitSize) : 0)))
-            height: root.vertical ? (!absoluteCenter.hasContent ? 0 : (centerMaterialPill.height + (root.isMaterialHug ? (centerLeftOutwardCorner.implicitSize + centerRightOutwardCorner.implicitSize) : 0))) : parent.height
+            x: root.vertical ? 0 : root.centerAnchorPos
+            y: root.vertical ? root.centerAnchorPos : 0
+            width: root.vertical ? parent.width : (!absoluteCenter.hasContent ? 0 : (centerSectionPill.width + (root.isSectionHug ? (centerLeftOutwardCorner.implicitSize + centerRightOutwardCorner.implicitSize) : 0)))
+            height: root.vertical ? (!absoluteCenter.hasContent ? 0 : (centerSectionPill.height + (root.isSectionHug ? (centerLeftOutwardCorner.implicitSize + centerRightOutwardCorner.implicitSize) : 0))) : parent.height
 
             RoundCorner {
                 id: centerLeftOutwardCorner
-                visible: root.isMaterialHug && absoluteCenter.hasContent
-                x: root.vertical ? (root.onRight ? parent.width - implicitSize : 0) : centerMaterialPill.x - implicitSize
-                y: root.vertical ? centerMaterialPill.y - implicitSize : (root.axes.position === "bottom" ? parent.height - implicitSize : 0)
-                implicitSize: root.shellRadius
-                color: root.materialPillBgColor
+                visible: root.isSectionHug && absoluteCenter.hasContent
+                x: root.vertical ? (root.onRight ? parent.width - implicitSize : 0) : centerSectionPill.x - implicitSize
+                y: root.vertical ? centerSectionPill.y - implicitSize : (root.axes.position === "bottom" ? parent.height - implicitSize : 0)
+                implicitSize: root.hugRadius
+                color: root.surfaceColor
                 corner: root.vertical ? (root.onRight ? RoundCorner.CornerEnum.BottomRight : RoundCorner.CornerEnum.BottomLeft) : (root.axes.position !== "bottom" ? RoundCorner.CornerEnum.TopRight : RoundCorner.CornerEnum.BottomRight)
             }
 
             RectangularShadow {
-                visible: root.styleContext.shadowEnabled && root.isMaterial && absoluteCenter.hasContent
-                anchors.fill: centerMaterialPill
-                radius: centerMaterialPill.radius
+                visible: root.styleContext.shadowEnabled && root.showSectionPills && absoluteCenter.hasContent
+                anchors.fill: centerSectionPill
+                radius: centerSectionPill.radius
                 blur: 8
                 offset: Qt.vector2d(0, 2)
                 spread: 1
-                color: Qt.alpha(Appearance.colors.colShadow, root.axes.shadowOpacity ?? 0.45)
+                color: Qt.alpha(Appearance.colors.colShadow, root.styleContext.shadowOpacity)
                 cached: true
             }
 
             Rectangle {
-                id: centerMaterialPill
+                id: centerSectionPill
                 visible: root.centerLaneFilled
                 anchors.centerIn: parent
-                width: root.vertical ? parent.width : (absoluteCenter.hasContent ? middleRow.implicitWidth + (root.isMaterial ? (root.isMaterialHug ? 16 : root.materialPillPadX * 2) : 0) : 0)
-                height: root.vertical ? (absoluteCenter.hasContent ? middleRow.implicitHeight + (root.isMaterial ? (root.isMaterialHug ? 16 : root.materialPillPadX * 2) : 0) : 0) : (root.isMaterial && !root.isMaterialHug ? middleRow.implicitHeight : parent.height)
-                radius: root.isMaterial ? (root.isMaterialHug ? 0 : Appearance.rounding.full) : 0
-                color: root.isMaterial ? root.materialPillBgColor : "transparent"
-                border.width: (root.isMaterial && !root.styleContext.backplate) ? PersonalizationConfig.barSurfaceBorderWidth(0, root.axes) : 0
-                border.color: PersonalizationConfig.barSurfaceBorderColor(ColorUtils.transparentize(Appearance.colors.colLayer0Border, 0.8), root.axes)
+                width: root.vertical ? parent.width : (absoluteCenter.hasContent ? middleRow.implicitWidth + (root.showSectionPills ? (root.isSectionHug ? 16 : root.sectionPillPad * 2) : 0) : 0)
+                height: root.vertical ? (absoluteCenter.hasContent ? middleRow.implicitHeight + (root.showSectionPills ? (root.isSectionHug ? 16 : root.sectionPillPad * 2) : 0) : 0) : (root.showSectionPills && !root.isSectionHug ? middleRow.implicitHeight : parent.height)
+                radius: root.showSectionPills ? (root.isSectionHug ? 0 : Math.min(height, width) * 0.5) : 0
+                color: root.showSectionPills ? root.surfaceColor : "transparent"
+                border.width: root.showSectionPills ? root.surfaceBorderWidth : 0
+                border.color: root.surfaceBorderColor
 
                 readonly property bool mirror: root.axis.isHorizontal ? root.axes.position === "bottom" : root.onRight
-                readonly property bool shellTL: centerMaterialPill.mirror
-                readonly property bool shellTR: centerMaterialPill.mirror !== root.vertical
-                readonly property bool shellBL: root.axis.isHorizontal ? !centerMaterialPill.mirror : centerMaterialPill.mirror
-                readonly property bool shellBR: !centerMaterialPill.mirror
+                readonly property bool shellTL: centerSectionPill.mirror
+                readonly property bool shellTR: centerSectionPill.mirror !== root.vertical
+                readonly property bool shellBL: root.axis.isHorizontal ? !centerSectionPill.mirror : centerSectionPill.mirror
+                readonly property bool shellBR: !centerSectionPill.mirror
 
-                topLeftRadius: root.isMaterial && root.isMaterialHug ? (centerMaterialPill.shellTL ? root.shellRadius : 0) : radius
-                topRightRadius: root.isMaterial && root.isMaterialHug ? (centerMaterialPill.shellTR ? root.shellRadius : 0) : radius
-                bottomLeftRadius: root.isMaterial && root.isMaterialHug ? (centerMaterialPill.shellBL ? root.shellRadius : 0) : radius
-                bottomRightRadius: root.isMaterial && root.isMaterialHug ? (centerMaterialPill.shellBR ? root.shellRadius : 0) : radius
+                topLeftRadius: root.showSectionPills && root.isSectionHug ? (centerSectionPill.shellTL ? root.hugRadius : 0) : radius
+                topRightRadius: root.showSectionPills && root.isSectionHug ? (centerSectionPill.shellTR ? root.hugRadius : 0) : radius
+                bottomLeftRadius: root.showSectionPills && root.isSectionHug ? (centerSectionPill.shellBL ? root.hugRadius : 0) : radius
+                bottomRightRadius: root.showSectionPills && root.isSectionHug ? (centerSectionPill.shellBR ? root.hugRadius : 0) : radius
 
                 GridLayout {
                     id: middleRow
                     anchors.centerIn: parent
-                    width: root.isMaterial ? implicitWidth : parent.width
-                    height: (root.isMaterial && !root.isMaterialHug) ? implicitHeight : parent.height
+                    width: root.showSectionPills ? implicitWidth : parent.width
+                    height: (root.showSectionPills && !root.isSectionHug) ? implicitHeight : parent.height
                     columns: root.vertical ? 1 : root.effectiveMiddleLayout.length + 1
                     columnSpacing: root.laneLayoutSpacing
                     rowSpacing: root.laneLayoutSpacing
@@ -783,72 +719,72 @@ Item {
 
             RoundCorner {
                 id: centerRightOutwardCorner
-                visible: root.isMaterialHug && absoluteCenter.hasContent
-                x: root.vertical ? (root.onRight ? parent.width - implicitSize : 0) : centerMaterialPill.x + centerMaterialPill.width
-                y: root.vertical ? centerMaterialPill.y + centerMaterialPill.height : (root.axes.position === "bottom" ? parent.height - implicitSize : 0)
-                implicitSize: root.shellRadius
-                color: root.materialPillBgColor
+                visible: root.isSectionHug && absoluteCenter.hasContent
+                x: root.vertical ? (root.onRight ? parent.width - implicitSize : 0) : centerSectionPill.x + centerSectionPill.width
+                y: root.vertical ? centerSectionPill.y + centerSectionPill.height : (root.axes.position === "bottom" ? parent.height - implicitSize : 0)
+                implicitSize: root.hugRadius
+                color: root.surfaceColor
                 corner: root.vertical ? (root.onRight ? RoundCorner.CornerEnum.TopRight : RoundCorner.CornerEnum.TopLeft) : (root.axes.position !== "bottom" ? RoundCorner.CornerEnum.TopLeft : RoundCorner.CornerEnum.BottomLeft)
             }
         }
 
-        // Right zone (the rail's end)
+        // Right lane (rail end)
         Item {
             id: rightLane
             readonly property bool hasContent: root.rightLaneFilled && root.primaryImplicit(rightRow) > 0
-            x: root.vertical ? 0 : Math.round(parent.width - width - root.laneMargin)
-            y: root.vertical ? Math.round(parent.height - height - (root.isMaterialHug ? 0 : root.laneMargin)) : 0
-            width: root.vertical ? parent.width : (!rightLane.hasContent ? 0 : (rightMaterialPill.width + (root.isMaterialHug ? rightLeftOutwardCorner.implicitSize : 0)))
-            height: root.vertical ? (!rightLane.hasContent ? 0 : (rightMaterialPill.height + (root.isMaterialHug ? rightLeftOutwardCorner.implicitSize : 0))) : parent.height
+            x: root.vertical ? 0 : Math.round(parent.width - width - (root.isSectionHug ? 0 : root.laneMargin))
+            y: root.vertical ? Math.round(parent.height - height - (root.isSectionHug ? 0 : root.laneMargin)) : 0
+            width: root.vertical ? parent.width : (!rightLane.hasContent ? 0 : (rightSectionPill.width + (root.isSectionHug ? rightLeftOutwardCorner.implicitSize : 0)))
+            height: root.vertical ? (!rightLane.hasContent ? 0 : (rightSectionPill.height + (root.isSectionHug ? rightLeftOutwardCorner.implicitSize : 0))) : parent.height
 
             RoundCorner {
                 id: rightLeftOutwardCorner
-                visible: root.isMaterialHug && rightLane.hasContent
-                x: root.vertical ? (root.onRight ? parent.width - implicitSize : 0) : rightMaterialPill.x - implicitSize
-                y: root.vertical ? rightMaterialPill.y - implicitSize : (root.axes.position === "bottom" ? parent.height - implicitSize : 0)
-                implicitSize: root.shellRadius
-                color: root.materialPillBgColor
+                visible: root.isSectionHug && rightLane.hasContent
+                x: root.vertical ? (root.onRight ? parent.width - implicitSize : 0) : rightSectionPill.x - implicitSize
+                y: root.vertical ? rightSectionPill.y - implicitSize : (root.axes.position === "bottom" ? parent.height - implicitSize : 0)
+                implicitSize: root.hugRadius
+                color: root.surfaceColor
                 corner: root.vertical ? (root.onRight ? RoundCorner.CornerEnum.BottomRight : RoundCorner.CornerEnum.BottomLeft) : (root.axes.position !== "bottom" ? RoundCorner.CornerEnum.TopRight : RoundCorner.CornerEnum.BottomRight)
             }
 
             RectangularShadow {
-                visible: root.styleContext.shadowEnabled && root.isMaterial && rightLane.hasContent
-                anchors.fill: rightMaterialPill
-                radius: rightMaterialPill.radius
+                visible: root.styleContext.shadowEnabled && root.showSectionPills && rightLane.hasContent
+                anchors.fill: rightSectionPill
+                radius: rightSectionPill.radius
                 blur: 8
                 offset: Qt.vector2d(0, 2)
                 spread: 1
-                color: Qt.alpha(Appearance.colors.colShadow, root.axes.shadowOpacity ?? 0.45)
+                color: Qt.alpha(Appearance.colors.colShadow, root.styleContext.shadowOpacity)
                 cached: true
             }
 
             Rectangle {
-                id: rightMaterialPill
+                id: rightSectionPill
                 visible: root.rightLaneFilled
-                x: root.vertical ? 0 : (root.isMaterial ? (root.isMaterialHug ? Math.round(parent.width - width) : Math.round((parent.width - width) / 2)) : 0)
-                y: root.vertical ? Math.round(parent.height - height) : (root.isMaterial && !root.isMaterialHug ? Math.round((parent.height - height) / 2) : 0)
-                width: root.vertical ? parent.width : (rightLane.hasContent ? rightRow.implicitWidth + (root.isMaterial ? (root.isMaterialHug ? 16 : root.materialPillPadX * 2) : 0) : 0)
-                height: root.vertical ? (rightLane.hasContent ? rightRow.implicitHeight + (root.isMaterial ? (root.isMaterialHug ? 16 : root.materialPillPadX * 2) : 0) : 0) : (root.isMaterial && !root.isMaterialHug ? rightRow.implicitHeight : parent.height)
-                radius: root.isMaterial ? (root.isMaterialHug ? 0 : Appearance.rounding.full) : 0
-                color: root.isMaterial ? root.materialPillBgColor : "transparent"
-                border.width: (root.isMaterial && !root.styleContext.backplate) ? PersonalizationConfig.barSurfaceBorderWidth(0, root.axes) : 0
-                border.color: PersonalizationConfig.barSurfaceBorderColor(ColorUtils.transparentize(Appearance.colors.colLayer0Border, 0.8), root.axes)
+                x: root.vertical ? 0 : Math.round(parent.width - width)
+                y: root.vertical ? Math.round(parent.height - height) : (root.showSectionPills && !root.isSectionHug ? Math.round((parent.height - height) / 2) : 0)
+                width: root.vertical ? parent.width : (rightLane.hasContent ? rightRow.implicitWidth + (root.showSectionPills ? (root.isSectionHug ? 16 : root.sectionPillPad * 2) : 0) : 0)
+                height: root.vertical ? (rightLane.hasContent ? rightRow.implicitHeight + (root.showSectionPills ? (root.isSectionHug ? 16 : root.sectionPillPad * 2) : 0) : 0) : (root.showSectionPills && !root.isSectionHug ? rightRow.implicitHeight : parent.height)
+                radius: root.showSectionPills ? (root.isSectionHug ? 0 : Math.min(height, width) * 0.5) : 0
+                color: root.showSectionPills ? root.surfaceColor : "transparent"
+                border.width: root.showSectionPills ? root.surfaceBorderWidth : 0
+                border.color: root.surfaceBorderColor
 
                 readonly property bool shellTL: root.axis.isHorizontal ? root.axes.position === "bottom" : root.onRight
-                readonly property bool shellTR: false
+                readonly property bool shellTR: root.axis.isVertical && !root.onRight
                 readonly property bool shellBL: root.axis.isHorizontal && root.axes.position !== "bottom"
                 readonly property bool shellBR: false
 
-                topLeftRadius: root.isMaterial && root.isMaterialHug ? (rightMaterialPill.shellTL ? root.shellRadius : 0) : radius
-                topRightRadius: root.isMaterial && root.isMaterialHug ? (rightMaterialPill.shellTR ? root.shellRadius : 0) : radius
-                bottomLeftRadius: root.isMaterial && root.isMaterialHug ? (rightMaterialPill.shellBL ? root.shellRadius : 0) : radius
-                bottomRightRadius: root.isMaterial && root.isMaterialHug ? (rightMaterialPill.shellBR ? root.shellRadius : 0) : radius
+                topLeftRadius: root.showSectionPills && root.isSectionHug ? (rightSectionPill.shellTL ? root.hugRadius : 0) : radius
+                topRightRadius: root.showSectionPills && root.isSectionHug ? (rightSectionPill.shellTR ? root.hugRadius : 0) : radius
+                bottomLeftRadius: root.showSectionPills && root.isSectionHug ? (rightSectionPill.shellBL ? root.hugRadius : 0) : radius
+                bottomRightRadius: root.showSectionPills && root.isSectionHug ? (rightSectionPill.shellBR ? root.hugRadius : 0) : radius
 
                 GridLayout {
                     id: rightRow
                     anchors.centerIn: parent
-                    width: root.isMaterial ? implicitWidth : parent.width
-                    height: (root.isMaterial && !root.isMaterialHug) ? implicitHeight : parent.height
+                    width: root.showSectionPills ? implicitWidth : parent.width
+                    height: (root.showSectionPills && !root.isSectionHug) ? implicitHeight : parent.height
                     columns: root.vertical ? 1 : root.effectiveRightLayout.length + 1
                     columnSpacing: root.laneLayoutSpacing
                     rowSpacing: root.laneLayoutSpacing
@@ -920,15 +856,4 @@ Item {
         running: liveEditorLoader.active
         onTriggered: root.syncLiveAnchor()
     }
-
-    // end4's per-widget spacing baseline (transparent pulls the groups
-    // together, segmented separates them, panel keeps a wider gap); the
-    // D4c spacing axis overrides it (sentinel -1 = these values).
-    readonly property real rowSpacing: PersonalizationConfig.resolvedBarSpacing(false, root.axes)
-    // end4's vertical spacing ladder — stacked groups need more air on the
-    // transparent mode and less on the segmented one; the D4c spacing axis
-    // overrides it (sentinel -1 = the per-mode values below).
-    readonly property real laneSpacing: PersonalizationConfig.resolvedBarSpacing(true, root.axes)
-    // The spacing a lane layout consumes, per orientation.
-    readonly property real laneLayoutSpacing: root.vertical ? root.laneSpacing : root.rowSpacing
 }

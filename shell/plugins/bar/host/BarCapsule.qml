@@ -1,22 +1,25 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.services
 import qs.services.bar
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 import "../common/lib/BarWidgetFiles.js" as BarWidgetFiles
 import "../common/lib/BarStyle.js" as BarStyle
 import "BarPalette.js" as BarPalette
-import qs.ui.legacy
 
-// Unified capsule container host for every bar lane item:
+// Unified capsule container & 9-gesture pointer host (Noctalia v5 aligned):
 // - Single atomic widget (including 1:1 circular icon buttons)
-// - First-class reversible capsuleGroup (multi-member shared capsule + accordion)
-// - Inline host children (e.g. LaneOverflowHost expander icon)
-// Owns outer capsuleCross geometry, background fill, outline, radius fusion
-// (SegmentRoles), M3 StateLayer hover highlight, overflow host relocation, and
-// right-click live editing. Never nests inside another widget capsule.
+// - Reversible capsuleGroup (multi-member shared capsule + accordion delay/duration
+//   + per-member optical-roundness hover slices with zero dead pixels)
+// - Inline host children (LaneOverflowHost expander icon)
+// - Common widget options: capsule (inherit/on/off), capsuleFill/Foreground/Border/
+//   BorderWidth/Padding/Radius/Opacity/Thickness, color/iconColor, scale/fontScale,
+//   fontFamily/fontWeight, customLabel, showGlyph, customImage, interactive,
+//   showTooltip, scrollRepeat, actions (4-layer 9-gesture merge)
 Item {
     id: root
     readonly property int widgetRevision: BarWidgetRegistry.revision
@@ -35,8 +38,6 @@ Item {
     property var widgetEntry: null
     property string segmentRole: "solo"
     property bool vertical: false
-    property real barThickness: root.barAxes ? PersonalizationConfig.resolvedBarHeight(root.barAxes) : 36
-    property real verticalBarWidth: root.barAxes ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : 36
     property bool paintBackground: true
     property bool paintMaterialPill: false
     property color bgColor: Appearance.colors.colLayer1
@@ -52,6 +53,7 @@ Item {
     readonly property var overrides: root.widgetEntry && root.widgetEntry.overrides ? root.widgetEntry.overrides : ({})
     readonly property bool isGroup: root.widgetName === "capsuleGroup"
     readonly property bool hasManualContent: manualSlot.children.length > 0
+    readonly property bool isExpandingSpacer: !root.isGroup && root.widgetName === "spacer" && root.overrides.expand === true
     readonly property var rawGroupMembers: root.isGroup ? PersonalizationConfig.capsuleMembers(root.widgetEntry) : []
     property int _groupLayoutRevision: 0
     readonly property var enabledGroupMembers: {
@@ -66,77 +68,45 @@ Item {
         return list;
     }
 
-    // Group accordion state (Noctalia accordion parity).
+    // Group accordion state with configurable delay & duration (Noctalia parity).
     readonly property bool accordionEnabled: root.isGroup && root.overrides.accordion === true && root.enabledGroupMembers.length > 1
     readonly property string accordionDirection: String(root.overrides.accordionDirection || "end")
     readonly property int anchorMemberIndex: root.accordionDirection === "start" ? 0 : Math.max(0, root.enabledGroupMembers.length - 1)
-    readonly property bool accordionExpanded: !root.accordionEnabled || groupHover.hovered
+    readonly property int accordionDurationMs: {
+        const v = Number(root.overrides.accordionDurationMs);
+        return isFinite(v) && v >= 0 ? Math.min(2000, Math.round(v)) : 220;
+    }
+    readonly property int accordionDelayMs: {
+        const v = Number(root.overrides.accordionDelayMs);
+        return isFinite(v) && v >= 0 ? Math.min(2000, Math.round(v)) : 0;
+    }
+    property bool _accordionDelayedOpen: false
+    readonly property bool accordionExpanded: !root.accordionEnabled || (root.accordionDelayMs <= 0 ? groupHover.hovered : root._accordionDelayedOpen)
 
-    function resolveTokenColor(raw, fallback) {
-        const key = String(raw || "");
-        if (!key || key === "default")
-            return fallback;
-        if (key === "transparent")
-            return "transparent";
-        if (BarDefaults.isCustomColor(key))
-            return key;
-        switch (key) {
-        case "surface":
-            return Appearance.m3colors.m3surface;
-        case "onSurface":
-            return Appearance.m3colors.m3onSurface;
-        case "onSurfaceVariant":
-            return Appearance.m3colors.m3onSurfaceVariant;
-        case "primary":
-            return Appearance.m3colors.m3primary;
-        case "onPrimary":
-            return Appearance.m3colors.m3onPrimary;
-        case "primaryContainer":
-            return Appearance.m3colors.m3primaryContainer;
-        case "onPrimaryContainer":
-            return Appearance.m3colors.m3onPrimaryContainer;
-        case "secondary":
-            return Appearance.m3colors.m3secondary;
-        case "onSecondary":
-            return Appearance.m3colors.m3onSecondary;
-        case "secondaryContainer":
-            return Appearance.m3colors.m3secondaryContainer;
-        case "onSecondaryContainer":
-            return Appearance.m3colors.m3onSecondaryContainer;
-        case "tertiary":
-            return Appearance.m3colors.m3tertiary;
-        case "onTertiary":
-            return Appearance.m3colors.m3onTertiary;
-        case "tertiaryContainer":
-            return Appearance.m3colors.m3tertiaryContainer;
-        case "onTertiaryContainer":
-            return Appearance.m3colors.m3onTertiaryContainer;
-        case "surfaceContainerLowest":
-            return Appearance.m3colors.m3surfaceContainerLowest;
-        case "surfaceContainerLow":
-            return Appearance.m3colors.m3surfaceContainerLow;
-        case "surfaceContainer":
-            return Appearance.m3colors.m3surfaceContainer;
-        case "surfaceContainerHigh":
-            return Appearance.m3colors.m3surfaceContainerHigh;
-        case "surfaceContainerHighest":
-            return Appearance.m3colors.m3surfaceContainerHighest;
-        case "layer0":
-            return Appearance.colors.colLayer0;
-        case "layer1":
-            return Appearance.colors.colLayer1;
-        case "layer2":
-            return Appearance.colors.colLayer2;
-        case "error":
-            return Appearance.m3colors.m3error;
-        case "errorContainer":
-            return Appearance.m3colors.m3errorContainer;
-        case "outline":
-            return Appearance.m3colors.m3outline;
-        case "outlineVariant":
-            return Appearance.m3colors.m3outlineVariant;
-        default:
-            return fallback;
+    Timer {
+        id: accordionDelayTimer
+        interval: Math.max(1, root.accordionDelayMs)
+        repeat: false
+        onTriggered: {
+            if (groupHover.hovered)
+                root._accordionDelayedOpen = true;
+        }
+    }
+
+    Connections {
+        target: groupHover
+        function onHoveredChanged(): void {
+            if (!root.accordionEnabled || root.accordionDelayMs <= 0) {
+                accordionDelayTimer.stop();
+                root._accordionDelayedOpen = groupHover.hovered;
+                return;
+            }
+            if (groupHover.hovered)
+                accordionDelayTimer.restart();
+            else {
+                accordionDelayTimer.stop();
+                root._accordionDelayedOpen = false;
+            }
         }
     }
 
@@ -145,38 +115,14 @@ Item {
         return key !== "" && key !== "default";
     }
 
-    // Geometry: single source of truth for capsule thickness & padding.
-    readonly property real verticalInset: (typeof root.overrides.verticalInset === "number" && root.overrides.verticalInset >= 0) ? root.overrides.verticalInset : (root.barAxes ? root.barAxes.capsuleVerticalInset : 4)
-    readonly property real baseBarCross: root.vertical ? root.verticalBarWidth : root.barThickness
-    readonly property real capsuleCross: Math.max(18, root.baseBarCross - root.verticalInset * 2)
-    readonly property real basePadding: {
-        if (typeof root.overrides.padding === "number" && root.overrides.padding >= 0)
-            return root.overrides.padding;
-        const resolved = PersonalizationConfig.resolvedBarWidgetPadding(root.paintMaterialPill, root.barAxes);
-        if (root.isGroup && root.paintMaterialPill && !root.hasExplicitBarPadding)
-            return Math.max(resolved, 8);
-        return resolved;
-    }
-    readonly property real padding: root.basePadding
-    readonly property alias bgItem: capsuleBg
-    readonly property real memberSpacing: {
-        if (typeof root.overrides.widgetSpacing === "number" && root.overrides.widgetSpacing >= 0)
-            return root.overrides.widgetSpacing;
-        return Math.max(4, PersonalizationConfig.resolvedBarSpacing(root.vertical, root.barAxes));
+    function resolveInkOverridden(raw) {
+        const key = String(raw || "");
+        return key !== "" && key !== "default" && key !== "transparent";
     }
 
-    // Fill, outline, radius, opacity, foreground ink.
-    readonly property bool explicitColorOverride: root.resolveColorOverridden(root.overrides.color)
-    readonly property bool explicitTransparentOverride: String(root.overrides.color || "") === "transparent"
-    readonly property bool wantsDefaultBackground: root.paintBackground && !root.styleContext.capsuleFlat && !root.styleContext.capsuleTransparent
-    readonly property bool showsBackground: root.paintBackground && !root.explicitTransparentOverride && (root.explicitColorOverride || root.wantsDefaultBackground)
-    readonly property color resolvedDefaultFill: root.paintMaterialPill ? root.bgColor : root.resolveTokenColor(root.styleContext.groupColor, Appearance.colors.colLayer1)
-    readonly property color resolvedFillColor: !root.showsBackground ? "transparent" : (root.explicitColorOverride ? root.resolveTokenColor(root.overrides.color, root.resolvedDefaultFill) : root.resolvedDefaultFill)
-    readonly property real resolvedBgOpacity: (typeof root.overrides.opacity === "number" && root.overrides.opacity >= 0) ? root.overrides.opacity : (root.barAxes ? root.barAxes.widgetTransparency : 1.0)
-    readonly property color effectiveFillColor: root.showsBackground ? ColorUtils.transparentize(root.resolvedFillColor, 1 - Math.max(0, Math.min(1, root.resolvedBgOpacity))) : "transparent"
-
-    readonly property int resolvedBorderWidth: (typeof root.overrides.borderWidth === "number" && root.overrides.borderWidth >= 0) ? Math.round(root.overrides.borderWidth) : (root.showsBackground ? PersonalizationConfig.barWidgetOutlineWidth(root.styleContext.capsuleOutlineBaseline, root.barAxes) : 0)
-    readonly property color resolvedBorderColor: root.resolveColorOverridden(root.overrides.borderColor) ? root.resolveTokenColor(root.overrides.borderColor, Appearance.m3colors.m3outlineVariant) : PersonalizationConfig.barWidgetOutlineColor(Appearance.colors.colLayer0Border, root.barAxes)
+    function resolveTokenColor(raw, fallback) {
+        return PersonalizationConfig.resolvedColorSpec(String(raw || ""), fallback);
+    }
 
     function resolveOnTokenColor(raw) {
         switch (String(raw || "")) {
@@ -199,29 +145,104 @@ Item {
         }
     }
 
-    readonly property var autoFillOnColor: root.explicitColorOverride ? root.resolveOnTokenColor(root.overrides.color) : null
-    readonly property bool hasContentOverride: root.resolveColorOverridden(root.overrides.textColor) || root.resolveColorOverridden(root.barAxes ? root.barAxes.widgetTextColor : "") || root.autoFillOnColor !== null
+    // Geometry: capsuleThickness fraction (Noctalia v5) instead of verticalInset.
+    readonly property real baseBarCross: PersonalizationConfig.resolvedBarThickness(root.barAxes)
+    readonly property real resolvedCapsuleThickness: {
+        const ov = Number(root.overrides.capsuleThickness);
+        if (isFinite(ov) && ov >= 0.1 && ov <= 1.0)
+            return ov;
+        return root.styleContext.capsuleThickness;
+    }
+    readonly property real capsuleCross: Math.max(16, Math.round(root.baseBarCross * root.resolvedCapsuleThickness))
+    readonly property real memberInset: Math.max(2, Math.round((root.capsuleCross - Math.max(16, root.capsuleCross - 4)) * 0.5))
+
+    readonly property bool hasExplicitBarPadding: !!(root.barAxes && typeof root.barAxes.capsulePadding === "number" && root.barAxes.capsulePadding >= 0)
+    readonly property bool hasExplicitEntryPadding: typeof root.overrides.capsulePadding === "number" && root.overrides.capsulePadding >= 0
+    readonly property real basePadding: {
+        if (root.hasExplicitEntryPadding)
+            return root.overrides.capsulePadding;
+        const resolved = PersonalizationConfig.resolvedCapsulePadding(root.barAxes);
+        if (root.isGroup && root.paintMaterialPill)
+            return Math.max(resolved, 8);
+        return resolved;
+    }
+    readonly property real padding: root.basePadding
+    readonly property alias bgItem: capsuleBg
+    readonly property real memberSpacing: {
+        if (typeof root.overrides.widgetSpacing === "number" && root.overrides.widgetSpacing >= 0)
+            return root.overrides.widgetSpacing;
+        return Math.max(4, PersonalizationConfig.resolvedBarSpacing(root.barAxes));
+    }
+
+    // Per-widget capsule toggle: entry.overrides.capsule (true|false|null) -> barAxes.capsule.
+    readonly property bool entryCapsuleOn: typeof root.overrides.capsule === "boolean" ? root.overrides.capsule : root.styleContext.capsuleEnabled
+    readonly property string entryCapsuleFillRaw: String(root.overrides.capsuleFill || "")
+    readonly property bool explicitFillOverride: root.resolveColorOverridden(root.entryCapsuleFillRaw)
+    readonly property bool explicitTransparentOverride: root.entryCapsuleFillRaw === "transparent"
+    readonly property bool showsBackground: root.paintBackground && root.entryCapsuleOn && !root.explicitTransparentOverride
+    readonly property bool useTintFill: root.showsBackground && root.styleContext.capsuleTint && root.paintMaterialPill && !root.explicitFillOverride
+    readonly property color resolvedDefaultFill: root.useTintFill ? root.bgColor : root.resolveTokenColor(root.styleContext.capsuleFill, Appearance.colors.colLayer1)
+    readonly property color resolvedFillColor: !root.showsBackground ? "transparent" : (root.explicitFillOverride ? root.resolveTokenColor(root.entryCapsuleFillRaw, root.resolvedDefaultFill) : root.resolvedDefaultFill)
+    readonly property real resolvedBgOpacity: (typeof root.overrides.capsuleOpacity === "number" && root.overrides.capsuleOpacity >= 0) ? Math.max(0, Math.min(1, root.overrides.capsuleOpacity)) : root.styleContext.capsuleOpacity
+    readonly property color effectiveFillColor: root.showsBackground ? ColorUtils.transparentize(root.resolvedFillColor, 1 - Math.max(0, Math.min(1, root.resolvedBgOpacity))) : "transparent"
+
+    // Capsule border
+    readonly property string resolvedBorderRaw: root.resolveColorOverridden(root.overrides.capsuleBorder) ? String(root.overrides.capsuleBorder) : root.styleContext.capsuleBorder
+    readonly property real resolvedBorderWidth: {
+        if (!root.showsBackground || root.resolvedBorderRaw === "" || root.resolvedBorderRaw === "transparent")
+            return 0;
+        const ov = Number(root.overrides.capsuleBorderWidth);
+        if (isFinite(ov) && ov >= 0)
+            return ov;
+        return root.styleContext.capsuleBorderWidth;
+    }
+    readonly property color resolvedBorderColor: root.resolvedBorderWidth > 0 ? root.resolveTokenColor(root.resolvedBorderRaw, Appearance.m3colors.m3outlineVariant) : "transparent"
+
+    // Foreground & icon color chain:
+    // widget color -> capsuleForeground (entry -> bar) -> bar widgetColor -> auto tint / contrast.
+    readonly property var autoFillOnColor: root.explicitFillOverride ? root.resolveOnTokenColor(root.entryCapsuleFillRaw) : null
+    readonly property string entryCapsuleFgRaw: String(root.overrides.capsuleForeground || "")
+    readonly property string barCapsuleFgRaw: root.barAxes ? String(root.barAxes.capsuleForeground || "") : ""
+    readonly property string barWidgetColorRaw: root.barAxes ? String(root.barAxes.widgetColor || "") : ""
+    readonly property string barIconColorRaw: root.barAxes ? String(root.barAxes.widgetIconColor || "") : ""
+    readonly property bool hasContentOverride: root.resolveInkOverridden(root.overrides.color)
+        || (root.showsBackground && (root.resolveInkOverridden(root.entryCapsuleFgRaw) || root.resolveInkOverridden(root.barCapsuleFgRaw)))
+        || root.resolveInkOverridden(root.barWidgetColorRaw)
+        || root.autoFillOnColor !== null
     readonly property bool contentColorOverridden: root.hasContentOverride
     readonly property color tintDefaultInk: root.pillPalette !== "" ? BarPalette.pillInk(root.pillPalette, M3Tokens.color, ColorUtils) : BarPalette.pillInk(root.widgetName, M3Tokens.color, ColorUtils)
-    readonly property color defaultInk: root.paintMaterialPill ? root.tintDefaultInk : ColorUtils.ensureReadable(Appearance.colors.colOnLayer1, root.showsBackground ? root.resolvedFillColor : Appearance.colors.colLayer0, 4.5)
+    readonly property color defaultInk: root.useTintFill ? root.tintDefaultInk : ColorUtils.ensureReadable(Appearance.colors.colOnLayer1, root.showsBackground ? root.resolvedFillColor : Appearance.colors.colLayer0, 4.5)
     readonly property color contentColor: {
-        if (root.resolveColorOverridden(root.overrides.textColor))
-            return root.resolveTokenColor(root.overrides.textColor, root.defaultInk);
-        const barInk = root.barAxes ? String(root.barAxes.widgetTextColor || "") : "";
-        if (root.resolveColorOverridden(barInk))
-            return root.resolveTokenColor(barInk, root.defaultInk);
+        if (root.resolveInkOverridden(root.overrides.color))
+            return root.resolveTokenColor(root.overrides.color, root.defaultInk);
+        if (root.showsBackground && root.resolveInkOverridden(root.entryCapsuleFgRaw))
+            return root.resolveTokenColor(root.entryCapsuleFgRaw, root.defaultInk);
+        if (root.showsBackground && root.resolveInkOverridden(root.barCapsuleFgRaw))
+            return root.resolveTokenColor(root.barCapsuleFgRaw, root.defaultInk);
+        if (root.resolveInkOverridden(root.barWidgetColorRaw))
+            return root.resolveTokenColor(root.barWidgetColorRaw, root.defaultInk);
         if (root.autoFillOnColor !== null)
             return root.autoFillOnColor;
         return root.defaultInk;
     }
-    readonly property bool iconColorOverridden: root.resolveColorOverridden(root.overrides.iconColor) || root.contentColorOverridden
-    readonly property color iconColor: root.resolveColorOverridden(root.overrides.iconColor) ? root.resolveTokenColor(root.overrides.iconColor, root.contentColor) : root.contentColor
+    readonly property bool iconColorOverridden: root.resolveInkOverridden(root.overrides.iconColor) || root.resolveInkOverridden(root.barIconColorRaw) || root.contentColorOverridden
+    readonly property color iconColor: {
+        if (root.resolveInkOverridden(root.overrides.iconColor))
+            return root.resolveTokenColor(root.overrides.iconColor, root.contentColor);
+        if (root.resolveInkOverridden(root.barIconColorRaw))
+            return root.resolveTokenColor(root.barIconColorRaw, root.contentColor);
+        return root.contentColor;
+    }
 
-    // Content & loader plumbing (consumed by LaneOverflowHost, OverflowLayout & probe-bar).
+    // Content & loader plumbing
     readonly property Item singleItem: !root.isGroup ? singleLoader.item : null
     readonly property Item loadedWidget: root.singleItem
     readonly property Item widgetLoader: root.isGroup ? groupHost : singleLoader
     readonly property var overflowWidget: root.isGroup ? groupHost : root.singleItem
+    readonly property bool isInteractive: root.overrides.interactive !== false
+    readonly property bool effectiveShowTooltip: typeof root.overrides.showTooltip === "boolean" ? root.overrides.showTooltip : (root.barAxes ? root.barAxes.showTooltip !== false : true)
+    readonly property string effectiveScrollRepeat: String(root.overrides.scrollRepeat || "auto")
+
     readonly property bool rawHasContent: {
         if (root.widgetEntry && root.widgetEntry.enabled === false)
             return false;
@@ -244,9 +265,7 @@ Item {
     }
     readonly property bool hasContent: !root.inOverflow && !root.overflowHidden && root.rawHasContent
 
-    readonly property bool hasExplicitBarPadding: !!(root.barAxes && typeof root.barAxes.widgetPadding === "number" && root.barAxes.widgetPadding >= 0)
-    readonly property bool hasExplicitEntryPadding: typeof root.overrides.padding === "number" && root.overrides.padding >= 0
-    readonly property bool isCircular: !root.isGroup && !root.hasManualContent && root.singleItem !== null && root.singleItem.circularWhenCompact === true && !root.hasExplicitEntryPadding && !root.hasExplicitBarPadding
+    readonly property bool isCircular: !root.isGroup && !root.hasManualContent && root.singleItem !== null && root.singleItem.circularWhenCompact === true && !root.hasExplicitEntryPadding
     readonly property real activeContentMainSize: {
         if (root.hasManualContent)
             return root.vertical ? manualSlot.implicitHeight : manualSlot.implicitWidth;
@@ -280,19 +299,52 @@ Item {
             root.singleItem.allottedPrimarySize = size;
     }
 
-    // Corner radii resolution.
-    readonly property real panelRadius: Appearance.rounding.unsharpenmore + 4
-    readonly property real fullRadius: BarDefaults.capsuleFullRadius(root.styleContext, root.capsuleCross, root.panelRadius, root.barAxes ? root.barAxes.widgetRadius : -1)
-    readonly property real midRadius: BarDefaults.capsuleMidRadius(root.styleContext, Appearance.rounding.unsharpenmore, root.panelRadius, root.barAxes ? root.barAxes.widgetRadius : -1)
-    readonly property real overrideRadius: (typeof root.overrides.radius === "number" && root.overrides.radius >= 0) ? root.overrides.radius : -1
+    // Corner radii resolution (capsuleRadius: null = full pill cross/2; >= 0 = px).
+    readonly property real fullRadius: {
+        const ovR = Number(root.overrides.capsuleRadius);
+        if (root.overrides.capsuleRadius !== undefined && root.overrides.capsuleRadius !== null && isFinite(ovR) && ovR >= 0)
+            return Math.min(root.capsuleCross * 0.5, ovR);
+        if (root.styleContext.capsuleRadius !== null && root.styleContext.capsuleRadius >= 0)
+            return Math.min(root.capsuleCross * 0.5, root.styleContext.capsuleRadius);
+        return root.capsuleCross * 0.5;
+    }
+    readonly property real midRadius: Math.min(root.fullRadius, M3Tokens.shape.extraSmall)
     readonly property real startRadius: (root.segmentRole === "first" || root.segmentRole === "solo") ? root.fullRadius : root.midRadius
     readonly property real endRadius: (root.segmentRole === "last" || root.segmentRole === "solo") ? root.fullRadius : root.midRadius
-    readonly property bool separateCorners: root.isGroup || root.styleContext.capsuleSeparated || (root.styleContext.tint && root.paintMaterialPill)
+    readonly property bool separateCorners: root.isGroup || root.styleContext.capsuleSeparated || root.useTintFill
 
-    readonly property real computedTL: root.overrideRadius >= 0 ? root.overrideRadius : (root.separateCorners ? root.fullRadius : root.startRadius)
-    readonly property real computedBL: root.overrideRadius >= 0 ? root.overrideRadius : (root.separateCorners ? root.fullRadius : (root.vertical ? root.endRadius : root.startRadius))
-    readonly property real computedTR: root.overrideRadius >= 0 ? root.overrideRadius : (root.separateCorners ? root.fullRadius : (root.vertical ? root.startRadius : root.endRadius))
-    readonly property real computedBR: root.overrideRadius >= 0 ? root.overrideRadius : (root.separateCorners ? root.fullRadius : root.endRadius)
+    readonly property real computedTL: root.separateCorners ? root.fullRadius : root.startRadius
+    readonly property real computedBL: root.separateCorners ? root.fullRadius : (root.vertical ? root.endRadius : root.startRadius)
+    readonly property real computedTR: root.separateCorners ? root.fullRadius : (root.vertical ? root.startRadius : root.endRadius)
+    readonly property real computedBR: root.separateCorners ? root.fullRadius : root.endRadius
+
+    // 4-layer 9-gesture bindings for the single widget (groups resolve per member).
+    readonly property var reservedGestures: (root.singleItem && Array.isArray(root.singleItem.reservedGestures)) ? root.singleItem.reservedGestures : []
+    readonly property var singleGestureBindings: root.isGroup ? ({}) : BarClickActions.resolveBindings(
+        root.widgetName,
+        root.barAxes ? root.barAxes.actions : null,
+        root.overrides.actions,
+        root.reservedGestures
+    )
+
+    function dispatchWidgetGesture(entry, item, gesture, anchorItem): bool {
+        if (!entry || gesture === "")
+            return false;
+        const reserved = (item && Array.isArray(item.reservedGestures)) ? item.reservedGestures : [];
+        const bindings = BarClickActions.resolveBindings(
+            entry.widgetId,
+            root.barAxes ? root.barAxes.actions : null,
+            entry.overrides ? entry.overrides.actions : null,
+            reserved
+        );
+        const spec = bindings[gesture];
+        if (!spec)
+            return false;
+        return BarClickActions.dispatch(spec, "bar-widget:" + entry.widgetId, {
+            screen: root.QsWindow.window?.screen ?? null,
+            openWidgetSettings: () => root.editRequested(anchorItem || capsuleBg, entry.uid, false)
+        });
+    }
 
     function setWidgetHost(host) {
         if (!root.widgetLoader || !host)
@@ -327,15 +379,13 @@ Item {
             item.iconColor = Qt.binding(() => root.iconColor);
         if (item.iconColorOverridden !== undefined)
             item.iconColorOverridden = Qt.binding(() => root.iconColorOverridden);
-    }
-
-    function widgetConsumesRightClick(entry, item) {
-        const action = BarClickActions.option(entry ? entry.widgetId : "", entry, "rightClickAction");
-        if (action && action !== "none")
-            return true;
-        if (item && item.consumesRightClick === true)
-            return true;
-        return false;
+        if (item.showTooltip !== undefined)
+            item.showTooltip = Qt.binding(() => {
+                const ov = entry && entry.overrides ? entry.overrides.showTooltip : undefined;
+                return typeof ov === "boolean" ? ov : root.effectiveShowTooltip;
+            });
+        if (item.interactive !== undefined)
+            item.interactive = Qt.binding(() => !(entry && entry.overrides && entry.overrides.interactive === false));
     }
 
     function pointHitsMember(point) {
@@ -354,24 +404,79 @@ Item {
 
     visible: root.hasContent && !root.overflowHidden
     opacity: visible ? 1 : 0
+    Layout.fillWidth: !root.vertical && root.isExpandingSpacer
+    Layout.fillHeight: root.vertical && root.isExpandingSpacer
     implicitWidth: !root.hasContent ? 0 : (root.vertical ? root.baseBarCross : root.capsuleMainSize)
     implicitHeight: !root.hasContent ? 0 : (root.vertical ? root.capsuleMainSize : root.baseBarCross)
 
     HoverHandler {
         id: groupHover
+        enabled: root.isInteractive || root.accordionEnabled
     }
 
+    // Unified 9-gesture pointer host for single widgets (and right-click edit for groups).
     TapHandler {
-        acceptedButtons: Qt.RightButton
-        enabled: root.widgetEntry !== null
-        onTapped: (point, _button) => {
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton | Qt.BackButton | Qt.ForwardButton
+        enabled: root.widgetEntry !== null && (root.isGroup || root.isInteractive)
+        onTapped: (point, button) => {
             if (root.isGroup) {
-                if (!root.pointHitsMember(point))
+                if (button === Qt.RightButton && !root.pointHitsMember(point))
                     root.editRequested(capsuleBg, root.widgetEntry.uid, true);
                 return;
             }
-            if (!root.widgetConsumesRightClick(root.widgetEntry, root.singleItem) || (point.modifiers & Qt.ControlModifier))
+            if (button === Qt.RightButton && (point.modifiers & Qt.ControlModifier)) {
                 root.editRequested(capsuleBg, root.widgetEntry.uid, false);
+                return;
+            }
+            const g = BarClickActions.gestureForButton(button);
+            if (g === "")
+                return;
+            const handled = root.dispatchWidgetGesture(root.widgetEntry, root.singleItem, g, capsuleBg);
+            if (!handled && button === Qt.RightButton)
+                root.editRequested(capsuleBg, root.widgetEntry.uid, false);
+        }
+    }
+
+    WheelHandler {
+        property real _accumY: 0
+        property real _accumX: 0
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        enabled: !root.isGroup && root.widgetEntry !== null && root.isInteractive && (
+            root.singleGestureBindings.scroll_up !== undefined
+            || root.singleGestureBindings.scroll_down !== undefined
+            || root.singleGestureBindings.scroll_left !== undefined
+            || root.singleGestureBindings.scroll_right !== undefined
+        )
+        onWheel: event => {
+            const dy = event.angleDelta.y;
+            const dx = event.angleDelta.x;
+            if (Math.abs(dy) >= Math.abs(dx) && dy !== 0) {
+                _accumY += dy;
+                if (Math.abs(_accumY) >= 120) {
+                    const g = _accumY > 0 ? "scroll_up" : "scroll_down";
+                    const spec = root.singleGestureBindings[g];
+                    const steps = BarClickActions.scrollRepeatsEveryStep(root.effectiveScrollRepeat, spec)
+                        ? Math.max(1, Math.floor(Math.abs(_accumY) / 120))
+                        : 1;
+                    _accumY = _accumY % 120;
+                    for (let i = 0; i < steps; i += 1)
+                        root.dispatchWidgetGesture(root.widgetEntry, root.singleItem, g, capsuleBg);
+                    event.accepted = true;
+                }
+            } else if (dx !== 0) {
+                _accumX += dx;
+                if (Math.abs(_accumX) >= 120) {
+                    const g = _accumX > 0 ? "scroll_left" : "scroll_right";
+                    const spec = root.singleGestureBindings[g];
+                    const steps = BarClickActions.scrollRepeatsEveryStep(root.effectiveScrollRepeat, spec)
+                        ? Math.max(1, Math.floor(Math.abs(_accumX) / 120))
+                        : 1;
+                    _accumX = _accumX % 120;
+                    for (let i = 0; i < steps; i += 1)
+                        root.dispatchWidgetGesture(root.widgetEntry, root.singleItem, g, capsuleBg);
+                    event.accepted = true;
+                }
+            }
         }
     }
 
@@ -390,19 +495,14 @@ Item {
         bottomLeftRadius: root.computedBL
         topRightRadius: root.computedTR
         bottomRightRadius: root.computedBR
-        clip: root.paintBackground
+        clip: root.showsBackground
 
-        // Unified single-capsule StateLayer hover/press highlight (never double-nested).
-        StateLayer {
+        // Unified M3 StateLayer (inherits all 4 per-corner radii from capsuleBg).
+        M3.StateLayer {
             anchors.fill: parent
-            enabled: root.paintBackground && !root.explicitTransparentOverride && root.widgetName !== "workspaces" && !root.isGroup && (root.barAxes ? root.barAxes.hoverHighlight !== false : true)
+            enabled: root.showsBackground && root.isInteractive && root.widgetName !== "workspaces" && !root.isGroup && (root.barAxes ? root.barAxes.hoverHighlight !== false : true)
             hovered: groupHover.hovered
             color: root.contentColor
-            layerRadius: root.computedTL
-            topLeftRadius: root.computedTL
-            topRightRadius: root.computedTR
-            bottomLeftRadius: root.computedBL
-            bottomRightRadius: root.computedBR
         }
 
         Item {
@@ -460,6 +560,7 @@ Item {
 
                             readonly property bool accordionShown: !root.accordionEnabled || root.accordionExpanded || index === root.anchorMemberIndex
                             readonly property var memberItem: memberLoader.item
+                            readonly property bool memberInteractive: !(memberSlot.modelData && memberSlot.modelData.overrides && memberSlot.modelData.overrides.interactive === false)
                             readonly property bool memberHasContent: {
                                 if (!memberItem)
                                     return false;
@@ -470,39 +571,122 @@ Item {
                                 return true;
                             }
                             readonly property bool slotShown: accordionShown && memberHasContent
-                            readonly property real itemMain: memberHasContent && memberItem ? (root.vertical ? memberItem.implicitHeight : memberItem.implicitWidth) : 0
-                            readonly property real memberHoverPad: root.memberSpacing >= 6 ? 0 : Math.max(0, 6 - root.memberSpacing)
-                            readonly property real slotPrefWidth: slotShown ? (root.vertical ? Math.max(16, root.capsuleCross - 4) : Math.max(0, (memberItem ? memberItem.implicitWidth : 0) + memberSlot.memberHoverPad)) : 0
-                            readonly property real slotPrefHeight: slotShown ? (root.vertical ? Math.max(0, (memberItem ? memberItem.implicitHeight : 0) + memberSlot.memberHoverPad) : Math.max(16, root.capsuleCross - 4)) : 0
+                            // Optical slice radius (Noctalia bar.cpp:432 + M3Tokens.innerRadius)
+                            readonly property real sliceRadius: Math.max(0, M3Tokens.innerRadius(root.fullRadius, root.memberInset))
+                            readonly property real targetW: slotShown ? (root.vertical ? Math.max(16, root.capsuleCross - root.memberInset * 2) : Math.max(0, (memberItem ? memberItem.implicitWidth : 0) + Math.min(root.memberSpacing, 6))) : 0
+                            readonly property real targetH: slotShown ? (root.vertical ? Math.max(0, (memberItem ? memberItem.implicitHeight : 0) + Math.min(root.memberSpacing, 6)) : Math.max(16, root.capsuleCross - root.memberInset * 2)) : 0
 
-                            visible: slotShown
+                            visible: slotShown || (root.accordionEnabled && width > 0.5 && height > 0.5)
                             Layout.alignment: Qt.AlignCenter
-                            Layout.preferredWidth: slotPrefWidth
-                            Layout.preferredHeight: slotPrefHeight
-                            implicitWidth: slotPrefWidth
-                            implicitHeight: slotPrefHeight
+                            Layout.preferredWidth: targetW
+                            Layout.preferredHeight: targetH
+                            implicitWidth: targetW
+                            implicitHeight: targetH
                             clip: true
+
+                            Behavior on Layout.preferredWidth {
+                                enabled: root.accordionEnabled && !root.vertical
+                                NumberAnimation {
+                                    duration: root.accordionDurationMs
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
+                            Behavior on Layout.preferredHeight {
+                                enabled: root.accordionEnabled && root.vertical
+                                NumberAnimation {
+                                    duration: root.accordionDurationMs
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
 
                             HoverHandler {
                                 id: memberHover
+                                enabled: memberSlot.memberInteractive && memberSlot.slotShown
                             }
 
                             TapHandler {
-                                acceptedButtons: Qt.RightButton
-                                onTapped: (point, _button) => {
-                                    if (!root.widgetConsumesRightClick(memberSlot.modelData, memberSlot.memberItem) || (point.modifiers & Qt.ControlModifier))
+                                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton | Qt.BackButton | Qt.ForwardButton
+                                enabled: memberSlot.memberInteractive && memberSlot.slotShown
+                                onTapped: (point, button) => {
+                                    if (button === Qt.RightButton && (point.modifiers & Qt.ControlModifier)) {
+                                        root.editRequested(capsuleBg, memberSlot.modelData.uid, false);
+                                        return;
+                                    }
+                                    const g = BarClickActions.gestureForButton(button);
+                                    if (g === "")
+                                        return;
+                                    const handled = root.dispatchWidgetGesture(memberSlot.modelData, memberSlot.memberItem, g, capsuleBg);
+                                    if (!handled && button === Qt.RightButton)
                                         root.editRequested(capsuleBg, memberSlot.modelData.uid, false);
                                 }
                             }
 
-                            StateLayer {
-                                anchors.centerIn: parent
-                                width: root.vertical ? Math.min(parent.width, parent.height) : parent.width
-                                height: root.vertical ? parent.height : Math.min(parent.width, parent.height)
-                                enabled: root.barAxes ? root.barAxes.hoverHighlight !== false : true
+                            WheelHandler {
+                                property real _accumY: 0
+                                property real _accumX: 0
+                                readonly property string memberScrollRepeat: String((memberSlot.modelData && memberSlot.modelData.overrides && memberSlot.modelData.overrides.scrollRepeat) || "auto")
+                                readonly property var memberReservedGestures: (memberSlot.memberItem && Array.isArray(memberSlot.memberItem.reservedGestures)) ? memberSlot.memberItem.reservedGestures : []
+                                readonly property var memberGestureBindings: memberSlot.modelData ? BarClickActions.resolveBindings(
+                                    memberSlot.modelData.widgetId,
+                                    root.barAxes ? root.barAxes.actions : null,
+                                    memberSlot.modelData.overrides ? memberSlot.modelData.overrides.actions : null,
+                                    memberReservedGestures
+                                ) : ({})
+                                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                                enabled: memberSlot.memberInteractive && memberSlot.slotShown && (
+                                    memberGestureBindings.scroll_up !== undefined
+                                    || memberGestureBindings.scroll_down !== undefined
+                                    || memberGestureBindings.scroll_left !== undefined
+                                    || memberGestureBindings.scroll_right !== undefined
+                                )
+                                onWheel: event => {
+                                    const dy = event.angleDelta.y;
+                                    const dx = event.angleDelta.x;
+                                    if (Math.abs(dy) >= Math.abs(dx) && dy !== 0) {
+                                        _accumY += dy;
+                                        if (Math.abs(_accumY) >= 120) {
+                                            const g = _accumY > 0 ? "scroll_up" : "scroll_down";
+                                            const spec = memberGestureBindings[g];
+                                            const steps = BarClickActions.scrollRepeatsEveryStep(memberScrollRepeat, spec)
+                                                ? Math.max(1, Math.floor(Math.abs(_accumY) / 120))
+                                                : 1;
+                                            _accumY = _accumY % 120;
+                                            let handled = false;
+                                            for (let i = 0; i < steps; i += 1) {
+                                                if (root.dispatchWidgetGesture(memberSlot.modelData, memberSlot.memberItem, g, capsuleBg))
+                                                    handled = true;
+                                            }
+                                            if (handled)
+                                                event.accepted = true;
+                                        }
+                                    } else if (dx !== 0) {
+                                        _accumX += dx;
+                                        if (Math.abs(_accumX) >= 120) {
+                                            const g = _accumX > 0 ? "scroll_left" : "scroll_right";
+                                            const spec = memberGestureBindings[g];
+                                            const steps = BarClickActions.scrollRepeatsEveryStep(memberScrollRepeat, spec)
+                                                ? Math.max(1, Math.floor(Math.abs(_accumX) / 120))
+                                                : 1;
+                                            _accumX = _accumX % 120;
+                                            let handled = false;
+                                            for (let i = 0; i < steps; i += 1) {
+                                                if (root.dispatchWidgetGesture(memberSlot.modelData, memberSlot.memberItem, g, capsuleBg))
+                                                    handled = true;
+                                            }
+                                            if (handled)
+                                                event.accepted = true;
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Per-member optical-roundness hover slice (zero dead pixels).
+                            M3.StateLayer {
+                                anchors.fill: parent
+                                enabled: memberSlot.memberInteractive && (root.barAxes ? root.barAxes.hoverHighlight !== false : true)
                                 hovered: memberHover.hovered
                                 color: root.contentColor
-                                layerRadius: Math.min(width, height) / 2
+                                radius: memberSlot.sliceRadius
                             }
 
                             Loader {

@@ -15,7 +15,7 @@ import Quickshell.Wayland
 import "../../common"
 import "../../host"
 import "../../host/BarPalette.js" as BarPalette
-import qs.ui.legacy
+import qs.ui.m3 as M3
 import "../../components"
 import qs.services.bar
 
@@ -231,7 +231,7 @@ Item {
             anchors.centerIn: parent
             fill: 1
             text: "music_note"
-            iconSize: NexusStyle.font.bodySmall * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+            iconSize: M3Tokens.type.baseline.bodySmall.size * BarScale.iconFor(root.widgetBar, root.widgetEntry)
             color: root.mediaInk
         }
     }
@@ -301,7 +301,7 @@ Item {
                 StyledText {
                     Layout.fillWidth: true
                     text: root.isStacked ? SystemIdentityService.accountName : (SystemIdentityService.accountName || SystemIdentityService.distroName)
-                    font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                    font.pixelSize: M3Tokens.type.baseline.bodySmall.size * BarScale.fontFor(root.widgetBar, root.widgetEntry)
                     font.family: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
                     font.weight: BarScale.fontWeightFor(root.widgetBar, root.widgetEntry)
                     color: root.mediaInk
@@ -312,7 +312,7 @@ Item {
                     visible: parent.hasSubLine
                     Layout.fillWidth: true
                     text: SystemIdentityService.distroName
-                    font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                    font.pixelSize: M3Tokens.type.baseline.bodySmall.size * BarScale.fontFor(root.widgetBar, root.widgetEntry)
                     font.family: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
                     font.weight: BarScale.fontWeightFor(root.widgetBar, root.widgetEntry)
                     color: root.mediaInk
@@ -339,7 +339,7 @@ Item {
                 visible: !root.compactMode
                 Layout.fillWidth: true
                 text: I18n.tr("No media")
-                font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                font.pixelSize: M3Tokens.type.baseline.bodySmall.size * BarScale.fontFor(root.widgetBar, root.widgetEntry)
                 font.family: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
                 font.weight: BarScale.fontWeightFor(root.widgetBar, root.widgetEntry)
                 color: root.mediaInk
@@ -430,7 +430,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     verticalAlignment: Text.AlignVCenter
                     elide: Text.ElideRight
-                    font.pixelSize: Math.round(NexusStyle.font.bodyMedium * 0.93 * BarScale.fontFor(root.widgetBar, root.widgetEntry))
+                    font.pixelSize: Math.round(M3Tokens.type.baseline.bodyMedium.size * 0.93 * BarScale.fontFor(root.widgetBar, root.widgetEntry))
                     font.family: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
                     font.weight: BarScale.fontWeightFor(root.widgetBar, root.widgetEntry, Font.Medium)
                     color: root.mediaInk
@@ -449,8 +449,8 @@ Item {
                 visible: !root.compactMode && root.isStacked && (root.showTitle || root.showArtist)
                 readonly property bool hasArtist: root.showArtist && root.trackArtist.length > 0
                 readonly property bool hasBoth: root.showTitle && stackedTrackCol.hasArtist
-                readonly property real stackedPx: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
-                readonly property real soloPx: Math.round(NexusStyle.font.bodyMedium * 0.93 * BarScale.fontFor(root.widgetBar, root.widgetEntry))
+                readonly property real stackedPx: M3Tokens.type.baseline.bodySmall.size * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                readonly property real soloPx: Math.round(M3Tokens.type.baseline.bodyMedium.size * 0.93 * BarScale.fontFor(root.widgetBar, root.widgetEntry))
                 readonly property color subInk: root.contentColorOverridden ? Qt.alpha(root.contentColor, 0.7) : ColorUtils.readableSubtext(root.mediaInk, root.mediaContainer, 0.72)
                 spacing: -4
                 Layout.topMargin: stackedTrackCol.hasBoth ? 2 : 0
@@ -490,42 +490,67 @@ Item {
                 }
             }
 
-            RippleButton {
+            M3.Surface {
+                id: playBtn
                 visible: root.showControls
                 Layout.alignment: Qt.AlignVCenter
                 implicitWidth: root.isStacked ? 40 : 22
                 implicitHeight: root.isStacked ? 23 : 22
-                buttonRadius: root.isStacked ? (root.isPlaying ? Appearance.rounding.normal : 13) : 11
-                colBackground: root.playContainer
-                colBackgroundHover: root.playHover
-                colRipple: root.playActive
-                downAction: () => root.activePlayer?.togglePlaying()
-                contentItem: MaterialSymbol {
+                radius: root.isStacked ? (root.isPlaying ? M3Tokens.shape.small : 13) : 11
+                surfaceColor: root.playContainer
+                animateRadius: false
+
+                HoverHandler { id: playHover }
+                M3.StateLayer {
+                    anchors.fill: parent
+                    hovered: playHover.hovered
+                    color: root.playInk
+                    radius: playBtn.radius
+                }
+                TapHandler {
+                    onTapped: root.activePlayer?.togglePlaying()
+                }
+                MaterialSymbol {
                     anchors.centerIn: parent
                     text: root.isPlaying ? "pause" : "play_arrow"
-                    iconSize: (root.isStacked ? NexusStyle.font.bodyLarge : 14) * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+                    iconSize: (root.isStacked ? M3Tokens.type.baseline.bodyLarge.size : 14) * BarScale.iconFor(root.widgetBar, root.widgetEntry)
                     fill: 1
                     color: root.playInk
                 }
             }
 
-            RippleButton {
+            M3.Surface {
+                id: nextBtn
                 visible: root.showControls
                 Layout.alignment: Qt.AlignVCenter
                 implicitWidth: root.isStacked ? 26 : 22
                 implicitHeight: root.isStacked ? 26 : 22
                 Layout.leftMargin: root.isStacked ? -4 : 0
                 Layout.rightMargin: root.isStacked ? -2 : 0
-                buttonRadius: root.isStacked ? 13 : 11
-                colBackground: "transparent"
-                colBackgroundHover: root.transparentHover
-                colRipple: root.transparentActive
-                downAction: () => MprisController.nextForPlayer(root.activePlayer)
-                altAction: () => MprisController.previousForPlayer(root.activePlayer)
-                contentItem: MaterialSymbol {
+                radius: root.isStacked ? 13 : 11
+                surfaceColor: "transparent"
+                animateRadius: false
+
+                HoverHandler { id: nextHover }
+                M3.StateLayer {
+                    anchors.fill: parent
+                    hovered: nextHover.hovered
+                    color: root.mediaInk
+                    radius: nextBtn.radius
+                }
+                TapHandler {
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onTapped: (_pt, button) => {
+                        if (button === Qt.RightButton)
+                            MprisController.previousForPlayer(root.activePlayer);
+                        else
+                            MprisController.nextForPlayer(root.activePlayer);
+                    }
+                }
+                MaterialSymbol {
                     anchors.centerIn: parent
                     text: "skip_next"
-                    iconSize: (root.isStacked ? NexusStyle.font.bodyLarge : 14) * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+                    iconSize: (root.isStacked ? M3Tokens.type.baseline.bodyLarge.size : 14) * BarScale.iconFor(root.widgetBar, root.widgetEntry)
                     fill: 1
                     color: root.mediaInk
                 }

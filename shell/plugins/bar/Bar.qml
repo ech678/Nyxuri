@@ -13,15 +13,12 @@ import "../../commons/lib/BarGeometry.js" as BarGeometry
 import "../../services/bar/BarDefaults.js" as BarDefaults
 import "common/lib/BarStyle.js" as BarStyle
 import "common/lib/BarModel.js" as BarModel
+import "common/lib/BarCornerShape.js" as BarCornerShape
 import qs.ui.m3 as M3
 import qs.ui.effects
 
 Scope {
     id: bar
-    // Probe seam (scripts/dev/probe-bar.sh window phase): the last screen's
-    // PanelWindow registers itself here so the runtime probe can read the
-    // evaluated window/content geometry (D4e: multi-bar registers per window;
-    // the probe takes the newest).
     property var windowProbe: null
     readonly property int edgeHoverWidth: 2
 
@@ -31,14 +28,7 @@ Scope {
         bar: bar
     }
 
-    // D4e multi-bar (dux ShellCore pattern): the rebuild signature decides
-    // WHICH entries own windows; only identity/routing changes rebuild
-    // (style edits flow through the live barConfig bindings below).
     readonly property string layoutState: PersonalizationConfig.barLayoutStateJson()
-
-    // Horizontal windows must claim their exclusive zones before vertical
-    // ones layout against them (dux ShellCore order): vertical hosts wait
-    // until every horizontal host has windows.
     readonly property int horizontalWanted: BarModel.horizontalWanted(bar.layoutState)
     property int horizontalReady: 0
     onHorizontalWantedChanged: bar.syncHorizontalReady()
@@ -67,20 +57,14 @@ Scope {
         }
     }
 
-    // Probe seam (scripts/dev/probe-bar.sh d4e): the instantiated host
-    // topology — entry ids, routing and window counts.
     function probeHostReport(): string {
         return BarModel.probeHostReport(hostRepeater);
     }
 
-    // Probe seam: a specific entry's first window (per-bar content checks).
     function probeHostWindow(id): var {
         return BarModel.probeHostWindow(hostRepeater, id);
     }
 
-    // The Repeater needs an Item parent to materialize delegates (Scope is
-    // non-visual); the hosts multiply layer-shell windows, never visual
-    // children, so a bare container is enough.
     Item {
         id: hostContainer
 
@@ -93,25 +77,11 @@ Scope {
                 id: barHost
 
                 required property var modelData
-                // Live entry binding: re-resolves whenever the store reassigns
-                // (every mutation clone), so the window tree tracks its own
-                // entry's axes without touching the settings-facing views.
                 readonly property var barConfig: PersonalizationConfig.barConfigById(barHost.modelData.id)
                 readonly property bool entryVertical: barHost.modelData.position === "left" || barHost.modelData.position === "right"
-                // Windows exist only while the entry is enabled and the unit
-                // gates pass (barOpen stays unit-global; per-entry visibility
-                // is the `enabled` flag; vertical hosts wait for every
-                // horizontal host — dux exclusive-zone claim order). Under
-                // ext-session-lock-v1 the compositor covers layer surfaces,
-                // so keeping the surface alive avoids DPMS/suspend remap loss.
                 readonly property bool windowsActive: barHost.modelData.enabled === true && GlobalStates.barOpen && (!barHost.entryVertical || bar.horizontalReady >= bar.horizontalWanted)
-                // A host counts as ready once its window tree instantiated (the
-                // same item-level readiness dux ShellCore counts).
                 readonly property bool hostReady: hostWindows.status === Loader.Ready
                 readonly property int windowCount: hostWindows.item ? hostWindows.item.windowCount : 0
-                // Probe seam: this host's first window (content inspection
-                // per entry; the Scope-level windowProbe takes the newest
-                // registration, which follows the signature sort, not us).
                 property var probeWindow: null
 
                 function statusSnapshot(): var {
@@ -129,9 +99,6 @@ Scope {
                 onHostReadyChanged: bar.syncHorizontalReady()
                 Component.onDestruction: bar.syncHorizontalReady()
 
-                // Declared INSIDE the delegate: the body reads the
-                // delegate-local barHost id — ids resolve lexically at the
-                // declaration scope, never the instantiation site.
                 Component {
                     id: hostWindowsComponent
 
@@ -160,10 +127,6 @@ Scope {
                         Variants {
                             id: screenVariants
 
-                            // For each monitor of THIS entry (the per-bar
-                            // screenList; empty = every screen, no match falls
-                            // back to every screen). Drop QtWayland's empty-name
-                            // placeholder screens created during DPMS/suspend.
                             model: {
                                 const screens = (Quickshell.screens || []).filter(screen => String(screen?.name ?? "").length > 0);
                                 const list = barHost.barConfig?.axes?.screenList ?? [];
@@ -175,37 +138,35 @@ Scope {
                             LazyLoader {
                                 id: barLoader
 
-                                active: barLoader.modelData !== null && String(barLoader.modelData.name || "").length > 0
                                 required property ShellScreen modelData
-                                component: PanelWindow { // Bar window
+                                readonly property var effectiveConfig: PersonalizationConfig.resolvedBarConfigForScreen(barHost.barConfig, barLoader.modelData)
+                                active: barLoader.modelData !== null
+                                    && String(barLoader.modelData.name || "").length > 0
+                                    && (!barLoader.effectiveConfig || barLoader.effectiveConfig.enabled !== false)
+
+                                component: PanelWindow {
                                     id: barRoot
                                     screen: barLoader.modelData
 
-                                    // D4e: this window's entry (live binding; the defaults table
-                                    // keeps geometry sane through a signature reshuffle).
-                                    readonly property var barConfig: barHost.barConfig
+                                    // Per-screen resolved bar config (base bar overlaid with matching monitorOverride).
+                                    readonly property var barConfig: barLoader.effectiveConfig || barHost.barConfig
                                     readonly property var axes: barRoot.barConfig?.axes ?? BarDefaults.DEFAULTS
-                                    readonly property var styleContext: BarStyle.resolve(barRoot.axes, {
-                                        shellRadius: barRoot.shellRadius,
-                                        centerOnly: barRoot.centerOnly
-                                    })
-                                    readonly property bool showBarBackground: barRoot.styleContext.backplate
-                                    readonly property color resolvedSurfaceColor: PersonalizationConfig.resolvedBarSurfaceColor(Appearance.colors.colLayer0, barRoot.axes)
-                                    readonly property real barVisualOpacity: Math.max(0, Math.min(1, Number(barRoot.axes.barOpacity ?? 1)))
+                                    readonly property string edge: barRoot.axes.position || "top"
+                                    readonly property bool vertical: barRoot.edge === "left" || barRoot.edge === "right"
+                                    readonly property real axisSpan: barRoot.vertical ? (barRoot.screen?.height ?? 0) : (barRoot.screen?.width ?? 0)
+                                    readonly property real marginEndsPx: BarDefaults.resolveLengthSpec(barRoot.axes.marginEnds, barRoot.axisSpan)
+                                    readonly property real thickness: PersonalizationConfig.resolvedBarThickness(barRoot.axes)
+                                    readonly property real marginEdge: Math.max(0, Number(barRoot.axes.marginEdge) || 0)
+                                    readonly property real marginOppositeEdge: Math.max(0, Number(barRoot.axes.marginOppositeEdge) || 0)
 
-                                    // D4c bar shell radius axis (see BarContent.shellRadius);
-                                    // every screen-corner decorator below reads this alias.
-                                    readonly property real shellRadius: PersonalizationConfig.resolvedBarShellRadius(Appearance.rounding.screenRounding, barRoot.axes)
-                                    // D4c/D4f percent length + sideMargin (-1 Auto -> gapsOut on floating backplate).
-                                    readonly property real sideMarginPx: {
-                                        const percent = barRoot.axes.sideMarginPercent;
-                                        if (percent > 0) {
-                                            const span = barRoot.vertical ? (barRoot.screen?.height ?? 0) : (barRoot.screen?.width ?? 0);
-                                            if (span > 0)
-                                                return Math.round(span * percent / 100);
-                                        }
-                                        return PersonalizationConfig.resolvedBarSideMargin(barRoot.axes);
-                                    }
+                                    readonly property var styleContext: BarStyle.resolve(barRoot.axes, {
+                                        marginEndsPx: barRoot.marginEndsPx,
+                                        axisLength: barRoot.axisSpan
+                                    })
+                                    readonly property var concave: barRoot.styleContext.concave
+                                    readonly property color resolvedSurfaceColor: PersonalizationConfig.resolvedBarSurfaceColor(Appearance.colors.colLayer0, barRoot.axes)
+                                    readonly property color opaqueSurfaceColor: PersonalizationConfig.resolvedColorSpec(barRoot.axes.surfaceColor, Appearance.colors.colLayer0Base)
+                                    readonly property real barBgOpacity: Math.max(0, Math.min(1, Number(barRoot.axes.backgroundOpacity ?? BarDefaults.DEFAULTS.backgroundOpacity)))
 
                                     Component.onDestruction: {
                                         if (bar.windowProbe === barRoot)
@@ -233,9 +194,6 @@ Scope {
                                     Connections {
                                         target: GlobalStates
                                         function onSuperDownChanged() {
-                                            // D4h: the reveal toggle moved to the entry axis
-                                            // (superReveal) — per-bar truth, was the bridge
-                                            // global showWhenPressingSuper.enable.
                                             if (barRoot.axes.superReveal !== true)
                                                 return;
                                             if (GlobalStates.superDown)
@@ -247,53 +205,25 @@ Scope {
                                         }
                                     }
                                     property bool superShow: false
-                                    // D4d behavior axes (bar-config.md D4d). autoHideDelay is the
-                                    // hide grace after the pointer leaves (0 = the pre-D4d
-                                    // immediate slide); autoHideStrict (D4d-2) unpins the
-                                    // popup-class holds (context menu, media popup) — the sidebar
-                                    // holds stay pinned, those surfaces grow from the bar edge
-                                    // geometrically; hideOnFullscreen raises the bar to Overlay
-                                    // and forces the autoHide channel while a fullscreen toplevel
-                                    // covers the output (default off = the pre-D4d Top layer).
                                     readonly property bool strictHide: barRoot.axes.autoHideStrict === true
                                     readonly property real hideDelay: barRoot.axes.autoHideDelay ?? 0
                                     readonly property bool hideOnFullscreenAxis: barRoot.axes.hideOnFullscreen === true
-                                    // D4d click-through: the input mask shrinks to the three lane
-                                    // rects (clicks on bar gaps fall through to the windows
-                                    // below). Edge-scroll areas and scroll hints go dead in this
-                                    // mode — registered boundary, they live in the gaps.
-                                    readonly property bool clickThroughEnabled: barRoot.axes.clickThrough === true
-                                    // D4d lane mask surfaces (the single BarContent host).
+                                    readonly property bool clickThroughEnabled: !!(barRoot.axes.deadZone && barRoot.axes.deadZone.clickThrough === true)
                                     readonly property var laneMaskLeft: barRoot.barContent ? barRoot.barContent.laneMaskLeft : null
                                     readonly property var laneMaskMiddle: barRoot.barContent ? barRoot.barContent.laneMaskMiddle : null
                                     readonly property var laneMaskRight: barRoot.barContent ? barRoot.barContent.laneMaskRight : null
                                     readonly property bool fullscreenAutoHide: barRoot.hideOnFullscreenAxis && CompositorDriver.available && CompositorDriver.fullscreenToplevelOnScreen(barRoot.outputName) && !(CompositorDriver.gameOutputs && CompositorDriver.gameOutputs[barRoot.outputName] === true)
-                                    // D4h smart hide (bar-config.md D4h, noctalia smart_auto_hide
-                                    // semantics): while the active workspace of this output has
-                                    // windows the autoHide channel engages; while it is empty the
-                                    // bar parks shown with its reservation. Empty workspace in a
-                                    // driver-less environment (probes) reads as parked.
                                     readonly property bool smartHideAxis: barRoot.axes.autoHideSmart === true
                                     readonly property var activeWorkspace: CompositorDriver.available ? CompositorDriver.activeWorkspaceForOutput(barRoot.outputName) : null
                                     readonly property bool workspaceHasWindows: barRoot.smartHideAxis && CompositorDriver.available && (CompositorDriver.windowsForWorkspace(barRoot.activeWorkspace?.id ?? -1).length > 0)
-                                    readonly property bool autoHideEnabled: (barRoot.axes.autoHide === true) || barRoot.fullscreenAutoHide || (barRoot.smartHideAxis && barRoot.workspaceHasWindows)
-                                    // D4h: the reservation toggle moved to the entry axis
-                                    // (pushWindows) — was the bridge global of the same name.
-                                    readonly property bool pushWindowsWhenShown: barRoot.axes.pushWindows === true
-                                    // D4h workspace-switch peek (bar-config.md D4h, noctalia
-                                    // show_on_workspace_switch cadence): a workspace change on
-                                    // this output briefly reveals a hidden bar — debounced, then
-                                    // parked for PEEK_STAY_MS. The probe drives
-                                    // noteWorkspaceSwitch() directly (no compositor workspace
-                                    // events in the harness).
+                                    readonly property bool autoHideEnabled: barRoot.fullscreenAutoHide || (barRoot.smartHideAxis ? barRoot.workspaceHasWindows : (barRoot.axes.autoHide === true))
+                                    readonly property bool reserveSpaceAxis: barRoot.axes.reserveSpace !== false
+                                    readonly property bool autoHideReserveSpaceAxis: barRoot.axes.autoHideReserveSpace === true
                                     readonly property bool peekEnabled: (barRoot.axes.autoHide === true || barRoot.smartHideAxis) && barRoot.axes.peekOnWorkspaceSwitch === true
                                     property bool peekShow: false
-                                    // Last-seen active workspace id; -2 = untracked (peek off).
                                     readonly property int peekWorkspaceId: barRoot.peekEnabled && barRoot.activeWorkspace ? (barRoot.activeWorkspace.id ?? -1) : -2
                                     property int lastPeekWorkspaceId: -2
                                     onPeekWorkspaceIdChanged: {
-                                        // A valid -> valid transition is a real switch; the first
-                                        // assignment (driver connecting, peek toggled on) is not.
                                         if (barRoot.peekWorkspaceId >= 0 && barRoot.lastPeekWorkspaceId >= 0 && barRoot.peekWorkspaceId !== barRoot.lastPeekWorkspaceId)
                                             barRoot.noteWorkspaceSwitch();
                                         barRoot.lastPeekWorkspaceId = barRoot.peekWorkspaceId;
@@ -327,48 +257,22 @@ Scope {
                                             barRoot.peekShow = false;
                                         }
                                     }
-                                    // dux gapEnterSuppressed lineage (DBarBody): with
-                                    // click-through the hidden bar's mask is the full band but
-                                    // the revealed bar's mask is lanes-only, so a pointer over a
-                                    // gap is unknowable. An enter only reveals once it reaches
-                                    // the edge strip; anything else (including the spurious
-                                    // enter generated by the mask expanding under a resting
-                                    // pointer) keeps the bar hidden.
                                     property bool gapEnterSuppressed: false
-                                    // Reveal grace: while held, the slide-out stays parked even
-                                    // though mustShow dropped (the pointer may come right back).
-                                    // Initial false: changed handlers do not fire for initial
-                                    // binding values, so a boot-time autoHide config must find
-                                    // the bar already in the hidden half of the state.
                                     property bool hideHold: false
                                     readonly property bool overviewOwnsEdge: CompositorDriver.inOverview
                                     readonly property string outputName: barRoot.screen?.name ?? ""
-                                    readonly property bool materialHug: barRoot.styleContext.isLaneHug
-                                    readonly property bool panelStyle: barRoot.styleContext.isSquare
-                                    // B9.4: `edge` is the window-anchor truth; `vertical` is the
-                                    // same fact in the form every ported widget already reads.
-                                    readonly property string edge: barRoot.axes.position
-                                    readonly property bool vertical: barRoot.edge === "left" || barRoot.edge === "right"
                                     readonly property bool anchoredTop: barRoot.edge === "top" || barRoot.vertical
                                     readonly property bool anchoredBottom: barRoot.edge === "bottom" || barRoot.vertical
                                     readonly property bool anchoredLeft: barRoot.edge === "left" || !barRoot.vertical
                                     readonly property bool anchoredRight: barRoot.edge === "right" || !barRoot.vertical
-                                    readonly property real thickness: barRoot.vertical ? PersonalizationConfig.resolvedVerticalBarWidth(barRoot.axes) : PersonalizationConfig.resolvedBarHeight(barRoot.axes)
-                                    // B9.5/D4f outer margins: edgeMargin 0 = flush, >0 = floating.
-                                    readonly property real edgeMargin: barRoot.axes.edgeMargin
-                                    readonly property real innerMargin: barRoot.axes.innerMargin ?? 0
-                                    readonly property real sideMargin: barRoot.sideMarginPx
-                                    // D4g 批四b corner junction: this entry's tuck insets from the
-                                    // shared topology projection (ScreenBarLayout) — a later bar
-                                    // insets the corner ends an earlier perpendicular bar owns.
-                                    // Zero everywhere for a solo bar (or one owning its corners).
                                     readonly property var tuckMargins: ScreenBarLayout.tuckMargins(barRoot.screen, barRoot.barConfig.id)
-                                    // The margins and the reserved exclusive zone share one pure
-                                    // implementation (commons/BarGeometry.js) with the probe.
+                                    readonly property real flareStart: barRoot.styleContext.isFramed ? 0 : (barRoot.concave.flareStart || 0)
+                                    readonly property real flareEnd: barRoot.styleContext.isFramed ? 0 : (barRoot.concave.flareEnd || 0)
+                                    readonly property real innerBulge: barRoot.styleContext.isFramed ? 0 : (barRoot.concave.innerBulge || 0)
                                     readonly property var windowMargins: {
-                                        const em = barRoot.styleContext.isFramed ? 0 : barRoot.edgeMargin;
-                                        const sm = barRoot.styleContext.isFramed ? 0 : barRoot.sideMarginPx;
-                                        const own = BarGeometry.margins(barRoot.edge, barRoot.vertical, em, sm);
+                                        const em = barRoot.styleContext.isFramed ? 0 : barRoot.marginEdge;
+                                        const sm = barRoot.styleContext.isFramed ? 0 : barRoot.marginEndsPx;
+                                        const own = BarGeometry.margins(barRoot.edge, barRoot.vertical, em, sm, barRoot.flareStart, barRoot.flareEnd);
                                         return {
                                             top: own.top + barRoot.tuckMargins.top,
                                             bottom: own.bottom + barRoot.tuckMargins.bottom,
@@ -376,18 +280,10 @@ Scope {
                                             right: own.right + barRoot.tuckMargins.right
                                         };
                                     }
-                                    readonly property real bleedPx: (barRoot.axes.bleedInset === true && !barRoot.autoHideEnabled && barRoot.axes.nonExclusive !== true) ? (1.0 / Math.max(1, barRoot.screen?.devicePixelRatio ?? 1)) : 0
-                                    readonly property real shownExclusiveZone: Math.max(0, BarGeometry.exclusiveZone(barRoot.vertical, barRoot.axes.barThickness, barRoot.axes.verticalThickness, barRoot.styleContext.boostExtra, barRoot.innerMargin) - barRoot.bleedPx)
-                                    // The content is instantiated exactly once, by the active
-                                    // orientation branch (B8.6: a second copy stole islandHost and
-                                    // doubled every service consumer).
+                                    readonly property real bleedPx: (barRoot.axes.bleedInset === true && !barRoot.autoHideEnabled && barRoot.reserveSpaceAxis) ? (1.0 / Math.max(1, barRoot.screen?.devicePixelRatio ?? 1)) : 0
+                                    readonly property real shownExclusiveZone: Math.max(0, BarGeometry.exclusiveZone(barRoot.thickness, barRoot.marginOppositeEdge) - barRoot.bleedPx)
                                     readonly property Item barContent: contentLoader.item
                                     readonly property bool centerOnly: barRoot.barContent?.centerOnly ?? false
-                                    readonly property real centerPillX: barRoot.barContent?.centerPillX ?? 0
-                                    readonly property real centerPillWidth: barRoot.barContent?.centerPillWidth ?? 0
-                                    readonly property real centerPillY: barRoot.barContent?.centerPillY ?? 0
-                                    // Probe surface: where the orientation loader actually sits in
-                                    // the window (the item's own x/y is always 0).
                                     readonly property real contentOffsetX: contentLoader.x
                                     readonly property real contentOffsetY: contentLoader.y
                                     readonly property int leftLaneCount: (barRoot.barContent?.effectiveLeftLayout ?? []).length
@@ -426,13 +322,10 @@ Scope {
                                         if (barRoot.mustShow) {
                                             hideHoldTimer.stop();
                                             barRoot.hideHold = true;
-                                            // dux revealSettle lineage: input-mask updates lag the
-                                            // slide transition, generating spurious enter/leave
-                                            // pairs; hides wait until the mask settles.
                                             if (barRoot.clickThroughEnabled && barRoot.autoHideEnabled)
                                                 revealSettle.restart();
                                         } else if (revealSettle.running) {
-                                            // Deferred: re-evaluated when the settle fires.
+                                            // Deferred until mask settles.
                                         } else if (barRoot.autoHideEnabled && barRoot.hideDelay > 0) {
                                             hideHoldTimer.restart();
                                         } else {
@@ -447,17 +340,10 @@ Scope {
                                         syncReservation();
                                     }
 
-                                    // dux inEdgeStrip lineage: the reveal strip is a generous
-                                    // slice of the band at the screen edge (never just the 2px
-                                    // hover region), so a click-through reveal needs a real
-                                    // edge approach, not a stray enter over a gap.
                                     function inEdgeStrip(): bool {
                                         const strip = Math.max(8, barRoot.thickness * 0.15);
                                         const x = hoverRegion.mouseX;
                                         const y = hoverRegion.mouseY;
-                                        // The reveal strip hugs the output edge; in
-                                        // framed mode this window spans the whole
-                                        // output, so the far edges read window size.
                                         switch (barRoot.edge) {
                                         case "bottom":
                                             return y >= barRoot.height - strip;
@@ -492,33 +378,18 @@ Scope {
                                     }
 
                                     exclusionMode: ExclusionMode.Ignore
-                                    exclusiveZone: barRoot.axes.nonExclusive === true ? 0 : (!autoHideEnabled ? shownExclusiveZone : (pushWindowsWhenShown && reservationActive ? shownExclusiveZone : 0))
+                                    exclusiveZone: !barRoot.reserveSpaceAxis ? 0 : (!autoHideEnabled ? shownExclusiveZone : (autoHideReserveSpaceAxis && reservationActive ? shownExclusiveZone : 0))
                                     readonly property real shadowPad: (barRoot.styleContext.shadowEnabled && !barRoot.styleContext.isFramed) ? 14 : 0
+                                    readonly property bool autoOverlayActive: barRoot.axes.layer === "overlay"
+                                        || barRoot.fullscreenAutoHide
+                                        || (barRoot.axes.layer === "auto" && (GlobalStates.sidebarLeftOpen || GlobalStates.sidebarRightOpen || GlobalStates.activeContextMenuCount > 0))
                                     WlrLayershell.namespace: "nyxuri-shell-bar"
-                                    // Upstream raised the bar to Overlay only while a Hyprland
-                                    // special workspace sat over a fullscreen window. Niri has no
-                                    // special workspace, so the bar stays on Top and fullscreen
-                                    // windows cover it, which is what iNiR's own bar does too.
-                                    // D4d exception: hideOnFullscreen deliberately raises the
-                                    // bar to Overlay so the reveal channel stays alive above a
-                                    // fullscreen toplevel (default off keeps the Top layer).
-                                    WlrLayershell.layer: barRoot.fullscreenAutoHide ? WlrLayer.Overlay : WlrLayer.Top
-                                    implicitHeight: barRoot.vertical ? 0 : (barRoot.styleContext.isFramed ? Math.max(0, Math.round(barRoot.screen?.height ?? 0)) : (barRoot.thickness + Math.max(barRoot.shellRadius, barRoot.shadowPad)))
-                                    implicitWidth: barRoot.vertical ? (barRoot.styleContext.isFramed ? Math.max(0, Math.round(barRoot.screen?.width ?? 0)) : (barRoot.thickness + Math.max(barRoot.shellRadius, barRoot.shadowPad))) : 0
-                                    // When Overlay-layer, bar shares a layer with the screen-corner click zones (ScreenCorners.qml)
-                                    // and same-layer overlap is resolved by stacking, not layer priority - bar was winning and
-                                    // swallowing the tiny corner-open hit rects. Carve them out of the bar's own mask so clicks
-                                    // reach the corners underneath. Only relevant on the edge the bar and corners share.
-                                    // The corner-open cutout only mattered while the bar was raised
-                                    // to Overlay and shared a layer with the screen-corner click
-                                    // zones. On Top layer the corners are already above it.
+                                    WlrLayershell.layer: barRoot.autoOverlayActive ? WlrLayer.Overlay : WlrLayer.Top
+                                    implicitHeight: barRoot.vertical ? 0 : (barRoot.styleContext.isFramed ? Math.max(0, Math.round(barRoot.screen?.height ?? 0)) : (barRoot.thickness + Math.max(barRoot.innerBulge, barRoot.shadowPad)))
+                                    implicitWidth: barRoot.vertical ? (barRoot.styleContext.isFramed ? Math.max(0, Math.round(barRoot.screen?.width ?? 0)) : (barRoot.thickness + Math.max(barRoot.innerBulge, barRoot.shadowPad))) : 0
+
                                     property int cornerOpenCutHeight: (autoHideEnabled && !barRoot.vertical) ? Math.max(1, bar.edgeHoverWidth) : 0
                                     mask: Region {
-                                        // D4d click-through: the full-bar hit region is replaced
-                                        // by the three lane rects (empty lanes collapse away), so
-                                        // clicks on the bar's gaps fall through to the windows
-                                        // below — dux section masking lineage. The edge strip
-                                        // stays so a hidden bar can still be revealed.
                                         Region {
                                             item: barRoot.hideForOverview ? null : (barRoot.clickThroughEnabled ? null : hoverMaskRegion)
                                         }
@@ -531,10 +402,6 @@ Scope {
                                         Region {
                                             item: barRoot.hideForOverview ? null : (barRoot.clickThroughEnabled ? barRoot.laneMaskRight : null)
                                         }
-                                        // Keep a fixed screen-edge hit strip while barContent is
-                                        // translated off-screen. Anchoring the only hit region to
-                                        // the moving bar made M3 hide correctly but unable to reveal
-                                        // reliably on some layer-shell/compositor combinations.
                                         Region {
                                             item: barRoot.hideForOverview ? null : autoHideEdgeRegion
                                         }
@@ -570,7 +437,7 @@ Scope {
                                     function syncReservation(): void {
                                         reservationShowTimer.stop();
                                         reservationHideTimer.stop();
-                                        if (!autoHideEnabled || !pushWindowsWhenShown) {
+                                        if (!autoHideEnabled || !autoHideReserveSpaceAxis || !barRoot.reserveSpaceAxis) {
                                             reservationActive = false;
                                             return;
                                         }
@@ -586,7 +453,8 @@ Scope {
 
                                     onPointerShowChanged: syncReservation()
                                     onInteractionHoldChanged: syncReservation()
-                                    onPushWindowsWhenShownChanged: syncReservation()
+                                    onAutoHideReserveSpaceAxisChanged: syncReservation()
+                                    onReserveSpaceAxisChanged: syncReservation()
                                     Component.onCompleted: {
                                         barHost.probeWindow = barRoot;
                                         bar.windowProbe = barRoot;
@@ -598,7 +466,7 @@ Scope {
                                         id: reservationShowTimer
                                         interval: M3Motion.enabled ? M3Motion.exitSpatial.duration : 1
                                         onTriggered: {
-                                            if (barRoot.autoHideEnabled && barRoot.pushWindowsWhenShown && (barRoot.pointerShow || barRoot.interactionHold))
+                                            if (barRoot.autoHideEnabled && barRoot.autoHideReserveSpaceAxis && barRoot.reserveSpaceAxis && (barRoot.pointerShow || barRoot.interactionHold))
                                                 barRoot.reservationActive = true;
                                         }
                                     }
@@ -630,9 +498,6 @@ Scope {
 
                                     Item {
                                         id: autoHideEdgeRegion
-                                        // A fixed screen-edge strip so a translated-away bar can
-                                        // still be revealed. Horizontal bars reserve a horizontal
-                                        // strip, vertical bars a vertical one.
                                         readonly property real strip: Math.max(1, bar.edgeHoverWidth)
                                         x: barRoot.vertical ? (barRoot.edge === "right" ? parent.width - width : 0) : 0
                                         y: barRoot.vertical ? 0 : (barRoot.edge === "bottom" ? parent.height - height : 0)
@@ -640,7 +505,6 @@ Scope {
                                         height: barRoot.vertical ? parent.height : (barRoot.autoHideEnabled ? strip : 0)
                                     }
 
-                                    // Positioning
                                     anchors {
                                         top: barRoot.anchoredTop
                                         bottom: barRoot.anchoredBottom
@@ -648,7 +512,6 @@ Scope {
                                         right: barRoot.anchoredRight
                                     }
 
-                                    // B9.5: outer margins split into the normal axis (edgeMargin)
                                     margins {
                                         top: barRoot.windowMargins.top
                                         bottom: barRoot.windowMargins.bottom
@@ -656,11 +519,7 @@ Scope {
                                         right: barRoot.windowMargins.right
                                     }
 
-                                    // Framed mode: the ring/band is drawn by this window
-                                    // itself (single surface with the widgets); Bar.qml
-                                    // grows the window to the whole output. Declared
-                                    // BEFORE the hoverRegion content so it paints under
-                                    // the bar widgets.
+                                    // Optional screen frame (orthogonal screenFrame axis).
                                     Loader {
                                         id: frameOverlayLoader
 
@@ -670,9 +529,9 @@ Scope {
                                             screen: barRoot.screen
                                             axes: barRoot.axes
                                             barThickness: barRoot.thickness
-                                            frameColor: barRoot.resolvedSurfaceColor
-                                            frameOpacity: barRoot.barVisualOpacity
-                                            reserveEdges: !barRoot.autoHideEnabled && barRoot.axes.nonExclusive !== true
+                                            frameColor: barRoot.opaqueSurfaceColor
+                                            frameOpacity: barRoot.barBgOpacity > 0 ? barRoot.barBgOpacity : 1.0
+                                            reserveEdges: !barRoot.autoHideEnabled && barRoot.reserveSpaceAxis
                                             bleedInset: barRoot.axes.bleedInset === true
                                             hiddenForOverview: barRoot.hideForOverview
                                         }
@@ -682,12 +541,9 @@ Scope {
                                         id: hoverRegion
                                         visible: !barRoot.hideForOverview
                                         hoverEnabled: true
-                                        anchors {
-                                            fill: parent
-                                        }
+                                        anchors.fill: parent
 
                                         onContainsMouseChanged: {
-                                            // dux gapEnterSuppressed lineage: see barRoot.gapEnterSuppressed.
                                             if (!containsMouse)
                                                 barRoot.gapEnterSuppressed = false;
                                             else if (barRoot.clickThroughEnabled && barRoot.autoHideEnabled && !barRoot.mustShow)
@@ -706,55 +562,24 @@ Scope {
                                             height: barRoot.vertical ? spanHeight : spanHeight + hoverExtent * 2
                                         }
 
-                                        RoundCorner {
-                                            id: leftPillCorner
-                                            visible: !barRoot.vertical && barRoot.styleContext.showCenterPillCorners
-                                            opacity: barRoot.barVisualOpacity
-                                            x: barRoot.centerPillX - implicitSize
-                                            implicitSize: barRoot.shellRadius
-                                            color: barRoot.resolvedSurfaceColor
-                                            corner: RoundCorner.CornerEnum.TopRight
-
-                                            states: State {
-                                                name: "bottom"
-                                                when: barRoot.edge === "bottom"
-                                                AnchorChanges {
-                                                    target: leftPillCorner
-                                                    anchors.top: undefined
-                                                    anchors.bottom: contentLoader.bottom
-                                                }
-                                                PropertyChanges {
-                                                    target: leftPillCorner
-                                                    corner: RoundCorner.CornerEnum.BottomRight
-                                                }
-                                            }
-                                            AnchorChanges {
-                                                target: leftPillCorner
-                                                anchors.top: contentLoader.top
-                                                anchors.bottom: undefined
-                                            }
-                                        }
-
                                         Loader {
                                             id: contentLoader
-                                            // One content instance only: geometry is explicit so
-                                            // switching edges cannot leave a stale anchor behind.
-                                            // D4g: a single host serves both orientations — the
-                                            // content survives a flip and every axis read re-binds
-                                            // (widgets receive the orientation through the binding
-                                            // injected in BarContent.injectWidgetEntry).
-                                            // D4d: hideHold parks the slide-out through the
-                                            // autoHideDelay grace.
-                                            readonly property real slideOffset: barRoot.autoHideEnabled && !barRoot.mustShow && !barRoot.hideHold ? -barRoot.thickness : 0
-                                            // Explicit geometry, never conditional anchors: QML does
-                                            // not clear an anchor when the binding yields
-                                            // `undefined`, so a top->left->top switch used to leave
-                                            // the content 2519 wide / 1440 tall inside the window.
-                                            x: barRoot.vertical ? (barRoot.edge === "right" ? parent.width - width + slideOffset : slideOffset) : 0
-                                            y: barRoot.vertical ? 0 : (barRoot.edge === "bottom" ? parent.height - height + slideOffset : slideOffset)
-                                            width: barRoot.vertical ? barRoot.thickness : parent.width
-                                            height: barRoot.vertical ? parent.height : barRoot.thickness
-                                            opacity: barRoot.barVisualOpacity
+                                            readonly property real slideOffset: barRoot.autoHideEnabled && !barRoot.mustShow && !barRoot.hideHold
+                                                ? ((barRoot.edge === "bottom" || barRoot.edge === "right") ? (barRoot.thickness + barRoot.innerBulge) : -(barRoot.thickness + barRoot.innerBulge))
+                                                : 0
+                                            x: barRoot.vertical
+                                                ? (barRoot.edge === "right" ? parent.width - width + slideOffset : slideOffset)
+                                                : barRoot.flareStart
+                                            y: barRoot.vertical
+                                                ? barRoot.flareStart
+                                                : (barRoot.edge === "bottom" ? parent.height - height + slideOffset : slideOffset)
+                                            width: barRoot.vertical
+                                                ? barRoot.thickness
+                                                : Math.max(0, parent.width - barRoot.flareStart - barRoot.flareEnd)
+                                            height: barRoot.vertical
+                                                ? Math.max(0, parent.height - barRoot.flareStart - barRoot.flareEnd)
+                                                : barRoot.thickness
+
                                             Behavior on x {
                                                 M3.SpatialAnim {
                                                     speed: M3Motion.fast
@@ -775,113 +600,105 @@ Scope {
                                             }
                                         }
 
-                                        RoundCorner {
-                                            id: rightPillCorner
-                                            visible: !barRoot.vertical && barRoot.styleContext.showCenterPillCorners
-                                            opacity: barRoot.barVisualOpacity
-                                            x: barRoot.centerPillX + barRoot.centerPillWidth
-                                            implicitSize: barRoot.shellRadius
-                                            color: barRoot.resolvedSurfaceColor
-                                            corner: RoundCorner.CornerEnum.TopLeft
-
-                                            states: State {
-                                                name: "bottom"
-                                                when: barRoot.edge === "bottom"
-                                                AnchorChanges {
-                                                    target: rightPillCorner
-                                                    anchors.top: undefined
-                                                    anchors.bottom: contentLoader.bottom
-                                                }
-                                                PropertyChanges {
-                                                    target: rightPillCorner
-                                                    corner: RoundCorner.CornerEnum.BottomLeft
-                                                }
-                                            }
-                                            AnchorChanges {
-                                                target: rightPillCorner
-                                                anchors.top: contentLoader.top
-                                                anchors.bottom: undefined
-                                            }
-                                        }
-
-                                        // B9.4 vertical pill bridge: the Hug centre pill meets the
-                                        // screen edge at the top and bottom instead of left/right.
-                                        RoundCorner {
-                                            id: topPillCorner
-                                            visible: barRoot.vertical && barRoot.styleContext.showCenterPillCorners
-                                            opacity: barRoot.barVisualOpacity
-                                            y: barRoot.centerPillY - implicitSize
-                                            x: contentLoader.x + (barRoot.edge === "right" ? -implicitSize : contentLoader.width)
-                                            implicitSize: barRoot.shellRadius
-                                            color: barRoot.resolvedSurfaceColor
-                                            corner: barRoot.edge === "right" ? RoundCorner.CornerEnum.BottomRight : RoundCorner.CornerEnum.BottomLeft
-                                        }
-
-                                        RoundCorner {
-                                            id: bottomPillCorner
-                                            visible: barRoot.vertical && barRoot.styleContext.showCenterPillCorners
-                                            opacity: barRoot.barVisualOpacity
-                                            y: barRoot.centerPillY + (barRoot.barContent?.centerPillHeight ?? 0)
-                                            x: contentLoader.x + (barRoot.edge === "right" ? -implicitSize : contentLoader.width)
-                                            implicitSize: barRoot.shellRadius
-                                            color: barRoot.resolvedSurfaceColor
-                                            corner: barRoot.edge === "right" ? RoundCorner.CornerEnum.TopRight : RoundCorner.CornerEnum.TopLeft
-                                        }
-
-                                        // Round decorators: the strip that fuses the bar into the
-                                        // screen corner. Horizontal bars keep it below/above the
-                                        // bar; vertical bars place it on the interior side.
+                                        // Mode "inner": full-length flush continuous bar carves inner-edge concave corners.
                                         Loader {
-                                            id: roundDecorators
-                                            x: barRoot.vertical ? (barRoot.edge === "right" ? contentLoader.x - width : contentLoader.x + contentLoader.width) : 0
-                                            y: barRoot.vertical ? contentLoader.y : (barRoot.edge === "bottom" ? contentLoader.y - height : contentLoader.y + contentLoader.height)
-                                            width: barRoot.vertical ? barRoot.shellRadius : contentLoader.width
-                                            height: barRoot.vertical ? contentLoader.height : barRoot.shellRadius
-                                            opacity: barRoot.barVisualOpacity
-                                            active: barRoot.styleContext.showScreenDecorators
+                                            id: innerConcaveDecorators
+                                            active: barRoot.concave.mode === "inner"
+                                            x: barRoot.vertical
+                                                ? (barRoot.edge === "right" ? contentLoader.x - barRoot.innerBulge : contentLoader.x + contentLoader.width)
+                                                : contentLoader.x
+                                            y: barRoot.vertical
+                                                ? contentLoader.y
+                                                : (barRoot.edge === "bottom" ? contentLoader.y - barRoot.innerBulge : contentLoader.y + contentLoader.height)
+                                            width: barRoot.vertical ? barRoot.innerBulge : contentLoader.width
+                                            height: barRoot.vertical ? contentLoader.height : barRoot.innerBulge
 
                                             sourceComponent: Item {
-                                                implicitWidth: barRoot.shellRadius
-                                                implicitHeight: barRoot.shellRadius
-                                                readonly property color decoratorColor: barRoot.styleContext.decoratorUsesBackplate ? barRoot.resolvedSurfaceColor : "transparent"
+                                                readonly property real startR: barRoot.vertical
+                                                    ? (barRoot.edge === "right" ? barRoot.concave.concaveRadii.tl : barRoot.concave.concaveRadii.tr)
+                                                    : (barRoot.edge === "bottom" ? barRoot.concave.concaveRadii.tl : barRoot.concave.concaveRadii.bl)
+                                                readonly property real endR: barRoot.vertical
+                                                    ? (barRoot.edge === "right" ? barRoot.concave.concaveRadii.bl : barRoot.concave.concaveRadii.br)
+                                                    : (barRoot.edge === "bottom" ? barRoot.concave.concaveRadii.tr : barRoot.concave.concaveRadii.br)
 
                                                 RoundCorner {
-                                                    id: startCorner
-                                                    visible: barRoot.styleContext.showStartDecorator || barRoot.leftLaneCount > 0
-                                                    x: 0
+                                                    visible: parent.startR > 0
+                                                    x: barRoot.vertical && barRoot.edge === "right" ? parent.width - width : 0
                                                     y: barRoot.vertical ? 0 : (barRoot.edge === "bottom" ? parent.height - height : 0)
                                                     width: implicitSize
                                                     height: implicitSize
-                                                    implicitSize: barRoot.shellRadius
-                                                    color: parent.decoratorColor
-
-                                                    corner: barRoot.vertical ? (barRoot.edge === "right" ? RoundCorner.CornerEnum.TopRight : RoundCorner.CornerEnum.TopLeft) : (barRoot.edge === "bottom" ? RoundCorner.CornerEnum.BottomLeft : RoundCorner.CornerEnum.TopLeft)
+                                                    implicitSize: Math.round(parent.startR)
+                                                    color: barRoot.resolvedSurfaceColor
+                                                    corner: barRoot.vertical
+                                                        ? (barRoot.edge === "right" ? RoundCorner.CornerEnum.TopRight : RoundCorner.CornerEnum.TopLeft)
+                                                        : (barRoot.edge === "bottom" ? RoundCorner.CornerEnum.BottomLeft : RoundCorner.CornerEnum.TopLeft)
                                                 }
+
                                                 RoundCorner {
-                                                    id: endCorner
-                                                    visible: barRoot.styleContext.showEndDecorator || barRoot.rightLaneCount > 0
-                                                    // Mirror of startCorner: horizontal strips hug the
-                                                    // screen-right edge (parent.width - width); vertical
-                                                    // strips are shellRadius wide, so the same expression
-                                                    // lands on the screen-edge side.
-                                                    x: parent.width - width
-                                                    y: barRoot.vertical ? parent.height - height : (barRoot.edge === "bottom" ? 0 : parent.height - height)
+                                                    visible: parent.endR > 0
+                                                    x: barRoot.vertical ? (barRoot.edge === "right" ? parent.width - width : 0) : (parent.width - width)
+                                                    y: barRoot.vertical ? (parent.height - height) : (barRoot.edge === "bottom" ? parent.height - height : 0)
                                                     width: implicitSize
                                                     height: implicitSize
-                                                    implicitSize: barRoot.shellRadius
-                                                    color: parent.decoratorColor
-
-                                                    corner: barRoot.vertical ? (barRoot.edge === "right" ? RoundCorner.CornerEnum.BottomRight : RoundCorner.CornerEnum.BottomLeft) : (barRoot.edge === "bottom" ? RoundCorner.CornerEnum.BottomRight : RoundCorner.CornerEnum.TopRight)
+                                                    implicitSize: Math.round(parent.endR)
+                                                    color: barRoot.resolvedSurfaceColor
+                                                    corner: barRoot.vertical
+                                                        ? (barRoot.edge === "right" ? RoundCorner.CornerEnum.BottomRight : RoundCorner.CornerEnum.BottomLeft)
+                                                        : (barRoot.edge === "bottom" ? RoundCorner.CornerEnum.BottomRight : RoundCorner.CornerEnum.TopRight)
                                                 }
                                             }
                                         }
+
+                                        // Mode "screenFlare": inset or fitContent flush continuous bar flares outward.
+                                        readonly property Item flareBg: barRoot.barContent?.barBackgroundItem ?? null
+                                        readonly property real bgX: contentLoader.x + (hoverRegion.flareBg ? hoverRegion.flareBg.x : 0)
+                                        readonly property real bgY: contentLoader.y + (hoverRegion.flareBg ? hoverRegion.flareBg.y : 0)
+                                        readonly property real bgW: hoverRegion.flareBg ? hoverRegion.flareBg.width : contentLoader.width
+                                        readonly property real bgH: hoverRegion.flareBg ? hoverRegion.flareBg.height : contentLoader.height
+
+                                        RoundCorner {
+                                            id: startFlareCorner
+                                            visible: barRoot.concave.mode === "screenFlare" && barRoot.flareStart > 0
+                                            x: barRoot.vertical
+                                                ? (barRoot.edge === "right" ? hoverRegion.bgX + hoverRegion.bgW - width : hoverRegion.bgX)
+                                                : hoverRegion.bgX - width
+                                            y: barRoot.vertical
+                                                ? hoverRegion.bgY - height
+                                                : (barRoot.edge === "bottom" ? hoverRegion.bgY + hoverRegion.bgH - height : hoverRegion.bgY)
+                                            width: implicitSize
+                                            height: implicitSize
+                                            implicitSize: Math.round(barRoot.flareStart)
+                                            color: barRoot.resolvedSurfaceColor
+                                            corner: barRoot.vertical
+                                                ? (barRoot.edge === "right" ? RoundCorner.CornerEnum.BottomRight : RoundCorner.CornerEnum.BottomLeft)
+                                                : (barRoot.edge === "bottom" ? RoundCorner.CornerEnum.BottomRight : RoundCorner.CornerEnum.TopRight)
+                                        }
+
+                                        RoundCorner {
+                                            id: endFlareCorner
+                                            visible: barRoot.concave.mode === "screenFlare" && barRoot.flareEnd > 0
+                                            x: barRoot.vertical
+                                                ? (barRoot.edge === "right" ? hoverRegion.bgX + hoverRegion.bgW - width : hoverRegion.bgX)
+                                                : hoverRegion.bgX + hoverRegion.bgW
+                                            y: barRoot.vertical
+                                                ? hoverRegion.bgY + hoverRegion.bgH
+                                                : (barRoot.edge === "bottom" ? hoverRegion.bgY + hoverRegion.bgH - height : hoverRegion.bgY)
+                                            width: implicitSize
+                                            height: implicitSize
+                                            implicitSize: Math.round(barRoot.flareEnd)
+                                            color: barRoot.resolvedSurfaceColor
+                                            corner: barRoot.vertical
+                                                ? (barRoot.edge === "right" ? RoundCorner.CornerEnum.TopRight : RoundCorner.CornerEnum.TopLeft)
+                                                : (barRoot.edge === "bottom" ? RoundCorner.CornerEnum.BottomLeft : RoundCorner.CornerEnum.TopLeft)
+                                        }
                                     }
+
                                     CompositorBlurRegion {
                                         targetWindow: barRoot
                                         backgroundItem: barRoot.barContent?.blurPrimaryItem ?? null
                                         additionalBackgroundItems: barRoot.barContent?.blurAdditionalItems ?? []
-                                        blurEnabled: !barRoot.hideForOverview && (barRoot.axes.blurEnabled !== false) && (barRoot.barVisualOpacity > 0) && (barRoot.styleContext.showBackplateFill || barRoot.styleContext.showCenterPill || barRoot.styleContext.lanePill || !barRoot.styleContext.isFlat)
-                                        radius: barRoot.styleContext.isFloating ? PersonalizationConfig.resolvedBarShellRadius(Appearance.rounding.windowRounding, barRoot.axes) : 0
+                                        blurEnabled: !barRoot.hideForOverview && (barRoot.axes.blurEnabled === true) && (barRoot.barBgOpacity > 0 || barRoot.styleContext.capsuleEnabled)
+                                        radius: Math.max(barRoot.concave.convexRadii.tl, barRoot.concave.convexRadii.tr, barRoot.concave.convexRadii.bl, barRoot.concave.convexRadii.br)
                                     }
                                 }
                             }

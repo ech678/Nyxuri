@@ -23,7 +23,7 @@ Item {
     property real maxPageWidth: 320
     property int horizontalAlignment: Text.AlignLeft
 
-    property int fontPixelSize: NexusStyle.font.bodySmall
+    property int fontPixelSize: M3Tokens.type.baseline.bodySmall.size
     property string fontFamily: Fonts.ui
     property int fontWeight: Font.DemiBold
     property color color: Appearance.colors.colOnLayer0

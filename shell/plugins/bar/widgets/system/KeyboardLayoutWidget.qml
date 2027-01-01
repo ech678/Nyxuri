@@ -11,5 +11,4 @@ AtomicBarPillWidget {
     icon: "language"
     text: KeyboardLayoutService.currentLayoutCode || KeyboardLayoutService.currentLayoutName || "EN"
     tooltipText: KeyboardLayoutService.currentLayoutName || I18n.tr("Keyboard layout")
-    onActivated: CompositorDriver.switchKeyboardLayout()
 }

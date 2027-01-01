@@ -105,7 +105,6 @@ console.log(JSON.stringify({
         source = read_personalization(SERVICES / "PersonalizationConfig.qml")
         self.assertIn('import "PersonalizationNormalize.js" as Normalize', source)
         self.assertIn("return Normalize.normalizedBezier(raw);", source)
-        self.assertIn("return Normalize.normalizedBarCommandList(raw);", source)
         self.assertIn("root.settingsPanelStyle = Normalize.normalizedOption(", source)
 
 

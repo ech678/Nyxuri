@@ -85,7 +85,7 @@ StyledPopup {
         Layout.fillWidth: true
         implicitWidth: 145
         implicitHeight: cardContent.implicitHeight + 20
-        radius: Appearance.rounding.small
+        radius: M3Tokens.shape.small
         color: Appearance.colors.colSurfaceContainerLow
 
         ColumnLayout {
@@ -102,14 +102,14 @@ StyledPopup {
 
                 MaterialSymbol {
                     text: card.iconName
-                    iconSize: NexusStyle.font.bodyLarge * BarScale.font
+                    iconSize: M3Tokens.type.baseline.bodyLarge.size * BarScale.font
                     color: card.accentColor
                 }
 
                 StyledText {
                     text: card.label
                     color: Appearance.colors.colOnSurfaceVariant
-                    font.pixelSize: NexusStyle.font.bodySmall * BarScale.font
+                    font.pixelSize: M3Tokens.type.baseline.bodySmall.size * BarScale.font
                     font.weight: Font.Medium
                 }
 
@@ -121,7 +121,7 @@ StyledPopup {
             StyledText {
                 text: root.formatRate(card.speed)
                 color: Appearance.colors.colOnSurfaceVariant
-                font.pixelSize: NexusStyle.font.bodyLarge * BarScale.font
+                font.pixelSize: M3Tokens.type.baseline.bodyLarge.size * BarScale.font
                 font.weight: Font.DemiBold
                 font.features: {
                     "tnum": 1
@@ -132,7 +132,7 @@ StyledPopup {
                 text: `${root.formatTotal(card.total)} ${I18n.tr("this session")}`
                 color: Appearance.colors.colOnSurfaceVariant
                 opacity: 0.6
-                font.pixelSize: NexusStyle.font.labelSmall * BarScale.font
+                font.pixelSize: M3Tokens.type.baseline.labelSmall.size * BarScale.font
             }
         }
     }
@@ -150,7 +150,7 @@ StyledPopup {
             MaterialShapeWrappedMaterialSymbol {
                 shape: MaterialShape.Shape.Circle
                 text: root.materialSymbol
-                iconSize: NexusStyle.font.bodyLarge * BarScale.font
+                iconSize: M3Tokens.type.baseline.bodyLarge.size * BarScale.font
                 implicitSize: 36
                 color: Appearance.colors.colPrimaryContainer
                 colSymbol: Appearance.colors.colPrimary
@@ -162,7 +162,7 @@ StyledPopup {
 
                 StyledText {
                     text: root.connectionName
-                    font.pixelSize: NexusStyle.font.bodyLarge * BarScale.font
+                    font.pixelSize: M3Tokens.type.baseline.bodyLarge.size * BarScale.font
                     font.weight: Font.Medium
                     color: Appearance.colors.colOnSurfaceVariant
                     elide: Text.ElideRight
@@ -171,7 +171,7 @@ StyledPopup {
 
                 StyledText {
                     text: root.connectionDetails
-                    font.pixelSize: NexusStyle.font.bodySmall * BarScale.font
+                    font.pixelSize: M3Tokens.type.baseline.bodySmall.size * BarScale.font
                     color: Appearance.colors.colOnSurfaceVariant
                     opacity: 0.6
                 }

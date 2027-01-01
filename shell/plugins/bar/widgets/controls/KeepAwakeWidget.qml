@@ -11,5 +11,4 @@ AtomicBarPillWidget {
     text: IdleInhibitorService.isInhibited ? I18n.tr("On") : ""
     tooltipText: IdleInhibitorService.isInhibited ? I18n.tr("Keep awake active") : I18n.tr("Keep awake off")
     activeTint: IdleInhibitorService.isInhibited
-    onActivated: IdleInhibitorService.toggle()
 }

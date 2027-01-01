@@ -108,13 +108,13 @@ console.log(JSON.stringify({
     def test_pill_scroll_maps_are_single_sourced(self):
         out = run_engine("""
 console.log(JSON.stringify({
-  pills: shouldPaintMaterialPill("clock", {styleContext: {tint: true}}),
-  noTint: shouldPaintMaterialPill("clock", {styleContext: {tint: false}}),
-  black: ["workspaces", "separator", "island", "powerButton"].map(name => shouldPaintMaterialPill(name, {styleContext: {tint: true}})),
-  overrideFalse: shouldPaintMaterialPill("probe.widget", {styleContext: {tint: true}, materialPillOverride: () => false}),
-  overrideTrue: shouldPaintMaterialPill("workspaces", {styleContext: {tint: true}, materialPillOverride: () => true}),
-  overrideUntinted: shouldPaintMaterialPill("probe.widget", {styleContext: {tint: false}, materialPillOverride: () => true}),
-  overrideUndefined: shouldPaintMaterialPill("probe.widget", {styleContext: {tint: true}, materialPillOverride: () => undefined}),
+  pills: shouldPaintMaterialPill("clock", {styleContext: {capsuleTint: true}}),
+  noTint: shouldPaintMaterialPill("clock", {styleContext: {capsuleTint: false}}),
+  black: ["workspaces", "separator", "island", "powerButton"].map(name => shouldPaintMaterialPill(name, {styleContext: {capsuleTint: true}})),
+  overrideFalse: shouldPaintMaterialPill("probe.widget", {styleContext: {capsuleTint: true}, materialPillOverride: () => false}),
+  overrideTrue: shouldPaintMaterialPill("workspaces", {styleContext: {capsuleTint: true}, materialPillOverride: () => true}),
+  overrideUntinted: shouldPaintMaterialPill("probe.widget", {styleContext: {capsuleTint: false}, materialPillOverride: () => true}),
+  overrideUndefined: shouldPaintMaterialPill("probe.widget", {styleContext: {capsuleTint: true}, materialPillOverride: () => undefined}),
   icons: ["brightness", "volume", "workspace", "content", "other"].map(getScrollIcon),
   tips: ["brightness", "volume", "workspace", "content", "other"].map(scrollTooltipKey)
 }));
@@ -138,8 +138,8 @@ console.log(JSON.stringify({
     def test_content_host_delegates_and_keeps_contracts(self):
         content = CONTENT_QML.read_text(encoding="utf-8")
         overflow = OVERFLOW_JS.read_text(encoding="utf-8")
-        self.assertIn('import "../common/BarLayoutEngine.js" as BarLayoutEngine', content)
-        self.assertIn('import "../common/BarOverflow.js" as BarOverflow', content)
+        self.assertIn('import "../common/lib/BarLayoutEngine.js" as BarLayoutEngine', content)
+        self.assertIn('import "../common/lib/BarOverflow.js" as BarOverflow', content)
         for call in (
             "return BarLayoutEngine.primaryImplicit(layout, root.vertical);",
             "return BarOverflow.measure(entries, repeater, zone, root, BarLayoutEngine, OverflowLayout);",
@@ -182,12 +182,12 @@ console.log(JSON.stringify({
             "paintMaterialPill: root.shouldPaintMaterialPill(modelData)",
             "bgColor: root.getMaterialPillColor(modelData)",
             "pillPalette: root.capsulePaint(modelData).palette",
-            'BarClickActions.dispatch(action, command, "bar:empty-click")',
+            'BarClickActions.dispatch(spec, "bar:dead-zone", { screen: root.screen })',
         ):
             self.assertIn(token, content)
         capsule = bar_path("BarCapsule.qml").read_text(encoding="utf-8")
         for token in (
-            'BarClickActions.option(entry ? entry.widgetId : "", entry, "rightClickAction")',
+            "BarClickActions.resolveBindings(",
             "property string pillPalette: \"\"",
             "BarPalette.pillInk(root.pillPalette, M3Tokens.color, ColorUtils)",
         ):

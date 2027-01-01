@@ -137,7 +137,7 @@ Item {
             visible: !root.hideDate
             color: Appearance.colors.colPrimary
             font.family: Fonts.ui
-            font.pixelSize: NexusStyle.font.bodySmall
+            font.pixelSize: M3Tokens.type.baseline.bodySmall.size
             font.bold: true
             anchors.verticalCenter: parent.verticalCenter
         }
@@ -242,7 +242,7 @@ Item {
                     text: modelData
                     color: Appearance.colors.colPrimary
                     font.family: Fonts.ui
-                    font.pixelSize: NexusStyle.font.bodySmall
+                    font.pixelSize: M3Tokens.type.baseline.bodySmall.size
                     font.bold: true
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
@@ -277,7 +277,7 @@ Item {
                 font.hintingPreference: Fonts.hintingPreference
                 color: Appearance.colors.colPrimary
                 font.family: root.clockFamily
-                font.pixelSize: NexusStyle.font.titleLarge
+                font.pixelSize: M3Tokens.type.baseline.titleLarge.size
                 font.weight: Font.Black
                 font.letterSpacing: -1.5
                 font.variableAxes: root.verticalClockAxes
@@ -316,7 +316,7 @@ Item {
                 font.hintingPreference: Fonts.hintingPreference
                 color: Appearance.colors.colPrimary
                 font.family: root.clockFamily
-                font.pixelSize: NexusStyle.font.titleLarge
+                font.pixelSize: M3Tokens.type.baseline.titleLarge.size
                 font.weight: Font.Black
                 font.letterSpacing: -1.5
                 font.variableAxes: root.verticalClockAxes
@@ -333,7 +333,7 @@ Item {
                 font.hintingPreference: Fonts.hintingPreference
                 color: Appearance.colors.colPrimary
                 font.family: root.clockFamily
-                font.pixelSize: NexusStyle.font.bodyMedium
+                font.pixelSize: M3Tokens.type.baseline.bodyMedium.size
                 font.weight: Font.Black
                 font.letterSpacing: -2
                 font.variableAxes: root.verticalClockAxes

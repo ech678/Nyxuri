@@ -144,8 +144,48 @@ Item {
             first: true
             text: I18n.tr("Lanes & capsule groups")
             showReset: true
-            resetText: I18n.tr("Reset widgets to default")
+            resetText: PersonalizationConfig.selectedMonitorMatch !== "" ? I18n.tr("Inherit base lanes") : I18n.tr("Reset widgets to default")
             onResetRequested: PersonalizationConfig.resetBarLanes()
+        }
+
+        M3.Surface {
+            visible: PersonalizationConfig.selectedMonitorMatch !== ""
+            Layout.fillWidth: true
+            Layout.bottomMargin: M3Tokens.spacing.small
+            implicitHeight: monBannerRow.implicitHeight + M3Tokens.padding.small * 2
+            radius: M3Tokens.shape.medium
+            surfaceColor: PersonalizationConfig.selectedMonitorHasLanesOverride() ? M3Tokens.color.m3primaryContainer : M3Tokens.color.m3surfaceContainerHigh
+            animateRadius: false
+
+            RowLayout {
+                id: monBannerRow
+                anchors.fill: parent
+                anchors.margins: M3Tokens.padding.small
+                spacing: M3Tokens.spacing.small
+
+                MaterialSymbol {
+                    text: "monitor"
+                    iconSize: M3Tokens.size.iconS
+                    color: PersonalizationConfig.selectedMonitorHasLanesOverride() ? M3Tokens.color.m3onPrimaryContainer : M3Tokens.color.m3onSurfaceVariant
+                }
+
+                M3.Label {
+                    Layout.fillWidth: true
+                    role: "bodySmall"
+                    color: PersonalizationConfig.selectedMonitorHasLanesOverride() ? M3Tokens.color.m3onPrimaryContainer : M3Tokens.color.m3onSurfaceVariant
+                    text: PersonalizationConfig.selectedMonitorHasLanesOverride()
+                        ? I18n.tr("Custom widget layout for %1").arg(PersonalizationConfig.selectedMonitorMatch)
+                        : I18n.tr("Inheriting base bar layout on %1 — edit any widget to fork").arg(PersonalizationConfig.selectedMonitorMatch)
+                }
+
+                M3.Button {
+                    visible: PersonalizationConfig.selectedMonitorHasLanesOverride()
+                    size: "xs"
+                    variant: "text"
+                    text: I18n.tr("Restore inherit")
+                    onClicked: PersonalizationConfig.clearBarMonitorLanes()
+                }
+            }
         }
 
         M3.Label {

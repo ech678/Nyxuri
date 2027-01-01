@@ -183,81 +183,45 @@ Singleton {
     property string iconTheme: ""
     readonly property var islandSatelliteOptions: root._localizedOptions(PersonalizationOptions.islandSatelliteOptions)
     readonly property var islandBadgeModeOptions: root._localizedOptions(PersonalizationOptions.islandBadgeModeOptions)
-    // D4c: the bar-level axes live on the [[bar.configs]] entry
-    // (normalizeBarAxes); the properties below are derived views so every
-    // path. Setters write through withBarConfigs — nothing assigns these.
+    // Orthogonal Noctalia v5 bar axes live on each [[bar.configs]] entry
+    // (plus sparse monitorOverrides). Derived views below read activeBarConfig()
+    // which overlays selectedMonitorMatch when editing a per-monitor override.
     readonly property string barPosition: root.activeBarConfig().axes.position
-    // Screen filter for the bar windows. Empty list = every screen (end4
-    // semantics); names come from Quickshell.screens.
     readonly property var barScreenList: root.activeBarConfig().axes.screenList
-    readonly property bool barTint: root.activeBarConfig().axes.tint
-    readonly property var barWidgetStyleOptions: root._localizedOptions(PersonalizationOptions.barWidgetStyleOptions)
-    readonly property var barCapsuleRadiusOptions: root._localizedOptions(PersonalizationOptions.barCapsuleRadiusOptions)
-    function barStyleBoostFor(axes) { return PersonalizationBarStyle.barStyleBoostFor(axes); }
-    function resolvedBarHeight(axes) { return PersonalizationBarStyle.resolvedBarHeight(axes); }
-    function resolvedVerticalBarWidth(axes) { return PersonalizationBarStyle.resolvedVerticalBarWidth(axes); }
-    // D-8: Only edge-hugging lane pills keep the +4 boost for their internal
-    // outward corners. Float's edge gap is carried directly by edgeMargin /
-    // sideMargin in the window layer.
-    readonly property real barStyleHeightBoost: root.barStyleBoostFor(root.barAxes)
+    readonly property bool barTint: root.activeBarConfig().axes.capsuleTint
+    readonly property var barCapsuleJoinOptions: root._localizedOptions(PersonalizationOptions.barCapsuleJoinOptions)
+    readonly property var barLayerOptions: root._localizedOptions(PersonalizationOptions.barLayerOptions)
+    function resolvedBarThickness(axes) { return PersonalizationBarStyle.resolvedBarThickness(axes); }
+    function resolvedBarHeight(axes) { return PersonalizationBarStyle.resolvedBarThickness(axes); }
+    function resolvedVerticalBarWidth(axes) { return PersonalizationBarStyle.resolvedBarThickness(axes); }
     Binding {
         target: Appearance
         property: "barStyleBoost"
-        value: {
-            root._modulesBound;
-            return root.barStyleHeightBoost;
-        }
+        value: 0
         restoreMode: Binding.RestoreNone
     }
     readonly property var barGroupColorOptions: root._localizedOptions(PersonalizationOptions.barGroupColorOptions)
-    // Per-widget style overrides (right-click style editor) ride the lane
-    // entries themselves since D4c (plain entry overrides: color /
-    // Tray contract (ROADMAP B9.1). Pinning is tray-domain shared STATE, not
-    // a per-instance aesthetic: pinned ids keep a permanent slot, and
-    // invertPinnedItems swaps the two groups (the stored list is the hidden
-    // set). The per-instance tray axes (tintIcons/hidePassive/showItemId)
-    // moved to lane-entry overrides (D4b, BarWidgetDefaults.tray).
     property var barTrayPinnedItems: []
     property bool barTrayInvertPinnedItems: true
-    // Bar-domain shared media player filter ([bar.media]): applies to both
-    // the bar media widget and the Dynamic Island media face, while keeping
-    // Sidebar / Lock screen media surfaces unfiltered.
     property bool barMediaBlockBrowsers: false
     property var barMediaBlockedPlayers: []
-    readonly property int defaultBarThickness: BarDefaults.DEFAULTS.barThickness
-    readonly property int barThickness: root.activeBarConfig().axes.barThickness
-    onBarThicknessChanged: Appearance.barThickness = root.barThickness
-    // B9.4: vertical thickness is a separate axis (ROADMAP B-2). It used to
-    // reuse `barThickness`, which made the left/right edges impossible to tune
-    // apart from the top/bottom one.
-    readonly property int defaultBarVerticalThickness: BarDefaults.DEFAULTS.verticalThickness
-    readonly property int barVerticalThickness: root.activeBarConfig().axes.verticalThickness
-    onBarVerticalThicknessChanged: Appearance.verticalBarThickness = root.barVerticalThickness
-    // B9.5 outer margins: distance from the screen edge (normal axis) and the
-    // inset at both ends (along the bar). 0 keeps the end4 edge-flush baseline;
-    // they are separate from the internal lane inset. sideMarginPercent
-    // (D4c) is the each-side margin in percent of the screen: 0 keeps full
-    // width, a nonzero value centers the bar on the remaining span.
-    readonly property int barEdgeMargin: root.activeBarConfig().axes.edgeMargin
-    // Full normalized axes view for the D4c consumers (Bar window geometry,
-    // BarContent/BarGroup chrome resolve through BarDefaults).
+    readonly property int defaultBarThickness: BarDefaults.DEFAULTS.thickness
+    readonly property int barThickness: root.activeBarConfig().axes.thickness
+    onBarThicknessChanged: {
+        Appearance.barThickness = root.barThickness;
+        Appearance.verticalBarThickness = root.barThickness;
+    }
+    readonly property int barEdgeMargin: root.activeBarConfig().axes.marginEdge
     readonly property var barAxes: root.activeBarConfig().axes
 
-    // D4e: per-entry style context. Window hosts resolve THEIR bar's axes
-    // through this (multi-bar); the parameterless views above stay on the
-    // settings-facing entry.
-    function barStyleContextOf(axes) { return PersonalizationBarStyle.barStyleContextOf(axes); }
-    function resolvedBarSideMargin(axes) { return PersonalizationBarStyle.resolvedBarSideMargin(axes); }
-    function resolvedBarSpacing(isVertical, axes) { return PersonalizationBarStyle.resolvedBarSpacing(isVertical, axes); }
-    function resolvedBarInnerPadding(axes) { return PersonalizationBarStyle.resolvedBarInnerPadding(axes); }
-    function resolvedBarWidgetPadding(paintMaterialPill, axes) { return PersonalizationBarStyle.resolvedBarWidgetPadding(paintMaterialPill, axes); }
-    function resolvedBarShellRadius(styleRadius, axes) { return PersonalizationBarStyle.resolvedBarShellRadius(styleRadius, axes); }
-    function resolvedBarAxisColor(name, baseColor, opacity) { return PersonalizationBarStyle.resolvedBarAxisColor(name, baseColor, opacity); }
+    function resolvedBarSpacing(axes) { return PersonalizationBarStyle.resolvedBarSpacing(axes); }
+    function resolvedBarPadding(axes) { return PersonalizationBarStyle.resolvedBarPadding(axes); }
+    function resolvedCapsulePadding(axes) { return PersonalizationBarStyle.resolvedCapsulePadding(axes); }
+    function resolvedBarMarginEnds(axes, axisLength) { return PersonalizationBarStyle.resolvedBarMarginEnds(axes, axisLength); }
+    function resolvedColorSpec(name, fallbackColor) { return PersonalizationBarStyle.resolvedColorSpec(name, fallbackColor); }
     function resolvedBarSurfaceColor(baseColor, axes) { return PersonalizationBarStyle.resolvedBarSurfaceColor(baseColor, axes); }
-    function barWidgetOutlineWidth(baselineWidth, axes) { return PersonalizationBarStyle.barWidgetOutlineWidth(baselineWidth, axes); }
-    function barWidgetOutlineColor(baselineColor, axes) { return PersonalizationBarStyle.barWidgetOutlineColor(baselineColor, axes); }
-    function barSurfaceBorderWidth(baselineWidth, axes) { return PersonalizationBarStyle.barSurfaceBorderWidth(baselineWidth, axes); }
-    function barSurfaceBorderColor(baselineColor, axes) { return PersonalizationBarStyle.barSurfaceBorderColor(baselineColor, axes); }
+    function barSurfaceBorderWidth(axes) { return PersonalizationBarStyle.barSurfaceBorderWidth(axes); }
+    function barSurfaceBorderColor(fallbackColor, axes) { return PersonalizationBarStyle.barSurfaceBorderColor(fallbackColor, axes); }
     // D4a bar customization engine: the single truth is barConfigs (the
     // [[bar.configs]] array). D4e lifts the single-bar gate: every entry
     // normalizes, persists and instantiates (the window layer multiplies
@@ -289,6 +253,8 @@ Singleton {
     // instantiates EVERY entry; selection is an editor concern, never a
     // runtime gate.
     property string selectedBarId: ""
+    // Session-only per-monitor override target ("" = base bar config).
+    property string selectedMonitorMatch: ""
 
     // Lane entry views (hosts and the settings cards consume these).
     readonly property var barLayoutEntriesLeft: root.laneEntries("left")
@@ -950,23 +916,32 @@ Singleton {
         setValue("desktopCardGridVisibleWhileDragging", !!value);
     }
 
-    // D4c: bar-level axes write through the configs entry (clone-edit-
-    // reassign + save, the D4a lane machinery). The normalize helpers are
-    // the same ones normalizeBarAxes applies on load, so a write can never
-    // smuggle an out-of-range value into storage.
+    // Orthogonal Noctalia v5 axis writer: writes to the selected bar's base
+    // axes, OR to monitorOverrides[selectedMonitorMatch].axes when editing a
+    // per-monitor override.
     function setBarAxis(key, value) {
+        const match = typeof root.selectedMonitorMatch === "string" ? root.selectedMonitorMatch : "";
         return PersonalizationBar.withBarConfigs(config => {
-            if (config.axes[key] === value)
+            if (match !== "") {
+                const ovr = PersonalizationBar.ensureMonitorOverride(config, match);
+                if (JSON.stringify(ovr.axes[key]) === JSON.stringify(value))
+                    return false;
+                ovr.axes[key] = value;
+                return true;
+            }
+            if (JSON.stringify(config.axes[key]) === JSON.stringify(value))
                 return false;
             config.axes[key] = value;
             return true;
         });
     }
 
-    // D4g 批四: lanes that equal the CURRENT orientation's defaults are
-    // "not customized" — a position flip re-resolves them from the
-    // incoming orientation's defaults (top<->rail swaps the lane set
-    // live; a customized bar keeps its lanes).
+    function resetBarAxis(key) {
+        if (root.selectedMonitorMatch !== "")
+            return PersonalizationBar.clearBarMonitorAxis(key);
+        return root.setBarAxis(key, BarDefaults.DEFAULTS[key]);
+    }
+
     function barLanesMatchOrientationDefaults() {
         const config = root.activeBarConfig();
         if (!config)
@@ -981,145 +956,50 @@ Singleton {
     }
 
     function setBarPosition(value) {
-        const stock = root.barLanesMatchOrientationDefaults();
+        const isBase = root.selectedMonitorMatch === "";
+        const stock = isBase && root.barLanesMatchOrientationDefaults();
         const changed = root.setBarAxis("position", normalizedEdgePosition(value));
         if (changed && stock)
             root.resetBarLanes();
         return changed;
     }
 
-    function setBarBackplate(value) {
-        setBarAxis("backplate", value === true);
+    function setBarLayer(value) {
+        const v = String(value || "");
+        setBarAxis("layer", BarDefaults.LAYERS.indexOf(v) !== -1 ? v : BarDefaults.DEFAULTS.layer);
     }
 
-    function setBarLanePill(value) {
-        setBarAxis("lanePill", value === true);
-    }
-
-    function setBarTint(value) {
-        setBarAxis("tint", value === true);
-    }
-
-    function setBarWidgetStyle(value) {
-        const style = String(value);
-        setBarAxis("widgetStyle", BarDefaults.WIDGET_STYLES.indexOf(style) !== -1 ? style : BarDefaults.DEFAULTS.widgetStyle);
-    }
-
-    function setBarHoverHighlight(value) {
-        setBarAxis("hoverHighlight", value !== false);
-    }
-
-    function setBarCapsuleRadius(value) {
-        setBarAxis("capsuleRadius", BarDefaults.CAPSULE_RADII.indexOf(String(value)) !== -1 ? String(value) : BarDefaults.DEFAULTS.capsuleRadius);
-    }
-
-    function setBarWidgetRadius(value) {
-        setBarAxis("widgetRadius", root.clampedBarSentinelInt(value, BarDefaults.DEFAULTS.widgetRadius, 0, 32));
-    }
-
-    function setBarShellMode(value) {
-        const raw = String(value || "");
-        const mode = BarDefaults.SHELL_MODES.indexOf(raw) !== -1 ? raw : BarDefaults.DEFAULTS.shellMode;
-        return PersonalizationBar.withBarConfigs(config => {
-            let changed = false;
-            if (config.axes.shellMode !== mode) {
-                config.axes.shellMode = mode;
-                changed = true;
-            }
-            if (mode === "floating" && config.axes.edgeMargin <= 0) {
-                config.axes.edgeMargin = 8;
-                changed = true;
-            } else if (mode === "standard" && config.axes.edgeMargin !== 0) {
-                config.axes.edgeMargin = 0;
-                changed = true;
-            }
-            return changed;
-        });
-    }
-
-    function setBarFrameThickness(value) {
-        setBarAxis("frameThickness", root.clampedBarInt(value, 4, 32, BarDefaults.DEFAULTS.frameThickness));
-    }
-
-    function setBarFrameRadius(value) {
-        setBarAxis("frameRadius", root.clampedBarInt(value, 0, 32, BarDefaults.DEFAULTS.frameRadius));
-    }
-
-    function setBarOuterCorners(value) {
-        setBarAxis("outerCorners", value !== false);
-    }
-
-    function setBarShadowEnabled(value) {
-        setBarAxis("shadowEnabled", value === true);
-    }
-
-    function setBarShadowOpacity(value) {
-        const numeric = Number(value);
-        setBarAxis("shadowOpacity", isFinite(numeric) ? Math.max(0.05, Math.min(1, Math.round(numeric * 100) / 100)) : BarDefaults.DEFAULTS.shadowOpacity);
-    }
-
-    function setBarNonExclusive(value) {
-        setBarAxis("nonExclusive", value === true);
-    }
-
-    function setBarAutoShowDelay(value) {
-        setBarAxis("autoShowDelay", root.clampedBarInt(value, 0, 1000, BarDefaults.DEFAULTS.autoShowDelay));
-    }
-
-    function setBarHideOnOverview(value) {
-        setBarAxis("hideOnOverview", value === true);
-    }
-
-    function setBarBleedInset(value) {
-        setBarAxis("bleedInset", value === true);
-    }
-
-    function setBarReverseScroll(value) {
-        setBarAxis("reverseScroll", value === true);
-    }
-
-    function setBarScrollWrap(value) {
-        setBarAxis("scrollWrap", value !== false);
-    }
-
-    function normalizedBarCommandList(raw) {
-        return Normalize.normalizedBarCommandList(raw);
-    }
-
-    function setBarMiddleClickAction(value) {
-        setBarAxis("middleClickAction", BarDefaults.CLICK_ACTIONS.indexOf(String(value)) !== -1 ? String(value) : "none");
-    }
-
-    function setBarMiddleClickCommand(value) {
-        setBarAxis("middleClickCommand", root.normalizedBarCommandList(value));
-    }
-
-    function setBarRightClickAction(value) {
-        setBarAxis("rightClickAction", BarDefaults.CLICK_ACTIONS.indexOf(String(value)) !== -1 ? String(value) : "none");
-    }
-
-    function setBarRightClickCommand(value) {
-        setBarAxis("rightClickCommand", root.normalizedBarCommandList(value));
-    }
-
-    function setBarGroupColor(value) {
-        const str = String(value || "");
-        setBarAxis("groupColor", BarDefaults.isCustomColor(str) ? str : normalizedOption(root.barGroupColorOptions, str, "layer1"));
+    function setBarReserveSpace(value) {
+        setBarAxis("reserveSpace", value !== false);
     }
 
     function setBarAutoHide(value) {
         setBarAxis("autoHide", value === true);
     }
 
-    // D4h behavior additions (bar-config.md D4h). The three-state picker
-    // routes through setBarAutoHideMode; each setter stays single-key so the
-    // sparse writer sees one deviation per axis.
     function setBarAutoHideSmart(value) {
         setBarAxis("autoHideSmart", value === true);
     }
 
-    function setBarPushWindows(value) {
-        setBarAxis("pushWindows", value === true);
+    function setBarAutoHideMode(mode) {
+        setBarAutoHide(mode === "on");
+        setBarAutoHideSmart(mode === "smart");
+    }
+
+    function setBarAutoHideDelay(value) {
+        setBarAxis("autoHideDelay", root.clampedBarInt(value, 0, 600000, 0));
+    }
+
+    function setBarAutoShowDelay(value) {
+        setBarAxis("autoShowDelay", root.clampedBarInt(value, 0, 1000, 0));
+    }
+
+    function setBarAutoHideStrict(value) {
+        setBarAxis("autoHideStrict", value === true);
+    }
+
+    function setBarAutoHideReserveSpace(value) {
+        setBarAxis("autoHideReserveSpace", value === true);
     }
 
     function setBarSuperReveal(value) {
@@ -1130,87 +1010,56 @@ Singleton {
         setBarAxis("peekOnWorkspaceSwitch", value === true);
     }
 
-    // "off" | "on" | "smart" -> the two storage keys. setBarAxis already
-    // minimal-writes, so a mode flip costs at most two deviations.
-    function setBarAutoHideMode(mode) {
-        setBarAutoHide(mode === "on" || mode === "smart");
-        setBarAutoHideSmart(mode === "smart");
+    function setBarHideOnFullscreen(value) {
+        setBarAxis("hideOnFullscreen", value === true);
+    }
+
+    function setBarHideOnOverview(value) {
+        setBarAxis("hideOnOverview", value === true);
     }
 
     function setBarScreenList(value) {
         setBarAxis("screenList", root.normalizedScreenList(Array.isArray(value) ? value : []));
     }
 
+    // Geometry & margins
     function setBarThickness(value) {
-        setBarAxis("barThickness", root.clampedBarInt(value, 20, 64, root.defaultBarThickness));
+        setBarAxis("thickness", root.clampedBarInt(value, 10, 120, BarDefaults.DEFAULTS.thickness));
     }
 
-    function setBarVerticalThickness(value) {
-        setBarAxis("verticalThickness", root.clampedBarInt(value, 20, 64, root.defaultBarVerticalThickness));
+    function setBarMarginEdge(value) {
+        setBarAxis("marginEdge", root.clampedBarInt(value, 0, 64, BarDefaults.DEFAULTS.marginEdge));
     }
 
-    function setBarEdgeMargin(value) {
-        const margin = root.normalizedBoundedInt(value, BarDefaults.DEFAULTS.edgeMargin, 0, 48);
-        return PersonalizationBar.withBarConfigs(config => {
-            let changed = false;
-            if (config.axes.edgeMargin !== margin) {
-                config.axes.edgeMargin = margin;
-                changed = true;
-            }
-            if (config.axes.shellMode !== "framed") {
-                const targetMode = margin > 0 ? "floating" : "standard";
-                if (config.axes.shellMode !== targetMode) {
-                    config.axes.shellMode = targetMode;
-                    changed = true;
-                }
-            }
-            return changed;
-        });
+    function setBarMarginEnds(value) {
+        setBarAxis("marginEnds", BarDefaults.parseLengthSpec(value, BarDefaults.DEFAULTS.marginEnds));
     }
 
-    function setBarInnerMargin(value) {
-        setBarAxis("innerMargin", root.normalizedBoundedInt(value, BarDefaults.DEFAULTS.innerMargin, 0, 48));
+    function setBarMarginOppositeEdge(value) {
+        setBarAxis("marginOppositeEdge", root.clampedBarInt(value, 0, 64, BarDefaults.DEFAULTS.marginOppositeEdge));
     }
 
-    function setBarSideMargin(value) {
-        setBarAxis("sideMargin", root.clampedBarSentinelInt(value, -1, 0, 96));
+    function setBarFitContent(value) {
+        setBarAxis("fitContent", value === true);
     }
 
-    // D4c named axis setters (the settings page calls these; every value
-    // passes the same clamps as the load normalizer, so storage can never
-    // hold an out-of-range value no matter which door wrote it).
-    function setBarSideMarginPercent(value) {
-        setBarAxis("sideMarginPercent", root.normalizedBoundedInt(value, 0, 0, 49));
+    function setBarPadding(value) {
+        setBarAxis("padding", root.clampedBarInt(value, 0, 80, BarDefaults.DEFAULTS.padding));
     }
 
-    function setBarSpacing(value) {
-        setBarAxis("spacing", root.clampedBarSentinelInt(value, -1, 0, 64));
+    function setBarWidgetSpacing(value) {
+        setBarAxis("widgetSpacing", root.clampedBarInt(value, 0, 32, BarDefaults.DEFAULTS.widgetSpacing));
     }
 
-    function setBarInnerPadding(value) {
-        setBarAxis("innerPadding", root.clampedBarSentinelInt(value, -1, 0, 64));
-    }
-
-    function setBarWidgetPadding(value) {
-        setBarAxis("widgetPadding", root.clampedBarSentinelInt(value, -1, 0, 32));
-    }
-
-    function setBarSquareCorners(value) {
-        setBarAxis("squareCorners", value === true);
-    }
-
-    function setBarRadius(value) {
-        setBarAxis("radius", root.clampedBarSentinelInt(value, -1, 0, 32));
+    // Scale & typography (Noctalia 2-scale model)
+    function setBarScale(value) {
+        const numeric = Number(value);
+        setBarAxis("scale", isFinite(numeric) ? Math.max(0.5, Math.min(3.0, Math.round(numeric * 100) / 100)) : 1.0);
     }
 
     function setBarFontScale(value) {
         const numeric = Number(value);
-        setBarAxis("fontScale", isFinite(numeric) ? Math.max(0.5, Math.min(2.0, Math.round(numeric * 100) / 100)) : 1);
-    }
-
-    function setBarIconScale(value) {
-        const numeric = Number(value);
-        setBarAxis("iconScale", isFinite(numeric) ? Math.max(0.5, Math.min(2.0, Math.round(numeric * 100) / 100)) : 1);
+        setBarAxis("fontScale", isFinite(numeric) ? Math.max(0.5, Math.min(3.0, Math.round(numeric * 100) / 100)) : 1.0);
     }
 
     function setBarFontFamily(value) {
@@ -1224,112 +1073,153 @@ Singleton {
         setBarAxis("fontWeight", allowed.indexOf(numeric) !== -1 ? numeric : -1);
     }
 
-    function applyBarDensityPreset(level) {
-        const preset = DensityPresets.values("bar", String(level || ""));
-        const keys = Object.keys(preset);
-        if (keys.length === 0)
-            return false;
-        return PersonalizationBar.withBarConfigs(config => {
-            let changed = false;
-            keys.forEach(key => {
-                if (config.axes[key] !== preset[key]) {
-                    config.axes[key] = preset[key];
-                    changed = true;
-                }
-            });
-            return changed;
-        });
+    // Bar canvas, corners & effects
+    function setBarSplitSections(value) {
+        setBarAxis("splitSections", value === true);
     }
 
-    function setBarOpacity(value) {
+    function setBarBackgroundOpacity(value) {
         const numeric = Number(value);
-        setBarAxis("barOpacity", isFinite(numeric) ? Math.max(0, Math.min(1, Math.round(numeric * 100) / 100)) : 1);
-    }
-
-    function setBarBlurEnabled(value) {
-        setBarAxis("blurEnabled", value !== false);
+        setBarAxis("backgroundOpacity", isFinite(numeric) ? Math.max(0, Math.min(1, Math.round(numeric * 100) / 100)) : BarDefaults.DEFAULTS.backgroundOpacity);
     }
 
     function setBarSurfaceColor(value) {
-        setBarAxis("surfaceColor", typeof value === "string" && value.length > 0 && value.length <= 32 ? value : "default");
-    }
-
-    function setBarSurfaceTransparency(value) {
-        const numeric = Number(value);
-        setBarAxis("surfaceTransparency", !isFinite(numeric) || numeric < 0 ? -1 : Math.max(0, Math.min(1, Math.round(numeric * 100) / 100)));
-    }
-
-    function setBarBorderEnabled(value) {
-        setBarAxis("borderEnabled", value === true);
-    }
-
-    function setBarBorderThickness(value) {
-        setBarAxis("borderThickness", root.clampedBarInt(value, 0, 4, 1));
-    }
-
-    function setBarWidgetTransparency(value) {
-        const numeric = Number(value);
-        setBarAxis("widgetTransparency", !isFinite(numeric) || numeric >= 1 ? 1 : Math.max(0, Math.min(1, Math.round(numeric * 100) / 100)));
-    }
-
-    function setBarCapsuleVerticalInset(value) {
-        setBarAxis("capsuleVerticalInset", root.clampedBarInt(value, 0, 12, BarDefaults.DEFAULTS.capsuleVerticalInset));
-    }
-
-    function setBarWidgetTextColor(value) {
         const str = typeof value === "string" ? value.trim() : "";
-        setBarAxis("widgetTextColor", str.length > 0 && str.length <= 32 ? str : "default");
+        setBarAxis("surfaceColor", str.length > 0 && str.length <= 32 ? str : "default");
     }
 
-    function setBarLengthMode(value) {
-        setBarAxis("lengthMode", BarDefaults.LENGTH_MODES.indexOf(String(value)) !== -1 ? String(value) : "full");
+    function setBarBlurEnabled(value) {
+        setBarAxis("blurEnabled", value === true);
     }
 
-    function setBarLeftScrollAction(value) {
-        setBarAxis("leftScrollAction", BarDefaults.SCROLL_ACTIONS.indexOf(String(value)) !== -1 ? String(value) : "brightness");
+    function setBarShadow(value) {
+        setBarAxis("shadow", value === true);
     }
 
-    function setBarRightScrollAction(value) {
-        setBarAxis("rightScrollAction", BarDefaults.SCROLL_ACTIONS.indexOf(String(value)) !== -1 ? String(value) : "volume");
-    }
-
-    function setBarShowScrollHints(value) {
-        setBarAxis("showScrollHints", value !== false);
-    }
-
-    function setBarWidgetOutlineEnabled(value) {
-        setBarAxis("widgetOutlineEnabled", value === true);
-    }
-
-    function setBarWidgetOutlineColor(value) {
-        setBarAxis("widgetOutlineColor", typeof value === "string" && value !== "" ? value : "outline");
-    }
-
-    function setBarWidgetOutlineOpacity(value) {
+    function setBarShadowOpacity(value) {
         const numeric = Number(value);
-        setBarAxis("widgetOutlineOpacity", isFinite(numeric) ? Math.max(0.1, Math.min(1, numeric)) : 1);
+        setBarAxis("shadowOpacity", isFinite(numeric) ? Math.max(0, Math.min(1, Math.round(numeric * 100) / 100)) : BarDefaults.DEFAULTS.shadowOpacity);
     }
 
-    function setBarWidgetOutlineThickness(value) {
-        setBarAxis("widgetOutlineThickness", root.clampedBarInt(value, 0, 4, 1));
+    // Setting master radius updates all 4 corners together (Noctalia parity).
+    function setBarRadius(value) {
+        const r = root.clampedBarInt(value, 0, 80, BarDefaults.DEFAULTS.radius);
+        const match = typeof root.selectedMonitorMatch === "string" ? root.selectedMonitorMatch : "";
+        return PersonalizationBar.withBarConfigs(config => {
+            const target = match !== "" ? PersonalizationBar.ensureMonitorOverride(config, match).axes : config.axes;
+            target.radius = r;
+            target.radiusTopLeft = r;
+            target.radiusTopRight = r;
+            target.radiusBottomLeft = r;
+            target.radiusBottomRight = r;
+            return true;
+        });
     }
 
-    // D4d behavior axes (bar-config.md D4d). Same clamps as the load
-    // normalizer; the lane overflow default takes the Nyxuri lane names.
-    function setBarAutoHideDelay(value) {
-        setBarAxis("autoHideDelay", root.clampedBarInt(value, 0, 2000, 0));
+    function setBarCornerRadius(corner, value) {
+        const valid = ["radiusTopLeft", "radiusTopRight", "radiusBottomLeft", "radiusBottomRight"];
+        if (valid.indexOf(corner) === -1)
+            return false;
+        return setBarAxis(corner, root.clampedBarInt(value, 0, 80, BarDefaults.DEFAULTS.radius));
     }
 
-    function setBarAutoHideStrict(value) {
-        setBarAxis("autoHideStrict", value === true);
+    function setBarConcaveEdgeCorners(value) {
+        setBarAxis("concaveEdgeCorners", value !== false);
     }
 
-    function setBarHideOnFullscreen(value) {
-        setBarAxis("hideOnFullscreen", value === true);
+    function setBarBorder(value) {
+        const str = typeof value === "string" ? value.trim() : "";
+        setBarAxis("border", str.length > 0 && str.length <= 32 ? str : "outlineVariant");
     }
 
-    function setBarClickThrough(value) {
-        setBarAxis("clickThrough", value === true);
+    function setBarBorderWidth(value) {
+        const numeric = Number(value);
+        setBarAxis("borderWidth", isFinite(numeric) ? Math.max(0, Math.min(20, Math.round(numeric * 10) / 10)) : 0);
+    }
+
+    function setBarScreenFrame(value) {
+        setBarAxis("screenFrame", value === true);
+    }
+
+    function setBarFrameThickness(value) {
+        setBarAxis("frameThickness", root.clampedBarInt(value, 4, 32, BarDefaults.DEFAULTS.frameThickness));
+    }
+
+    function setBarFrameRadius(value) {
+        setBarAxis("frameRadius", root.clampedBarInt(value, 0, 32, BarDefaults.DEFAULTS.frameRadius));
+    }
+
+    function setBarBleedInset(value) {
+        setBarAxis("bleedInset", value === true);
+    }
+
+    // Widget capsules
+    function setBarCapsule(value) {
+        setBarAxis("capsule", value !== false);
+    }
+
+    function setBarCapsuleJoin(value) {
+        const v = String(value || "");
+        setBarAxis("capsuleJoin", BarDefaults.CAPSULE_JOINS.indexOf(v) !== -1 ? v : BarDefaults.DEFAULTS.capsuleJoin);
+    }
+
+    function setBarCapsuleTint(value) {
+        setBarAxis("capsuleTint", value !== false);
+    }
+
+    function setBarCapsuleThickness(value) {
+        const numeric = Number(value);
+        setBarAxis("capsuleThickness", isFinite(numeric) ? Math.max(0.1, Math.min(1.0, Math.round(numeric * 100) / 100)) : BarDefaults.DEFAULTS.capsuleThickness);
+    }
+
+    function setBarCapsuleRadius(value) {
+        if (value === null || value === undefined || value === "" || Number(value) < 0)
+            return setBarAxis("capsuleRadius", null);
+        const numeric = Number(value);
+        return setBarAxis("capsuleRadius", isFinite(numeric) ? Math.min(80, Math.round(numeric)) : null);
+    }
+
+    function setBarCapsuleFill(value) {
+        const str = typeof value === "string" ? value.trim() : "";
+        setBarAxis("capsuleFill", str.length > 0 && str.length <= 32 ? str : BarDefaults.DEFAULTS.capsuleFill);
+    }
+
+    function setBarCapsuleForeground(value) {
+        setBarAxis("capsuleForeground", typeof value === "string" ? value.trim() : "");
+    }
+
+    function setBarCapsuleBorder(value) {
+        setBarAxis("capsuleBorder", typeof value === "string" ? value.trim() : "");
+    }
+
+    function setBarCapsuleBorderWidth(value) {
+        const numeric = Number(value);
+        setBarAxis("capsuleBorderWidth", isFinite(numeric) ? Math.max(0, Math.min(8, Math.round(numeric * 10) / 10)) : 1.0);
+    }
+
+    function setBarCapsulePadding(value) {
+        setBarAxis("capsulePadding", root.clampedBarInt(value, 0, 48, BarDefaults.DEFAULTS.capsulePadding));
+    }
+
+    function setBarCapsuleOpacity(value) {
+        const numeric = Number(value);
+        setBarAxis("capsuleOpacity", isFinite(numeric) ? Math.max(0, Math.min(1, Math.round(numeric * 100) / 100)) : 1.0);
+    }
+
+    function setBarWidgetColor(value) {
+        setBarAxis("widgetColor", typeof value === "string" ? value.trim() : "");
+    }
+
+    function setBarWidgetIconColor(value) {
+        setBarAxis("widgetIconColor", typeof value === "string" ? value.trim() : "");
+    }
+
+    function setBarHoverHighlight(value) {
+        setBarAxis("hoverHighlight", value !== false);
+    }
+
+    function setBarShowTooltip(value) {
+        setBarAxis("showTooltip", value !== false);
     }
 
     function setBarHoverPopouts(value) {
@@ -1338,6 +1228,99 @@ Singleton {
 
     function setBarHoverPopoutDelay(value) {
         setBarAxis("hoverPopoutDelay", root.clampedBarInt(value, 0, 1000, 150));
+    }
+
+    // Dead zone & bar-wide actions
+    function setBarDeadZoneField(key, value) {
+        const match = typeof root.selectedMonitorMatch === "string" ? root.selectedMonitorMatch : "";
+        return PersonalizationBar.withBarConfigs(config => {
+            if (match !== "") {
+                const ovr = PersonalizationBar.ensureMonitorOverride(config, match);
+                if (!ovr.axes.deadZone || typeof ovr.axes.deadZone !== "object")
+                    ovr.axes.deadZone = {};
+                if (value === undefined)
+                    delete ovr.axes.deadZone[key];
+                else
+                    ovr.axes.deadZone[key] = value;
+                return true;
+            }
+            const dz = BarDefaults.cloneDeadZone(config.axes.deadZone);
+            dz[key] = value;
+            config.axes.deadZone = dz;
+            return true;
+        });
+    }
+
+    function setBarDeadZoneAction(gesture, spec) {
+        const match = typeof root.selectedMonitorMatch === "string" ? root.selectedMonitorMatch : "";
+        return PersonalizationBar.withBarConfigs(config => {
+            if (match !== "") {
+                const ovr = PersonalizationBar.ensureMonitorOverride(config, match);
+                if (!ovr.axes.deadZone || typeof ovr.axes.deadZone !== "object")
+                    ovr.axes.deadZone = {};
+                if (!ovr.axes.deadZone.actions || typeof ovr.axes.deadZone.actions !== "object")
+                    ovr.axes.deadZone.actions = {};
+                if (spec === undefined || spec === null || spec === "")
+                    delete ovr.axes.deadZone.actions[gesture];
+                else
+                    ovr.axes.deadZone.actions[gesture] = spec;
+                return true;
+            }
+            const dz = BarDefaults.cloneDeadZone(config.axes.deadZone);
+            if (spec === undefined || spec === null || spec === "")
+                delete dz.actions[gesture];
+            else
+                dz.actions[gesture] = spec;
+            config.axes.deadZone = dz;
+            return true;
+        });
+    }
+
+    function setBarGlobalAction(gesture, spec) {
+        const match = typeof root.selectedMonitorMatch === "string" ? root.selectedMonitorMatch : "";
+        return PersonalizationBar.withBarConfigs(config => {
+            const target = match !== "" ? PersonalizationBar.ensureMonitorOverride(config, match).axes : config.axes;
+            const next = Object.assign({}, target.actions || {});
+            if (spec === undefined || spec === null || spec === "")
+                delete next[gesture];
+            else
+                next[gesture] = spec;
+            target.actions = next;
+            return true;
+        });
+    }
+
+    function applyBarDensityPreset(level) {
+        const preset = DensityPresets.values("bar", String(level || ""));
+        const keys = Object.keys(preset);
+        if (keys.length === 0)
+            return false;
+        const match = typeof root.selectedMonitorMatch === "string" ? root.selectedMonitorMatch : "";
+        return PersonalizationBar.withBarConfigs(config => {
+            const target = match !== "" ? PersonalizationBar.ensureMonitorOverride(config, match).axes : config.axes;
+            let changed = false;
+            keys.forEach(key => {
+                if (target[key] !== preset[key]) {
+                    target[key] = preset[key];
+                    changed = true;
+                }
+            });
+            return changed;
+        });
+    }
+
+    function applyBarStylePreset(presetId) {
+        const preset = BarDefaults.presetById(String(presetId || ""));
+        if (!preset || !preset.axes)
+            return false;
+        const match = typeof root.selectedMonitorMatch === "string" ? root.selectedMonitorMatch : "";
+        return PersonalizationBar.withBarConfigs(config => {
+            const target = match !== "" ? PersonalizationBar.ensureMonitorOverride(config, match).axes : config.axes;
+            Object.keys(preset.axes).forEach(key => {
+                target[key] = preset.axes[key];
+            });
+            return true;
+        });
     }
 
     function setBarLaneOverflowMode(lane, value) {
@@ -1353,17 +1336,25 @@ Singleton {
             root.selectedBarId = "";
         else
             root.selectedBarId = id;
+        root.selectedMonitorMatch = "";
     }
+
+    function selectBarMonitor(match) {
+        root.selectedMonitorMatch = typeof match === "string" ? match.trim() : "";
+    }
+
+    function resolvedBarConfigForScreen(barConfig, screen) { return PersonalizationBar.resolveBarConfigForScreen(barConfig, screen); }
+    function addBarMonitorOverride(barId, match) { return PersonalizationBar.addBarMonitorOverride(barId, match); }
+    function renameBarMonitorOverride(barId, oldMatch, newMatch) { return PersonalizationBar.renameBarMonitorOverride(barId, oldMatch, newMatch); }
+    function deleteBarMonitorOverride(barId, match) { return PersonalizationBar.deleteBarMonitorOverride(barId, match); }
+    function clearBarMonitorAxis(key) { return PersonalizationBar.clearBarMonitorAxis(key); }
+    function clearBarMonitorLanes() { return PersonalizationBar.clearBarMonitorLanes(); }
+    function setBarMonitorEnabled(enabled) { return PersonalizationBar.setBarMonitorEnabled(enabled); }
+    function isAxisOverriddenOnSelectedMonitor(key) { return PersonalizationBar.isAxisOverriddenOnSelectedMonitor(key); }
+    function selectedMonitorHasLanesOverride() { return PersonalizationBar.selectedMonitorHasLanesOverride(); }
 
     function resetBarWidgetOverrides(uid) { return PersonalizationBar.resetBarWidgetOverrides(uid); }
     function resetBarLanes() { return PersonalizationBar.resetBarLanes(); }
-    // Sentinel axes (-1 = follow the style baseline) or bounded ints; the
-    // shared clamp for the D4c geometry axes.
-    function clampedBarSentinelInt(value, fallback, min, max) {
-        if (value === -1)
-            return -1;
-        return Normalize.normalizedBoundedInt(value, fallback, min, max);
-    }
 
     function clampedBarInt(value, min, max, fallback) {
         return Normalize.clampedInt(value, min, max, fallback);
@@ -1373,7 +1364,7 @@ Singleton {
     function resetBarEntryStyle(uid) {
         if (!uid)
             return;
-        const keys = ["color", "iconColor", "textColor", "borderColor", "opacity", "radius", "borderWidth", "padding", "verticalInset", "fontScale", "iconScale"];
+        const keys = ["color", "iconColor", "capsule", "capsuleFill", "capsuleForeground", "capsuleBorder", "capsuleBorderWidth", "capsulePadding", "capsuleRadius", "capsuleOpacity", "capsuleThickness", "scale", "fontScale", "fontFamily", "fontWeight"];
         PersonalizationBar.withBarConfigForUid(uid, config => {
             let changed = false;
             PersonalizationBar.forEachEntryRecursive(config, entry => {
@@ -1402,6 +1393,7 @@ Singleton {
     function normalizeBarConfigs(rawConfigs) { return PersonalizationBar.normalizeBarConfigs(rawConfigs); }
     function sparseBarConfigs() { return PersonalizationBar.sparseBarConfigs(); }
     function barConfigById(id) { return PersonalizationBar.barConfigById(id); }
+    function selectedBaseBarConfig() { return PersonalizationBar.selectedBaseBarConfig(); }
     function activeBarConfig() { return PersonalizationBar.activeBarConfig(); }
     function laneEntries(zone) { return PersonalizationBar.laneEntries(zone); }
     function barLayoutEnabledIds(zone) { return PersonalizationBar.barLayoutEnabledIds(zone); }

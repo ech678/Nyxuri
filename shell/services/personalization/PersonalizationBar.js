@@ -26,7 +26,10 @@ function serializeBarEntry(entry) { return BarNormalize.serializeBarEntry(entry)
 function sparseBarConfigs() { return BarNormalize.sparseBarConfigs(); }
 function barConfigsEqual(left, right) { return BarNormalize.barConfigsEqual(left, right); }
 function sparseBarConfigEntry(truth, fallback) { return BarNormalize.sparseBarConfigEntry(truth, fallback); }
+function outputMatchesSelector(match, screen) { return BarNormalize.outputMatchesSelector(match, screen); }
+function resolveBarConfigForScreen(barConfig, screen) { return BarNormalize.resolveBarConfigForScreen(barConfig, screen); }
 function barConfigById(id) { return BarStore.barConfigById(id); }
+function selectedBaseBarConfig() { return BarStore.selectedBaseBarConfig(); }
 function activeBarConfig() { return BarStore.activeBarConfig(); }
 function laneEntries(zone) { return BarStore.laneEntries(zone); }
 function laneIds(zone) { return BarStore.laneIds(zone); }
@@ -43,6 +46,7 @@ function barEntryParentGroupUid(uid, barId) { return BarStore.barEntryParentGrou
 function canonicalZone(zone) { return BarStore.canonicalZone(zone); }
 function withBarConfigs(mutator) { return BarStore.withBarConfigs(mutator); }
 function withBarConfig(barId, mutator) { return BarStore.withBarConfig(barId, mutator); }
+function ensureMonitorOverride(config, match) { return BarStore.ensureMonitorOverride(config, match); }
 function singletonIdsInUse(configs, exceptConfig, exceptZone) { return BarStore.singletonIdsInUse(configs, exceptConfig, exceptZone); }
 function setBarLayouts(left, middle, right) { return BarLanes.setBarLayouts(left, middle, right); }
 function setBarLaneEntries(zone, entries) { return BarLanes.setBarLaneEntries(zone, entries); }
@@ -70,6 +74,14 @@ function addBarConfig(name) { return BarStore.addBarConfig(name); }
 function deleteBarConfig(barId) { return BarStore.deleteBarConfig(barId); }
 function setBarEnabled(barId, enabled) { return BarStore.setBarEnabled(barId, enabled); }
 function renameBarConfig(barId, name) { return BarStore.renameBarConfig(barId, name); }
+function addBarMonitorOverride(barId, match) { return BarStore.addBarMonitorOverride(barId, match); }
+function renameBarMonitorOverride(barId, oldMatch, newMatch) { return BarStore.renameBarMonitorOverride(barId, oldMatch, newMatch); }
+function deleteBarMonitorOverride(barId, match) { return BarStore.deleteBarMonitorOverride(barId, match); }
+function clearBarMonitorAxis(key) { return BarStore.clearBarMonitorAxis(key); }
+function clearBarMonitorLanes() { return BarStore.clearBarMonitorLanes(); }
+function setBarMonitorEnabled(enabled) { return BarStore.setBarMonitorEnabled(enabled); }
+function isAxisOverriddenOnSelectedMonitor(key) { return BarStore.isAxisOverriddenOnSelectedMonitor(key); }
+function selectedMonitorHasLanesOverride() { return BarStore.selectedMonitorHasLanesOverride(); }
 function barLayoutStateJson() { return BarStore.barLayoutStateJson(); }
 function toJson() { return BarCodec.toJson(); }
 function barSectionJson() { return BarCodec.barSectionJson(); }

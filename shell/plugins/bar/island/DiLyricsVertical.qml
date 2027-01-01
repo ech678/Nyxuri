@@ -111,7 +111,7 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             visible: !root.showMediaArt
             text: "lyrics"
-            iconSize: Math.round(NexusStyle.icon.small * BarScale.iconFor(root.di ? root.di.widgetBar : null))
+            iconSize: Math.round(M3Tokens.size.iconS * BarScale.iconFor(root.di ? root.di.widgetBar : null))
             fill: 1
             color: root.lyricColor
         }
@@ -129,7 +129,7 @@ Item {
                     readonly property bool latin: modelData.latin
 
                     width: tokenStack.width
-                    height: latin ? Math.ceil(tokenGlyph.implicitWidth) : Math.max(NexusStyle.font.bodySmall + 4, Math.ceil(tokenGlyph.implicitHeight))
+                    height: latin ? Math.ceil(tokenGlyph.implicitWidth) : Math.max(M3Tokens.type.baseline.bodySmall.size + 4, Math.ceil(tokenGlyph.implicitHeight))
 
                     StyledText {
                         id: tokenGlyph
@@ -138,7 +138,7 @@ Item {
                         useNumericFont: false
                         color: root.lyricColor
                         font.family: BarScale.fontFamilyFor(root.di ? root.di.widgetBar : null, root.di ? root.di.widgetEntry : null)
-                        font.pixelSize: Math.round(NexusStyle.font.bodySmall * BarScale.fontFor(root.di ? root.di.widgetBar : null))
+                        font.pixelSize: Math.round(M3Tokens.type.baseline.bodySmall.size * BarScale.fontFor(root.di ? root.di.widgetBar : null))
                         font.weight: Font.DemiBold
                         rotation: parent.latin ? (root.edge === "left" ? -90 : 90) : 0
                         horizontalAlignment: Text.AlignHCenter

@@ -24,7 +24,7 @@ Item {
     Rectangle {
         visible: root.style === "rect"
         anchors.centerIn: parent
-        radius: Appearance.rounding.full
+        radius: M3Tokens.shape.full
         width: root.vertical ? Math.min(18, root.width) : 1
         height: root.vertical ? 1 : Math.min(18, root.height)
         color: root.contentColorOverridden ? Qt.alpha(root.contentColor, 0.45) : Appearance.colors.colOutlineVariant

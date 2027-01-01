@@ -91,7 +91,7 @@ LazyLoader {
     readonly property string barEdge: root.barAxes.position
     readonly property bool barVertical: root.barEdge === "left" || root.barEdge === "right"
     // B9.5/D4f: popups start after the outer edge margin the bar reserves.
-    readonly property real barEdgeMargin: root.barAxes.edgeMargin
+    readonly property real barEdgeMargin: root.barAxes.marginEdge
     readonly property real barThickness: (root.barVertical ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : PersonalizationConfig.resolvedBarHeight(root.barAxes)) + root.barEdgeMargin
 
     PanelWindow {
@@ -209,7 +209,7 @@ LazyLoader {
                 implicitHeight: (popupWindow.innerContent?.implicitHeight ?? 0) + margin * 2
 
                 color: Appearance.colors.colLayer1Base
-                radius: Appearance.rounding.large + 5
+                radius: M3Tokens.shape.extraLarge
                 border.width: 1
                 border.color: Appearance.colors.colLayer0Border
 

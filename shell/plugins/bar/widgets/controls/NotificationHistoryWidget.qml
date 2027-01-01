@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.commons
 import qs.commons.i18n
 import qs.services
@@ -38,11 +37,4 @@ AtomicBarPillWidget {
         border.width: 1
         border.color: root.isMaterial ? BarPalette.pillContainer("indicators", M3Tokens.color) : Appearance.m3colors.m3surfaceContainer
     }
-
-    onActivated: {
-        const screenName = root.QsWindow.window?.screen?.name ?? "";
-        if (!ActionGateway.requestSidebarOpenOnScreen("dashboard", "info", screenName))
-            ActionGateway.requestSidebarToggle("dashboard");
-    }
-    onMiddleActivated: UiPreferences.toggleDnd()
 }

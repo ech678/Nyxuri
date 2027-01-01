@@ -32,7 +32,7 @@ class BarUiRadiusContractsTest(unittest.TestCase):
         self.assertNotIn("popupCard.implicitWidth + 16", media)
         styled = self._read("plugins/bar/common/StyledPopup.qml")
         self.assertIn("readonly property real margin: 8", styled)
-        self.assertIn("radius: Appearance.rounding.large + 5", styled)
+        self.assertIn("radius: M3Tokens.shape.extraLarge", styled)
 
     def test_systray_menu_stack_masks_to_inner_radius(self):
         text = self._read("plugins/bar/widgets/tray/SysTrayMenu.qml")
@@ -42,15 +42,15 @@ class BarUiRadiusContractsTest(unittest.TestCase):
 
     def test_capsule_fused_corners_and_state_layer_match(self):
         capsule = self._read("plugins/bar/host/BarCapsule.qml")
-        self.assertIn("(root.separateCorners ? root.fullRadius : root.startRadius)", capsule)
-        self.assertIn("(root.separateCorners ? root.fullRadius : (root.vertical ? root.endRadius : root.startRadius))", capsule)
+        self.assertIn("readonly property real computedTL: root.separateCorners ? root.fullRadius : root.startRadius", capsule)
+        self.assertIn("readonly property real computedBL: root.separateCorners ? root.fullRadius : (root.vertical ? root.endRadius : root.startRadius)", capsule)
         for corner in ("topLeftRadius: root.computedTL", "topRightRadius: root.computedTR", "bottomLeftRadius: root.computedBL", "bottomRightRadius: root.computedBR"):
             self.assertIn(corner, capsule)
 
     def test_weather_popup_header_top_radius_is_concentric(self):
         text = self._read("plugins/bar/widgets/WeatherPopup.qml")
-        self.assertIn("topLeftRadius: Appearance.rounding.large + 5 - 8", text)
-        self.assertIn("topRightRadius: Appearance.rounding.large + 5 - 8", text)
+        self.assertIn("topLeftRadius: M3Tokens.innerRadius(M3Tokens.shape.extraLarge, 8)", text)
+        self.assertIn("topRightRadius: M3Tokens.innerRadius(M3Tokens.shape.extraLarge, 8)", text)
         self.assertNotIn("Layout.topMargin: -8", text)
 
 

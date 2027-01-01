@@ -71,7 +71,7 @@ Item {
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             text: DateTime.hours + ":" + DateTime.minutes
-            font.pixelSize: NexusStyle.font.labelSmall * BarScale.fontFor(di.widgetBar)
+            font.pixelSize: M3Tokens.type.baseline.labelSmall.size * BarScale.fontFor(di.widgetBar)
             font.features: {
                 "tnum": 1
             }
@@ -131,7 +131,7 @@ Item {
         StyledText {
             Layout.fillWidth: true
             text: (diNotifsRoot.notif?.summary ?? "").replace(/\n/g, " ")
-            font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(di.widgetBar)
+            font.pixelSize: M3Tokens.type.baseline.bodySmall.size * BarScale.fontFor(di.widgetBar)
             font.weight: Font.DemiBold
             color: Appearance.colors.colOnLayer0
             elide: Text.ElideRight
@@ -141,7 +141,7 @@ Item {
         StyledText {
             Layout.fillWidth: true
             text: (diNotifsRoot.notif?.body ?? "").replace(/\n/g, " ")
-            font.pixelSize: NexusStyle.font.labelSmall * BarScale.fontFor(di.widgetBar)
+            font.pixelSize: M3Tokens.type.baseline.labelSmall.size * BarScale.fontFor(di.widgetBar)
             color: Appearance.colors.colOnLayer0
             opacity: 0.7
             elide: Text.ElideRight
@@ -160,7 +160,7 @@ Item {
         }
         visible: !di.vertical
         text: DateTime.hours + ":" + DateTime.minutes
-        font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(di.widgetBar) - 2
+        font.pixelSize: M3Tokens.type.baseline.bodyMedium.size * BarScale.fontFor(di.widgetBar) - 2
         color: Appearance.colors.colOnLayer0
         opacity: 0.8
     }

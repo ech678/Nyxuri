@@ -5,92 +5,34 @@ import QtQuick.Layouts
 import qs.commons
 import qs.commons.i18n
 import qs.services
+import qs.services.bar
 import qs.services.surfaces
 import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.preferences
-import qs.services.bar
 
-// Layout tab for Bar settings (pure M3 Expressive, matching DockPage):
-// - Compact single-row Screen edge selector (Top | Bottom | Left | Right)
-// - Shell mode, span mode, density presets, thickness, and scale
-// - Fine-grained spacing & margins tucked inside a collapsed group
+// Layout tab for Bar settings (original 873da75e structure on Noctalia v5
+// orthogonal axes — zero mode locks, zero -1 sentinels, zero Advanced toggle).
 ColumnLayout {
     id: root
 
     readonly property var axes: PersonalizationConfig.barAxes
-    readonly property bool isHorizontal: root.axes.position === "top" || root.axes.position === "bottom"
-    readonly property bool isFloating: root.axes.shellMode === "floating"
-    readonly property bool isStandard: root.axes.shellMode === "standard"
-    readonly property bool isFramed: root.axes.shellMode === "framed"
     readonly property string densityLevel: DensityPresets.currentLevel("bar", root.axes)
+    readonly property bool editingMonitor: PersonalizationConfig.selectedMonitorMatch !== ""
 
     readonly property var edgeOptions: [
-        {
-            "value": "top",
-            "label": I18n.tr("Top")
-        },
-        {
-            "value": "bottom",
-            "label": I18n.tr("Bottom")
-        },
-        {
-            "value": "left",
-            "label": I18n.tr("Left")
-        },
-        {
-            "value": "right",
-            "label": I18n.tr("Right")
-        }
-    ]
-
-    readonly property var shellModeOptions: [
-        {
-            "value": "standard",
-            "label": I18n.tr("Standard")
-        },
-        {
-            "value": "floating",
-            "label": I18n.tr("Floating")
-        },
-        {
-            "value": "framed",
-            "label": I18n.tr("Framed")
-        }
-    ]
-
-    readonly property var lengthModeOptions: [
-        {
-            "value": "full",
-            "label": I18n.tr("Full")
-        },
-        {
-            "value": "fit",
-            "label": I18n.tr("Fit")
-        }
+        { "value": "top", "label": I18n.tr("Top") },
+        { "value": "bottom", "label": I18n.tr("Bottom") },
+        { "value": "left", "label": I18n.tr("Left") },
+        { "value": "right", "label": I18n.tr("Right") }
     ]
 
     readonly property var densityOptions: [
-        {
-            "value": "mini",
-            "label": I18n.tr("Mini")
-        },
-        {
-            "value": "dense",
-            "label": I18n.tr("Dense")
-        },
-        {
-            "value": "compact",
-            "label": I18n.tr("Compact")
-        },
-        {
-            "value": "comfortable",
-            "label": I18n.tr("Comfortable")
-        },
-        {
-            "value": "spacious",
-            "label": I18n.tr("Spacious")
-        }
+        { "value": "mini", "label": I18n.tr("Mini") },
+        { "value": "dense", "label": I18n.tr("Dense") },
+        { "value": "compact", "label": I18n.tr("Compact") },
+        { "value": "comfortable", "label": I18n.tr("Comfortable") },
+        { "value": "spacious", "label": I18n.tr("Spacious") }
     ]
 
     function indexIn(list, value): int {
@@ -101,48 +43,34 @@ ColumnLayout {
         return -1;
     }
 
-    function sentinelLabel(value): string {
-        return BarDefaults.isAuto(value) ? I18n.tr("Auto") : Math.round(Number(value)) + " px";
+    function isMod(key): bool {
+        if (root.editingMonitor)
+            return PersonalizationConfig.isAxisOverriddenOnSelectedMonitor(key);
+        return JSON.stringify(root.axes[key]) !== JSON.stringify(BarDefaults.defaults[key]);
     }
 
-    readonly property bool modPosition: root.axes.position !== BarDefaults.defaults.position
-    readonly property bool modShellMode: root.axes.shellMode !== BarDefaults.defaults.shellMode
-    readonly property bool modEdgeMargin: root.axes.edgeMargin !== BarDefaults.defaults.edgeMargin
-    readonly property bool modSideMargin: root.axes.sideMargin !== BarDefaults.defaults.sideMargin
-    readonly property bool modRadius: root.axes.radius !== BarDefaults.defaults.radius
-    readonly property bool modOuterCorners: root.axes.outerCorners !== BarDefaults.defaults.outerCorners
-    readonly property bool modFrameThickness: root.axes.frameThickness !== BarDefaults.defaults.frameThickness
-    readonly property bool modFrameRadius: root.axes.frameRadius !== BarDefaults.defaults.frameRadius
-    readonly property bool modLengthMode: root.axes.lengthMode !== BarDefaults.defaults.lengthMode
-    readonly property bool modSideMarginPercent: root.axes.sideMarginPercent !== BarDefaults.defaults.sideMarginPercent
-    readonly property bool modInnerMargin: root.axes.innerMargin !== BarDefaults.defaults.innerMargin
+    readonly property bool formModified: root.isMod("position")
+        || root.isMod("marginEdge")
+        || root.isMod("marginEnds")
+        || root.isMod("radius")
+        || (root.axes.marginEdge === 0 && root.isMod("concaveEdgeCorners"))
+        || root.isMod("fitContent")
 
-    readonly property bool formModified: root.modPosition
-        || root.modShellMode
-        || (root.isFloating && (root.modEdgeMargin || root.modRadius))
-        || (root.isStandard && root.modOuterCorners)
-        || (root.isFramed && (root.modFrameThickness || root.modFrameRadius))
-        || root.modLengthMode
+    readonly property bool sizingModified: root.isMod("thickness")
+        || root.isMod("scale")
+        || root.isMod("fontScale")
 
-    readonly property bool modThickness: root.isHorizontal
-        ? root.axes.barThickness !== BarDefaults.defaults.barThickness
-        : root.axes.verticalThickness !== BarDefaults.defaults.verticalThickness
-    readonly property bool modFontScale: Math.abs(root.axes.fontScale - BarDefaults.defaults.fontScale) > 0.01
-    readonly property bool modIconScale: Math.abs(root.axes.iconScale - BarDefaults.defaults.iconScale) > 0.01
-    readonly property bool modSpacing: root.axes.spacing !== BarDefaults.defaults.spacing
-    readonly property bool modInnerPadding: root.axes.innerPadding !== BarDefaults.defaults.innerPadding
-    readonly property bool modCapsuleVerticalInset: root.axes.capsuleVerticalInset !== BarDefaults.defaults.capsuleVerticalInset
-    readonly property bool modWidgetPadding: root.axes.widgetPadding !== BarDefaults.defaults.widgetPadding
-
-    readonly property bool sizingModified: root.modThickness || root.modFontScale || root.modIconScale
-
-    readonly property int spacingOverrideCount: (root.isFloating && root.modSideMargin ? 1 : 0)
-        + (root.axes.lengthMode === "full" && root.modSideMarginPercent ? 1 : 0)
-        + (root.modInnerMargin ? 1 : 0)
-        + (root.modSpacing ? 1 : 0)
-        + (root.modInnerPadding ? 1 : 0)
-        + (root.modCapsuleVerticalInset ? 1 : 0)
-        + (root.modWidgetPadding ? 1 : 0)
+    readonly property int spacingOverrideCount: (root.isMod("padding") ? 1 : 0)
+        + (root.isMod("widgetSpacing") ? 1 : 0)
+        + (root.isMod("marginOppositeEdge") ? 1 : 0)
+        + (root.isMod("radiusTopLeft") ? 1 : 0)
+        + (root.isMod("radiusTopRight") ? 1 : 0)
+        + (root.isMod("radiusBottomLeft") ? 1 : 0)
+        + (root.isMod("radiusBottomRight") ? 1 : 0)
+        + (root.isMod("screenFrame") ? 1 : 0)
+        + (root.axes.screenFrame && root.isMod("frameThickness") ? 1 : 0)
+        + (root.axes.screenFrame && root.isMod("frameRadius") ? 1 : 0)
+        + (root.isMod("bleedInset") ? 1 : 0)
 
     spacing: M3Tokens.dp(2)
 
@@ -153,14 +81,12 @@ ColumnLayout {
         showReset: root.formModified
         resetText: I18n.tr("Reset to default")
         onResetRequested: {
-            PersonalizationConfig.setBarPosition(BarDefaults.defaults.position);
-            PersonalizationConfig.setBarShellMode(BarDefaults.defaults.shellMode);
-            PersonalizationConfig.setBarEdgeMargin(BarDefaults.defaults.edgeMargin);
-            PersonalizationConfig.setBarRadius(BarDefaults.defaults.radius);
-            PersonalizationConfig.setBarOuterCorners(BarDefaults.defaults.outerCorners);
-            PersonalizationConfig.setBarFrameThickness(BarDefaults.defaults.frameThickness);
-            PersonalizationConfig.setBarFrameRadius(BarDefaults.defaults.frameRadius);
-            PersonalizationConfig.setBarLengthMode(BarDefaults.defaults.lengthMode);
+            PersonalizationConfig.resetBarAxis("position");
+            PersonalizationConfig.resetBarAxis("marginEdge");
+            PersonalizationConfig.resetBarAxis("marginEnds");
+            PersonalizationConfig.resetBarAxis("radius");
+            PersonalizationConfig.resetBarAxis("concaveEdgeCorners");
+            PersonalizationConfig.resetBarAxis("fitContent");
         }
     }
 
@@ -171,9 +97,9 @@ ColumnLayout {
             label: I18n.tr("Screen edge")
             model: root.edgeOptions
             selectedIndex: root.indexIn(root.edgeOptions, root.axes.position)
-            modified: root.modPosition
+            modified: root.isMod("position")
             onItemClicked: idx => PersonalizationConfig.setBarPosition(String(root.edgeOptions[idx].value))
-            onResetRequested: PersonalizationConfig.setBarPosition(BarDefaults.defaults.position)
+            onResetRequested: PersonalizationConfig.resetBarAxis("position")
 
             SettingsSearchAnchor {
                 target: edgePicker
@@ -181,92 +107,62 @@ ColumnLayout {
             }
         }
 
-        BarSegmentedRow {
-            icon: "web_asset"
-            label: I18n.tr("Shell mode")
-            subtext: I18n.tr("Standard sits on the edge; Floating detaches; Framed wraps all 4 edges")
-            model: root.shellModeOptions
-            selectedIndex: root.indexIn(root.shellModeOptions, root.axes.shellMode)
-            modified: root.modShellMode
-            onItemClicked: idx => PersonalizationConfig.setBarShellMode(String(root.shellModeOptions[idx].value))
-            onResetRequested: PersonalizationConfig.setBarShellMode(BarDefaults.defaults.shellMode)
-        }
-
         PreferenceSlider {
-            visible: root.isFloating
             icon: "padding"
-            label: I18n.tr("Screen edge gap")
-            from: 1
-            to: 48
+            label: I18n.tr("Edge margin")
+            subtext: I18n.tr("0 px attaches flush to the screen edge; > 0 floats the bar")
+            from: 0
+            to: 64
             stepSize: 1
-            value: Math.max(1, root.axes.edgeMargin)
-            valueLabel: root.axes.edgeMargin + " px"
-            modified: root.modEdgeMargin
-            onMoved: value => PersonalizationConfig.setBarEdgeMargin(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarEdgeMargin(BarDefaults.defaults.edgeMargin)
+            value: root.axes.marginEdge
+            valueLabel: root.axes.marginEdge + " px"
+            modified: root.isMod("marginEdge")
+            onMoved: value => PersonalizationConfig.setBarMarginEdge(Math.round(value))
+            onResetRequested: PersonalizationConfig.resetBarAxis("marginEdge")
+        }
+
+        BarLengthSpecRow {
+            icon: "space_bar"
+            label: I18n.tr("Ends margin")
+            subtext: I18n.tr("Inset along both ends in px or % of screen length")
+            value: root.axes.marginEnds
+            modified: root.isMod("marginEnds")
+            onChanged: val => PersonalizationConfig.setBarMarginEnds(val)
+            onResetRequested: PersonalizationConfig.resetBarAxis("marginEnds")
         }
 
         PreferenceSlider {
-            visible: root.isFloating
             icon: "rounded_corner"
-            label: I18n.tr("Bar corner radius")
-            from: -1
-            to: 32
+            label: I18n.tr("Corner radius")
+            subtext: I18n.tr("Sets all 4 corners; 0 px for sharp edges")
+            from: 0
+            to: 80
             stepSize: 1
             value: root.axes.radius
-            valueLabel: root.sentinelLabel(root.axes.radius)
-            modified: root.modRadius
+            valueLabel: root.axes.radius + " px"
+            modified: root.isMod("radius")
             onMoved: value => PersonalizationConfig.setBarRadius(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarRadius(BarDefaults.defaults.radius)
+            onResetRequested: PersonalizationConfig.resetBarAxis("radius")
         }
 
         PreferenceToggle {
-            visible: root.isStandard
+            visible: root.axes.marginEdge === 0
             icon: "rounded_corner"
-            text: I18n.tr("Outer concave corners")
-            subtext: I18n.tr("Curve outer screen edge corners smoothly into the desktop")
-            checked: root.axes.outerCorners
-            modified: root.modOuterCorners
-            onToggled: checked => PersonalizationConfig.setBarOuterCorners(checked)
-            onResetRequested: PersonalizationConfig.setBarOuterCorners(BarDefaults.defaults.outerCorners)
+            text: I18n.tr("Concave edge corners")
+            subtext: I18n.tr("Carves smooth notches when flush against the screen edge")
+            checked: root.axes.concaveEdgeCorners !== false
+            modified: root.isMod("concaveEdgeCorners")
+            onToggled: checked => PersonalizationConfig.setBarConcaveEdgeCorners(checked)
+            onResetRequested: PersonalizationConfig.resetBarAxis("concaveEdgeCorners")
         }
 
-        PreferenceSlider {
-            visible: root.isFramed
-            icon: "border_outer"
-            label: I18n.tr("Frame border thickness")
-            from: 4
-            to: 32
-            stepSize: 1
-            value: root.axes.frameThickness
-            valueLabel: root.axes.frameThickness + " px"
-            modified: root.modFrameThickness
-            onMoved: value => PersonalizationConfig.setBarFrameThickness(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarFrameThickness(BarDefaults.defaults.frameThickness)
-        }
-
-        PreferenceSlider {
-            visible: root.isFramed
-            icon: "rounded_corner"
-            label: I18n.tr("Frame inner radius")
-            from: 0
-            to: 32
-            stepSize: 1
-            value: root.axes.frameRadius
-            valueLabel: root.axes.frameRadius + " px"
-            modified: root.modFrameRadius
-            onMoved: value => PersonalizationConfig.setBarFrameRadius(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarFrameRadius(BarDefaults.defaults.frameRadius)
-        }
-
-        BarSegmentedRow {
-            icon: "width"
-            label: I18n.tr("Span mode")
-            model: root.lengthModeOptions
-            selectedIndex: root.indexIn(root.lengthModeOptions, root.axes.lengthMode)
-            modified: root.modLengthMode
-            onItemClicked: idx => PersonalizationConfig.setBarLengthMode(String(root.lengthModeOptions[idx].value))
-            onResetRequested: PersonalizationConfig.setBarLengthMode(BarDefaults.defaults.lengthMode)
+        PreferenceToggle {
+            icon: "fit_screen"
+            text: I18n.tr("Fit bar length to content")
+            checked: root.axes.fitContent === true
+            modified: root.isMod("fitContent")
+            onToggled: checked => PersonalizationConfig.setBarFitContent(checked)
+            onResetRequested: PersonalizationConfig.resetBarAxis("fitContent")
         }
     }
 
@@ -276,10 +172,9 @@ ColumnLayout {
         showReset: root.sizingModified
         resetText: I18n.tr("Reset to default")
         onResetRequested: {
-            PersonalizationConfig.setBarThickness(BarDefaults.defaults.barThickness);
-            PersonalizationConfig.setBarVerticalThickness(BarDefaults.defaults.verticalThickness);
-            PersonalizationConfig.setBarFontScale(BarDefaults.defaults.fontScale);
-            PersonalizationConfig.setBarIconScale(BarDefaults.defaults.iconScale);
+            PersonalizationConfig.resetBarAxis("thickness");
+            PersonalizationConfig.resetBarAxis("scale");
+            PersonalizationConfig.resetBarAxis("fontScale");
         }
     }
 
@@ -287,7 +182,7 @@ ColumnLayout {
         BarSegmentedRow {
             icon: "density_medium"
             label: I18n.tr("Quick density")
-            subtext: I18n.tr("Adjusts thickness, spacing, and scale")
+            subtext: I18n.tr("Sets thickness, padding, spacing, and scale together")
             model: root.densityOptions
             selectedIndex: root.indexIn(root.densityOptions, root.densityLevel)
             selectionRequired: false
@@ -295,56 +190,48 @@ ColumnLayout {
         }
 
         PreferenceSlider {
-            icon: root.isHorizontal ? "height" : "width"
-            label: root.isHorizontal ? I18n.tr("Bar height") : I18n.tr("Bar width")
-            from: 20
-            to: 64
+            icon: (root.axes.position === "left" || root.axes.position === "right") ? "width" : "height"
+            label: (root.axes.position === "left" || root.axes.position === "right") ? I18n.tr("Bar width") : I18n.tr("Bar height")
+            from: 10
+            to: 120
             stepSize: 1
-            value: root.isHorizontal ? root.axes.barThickness : root.axes.verticalThickness
-            valueLabel: (root.isHorizontal ? root.axes.barThickness : root.axes.verticalThickness) + " px"
-            modified: root.modThickness
-            onMoved: value => {
-                if (root.isHorizontal)
-                    PersonalizationConfig.setBarThickness(Math.round(value));
-                else
-                    PersonalizationConfig.setBarVerticalThickness(Math.round(value));
-            }
-            onResetRequested: {
-                if (root.isHorizontal)
-                    PersonalizationConfig.setBarThickness(BarDefaults.defaults.barThickness);
-                else
-                    PersonalizationConfig.setBarVerticalThickness(BarDefaults.defaults.verticalThickness);
-            }
+            value: root.axes.thickness
+            valueLabel: root.axes.thickness + " px"
+            modified: root.isMod("thickness")
+            onMoved: value => PersonalizationConfig.setBarThickness(Math.round(value))
+            onResetRequested: PersonalizationConfig.resetBarAxis("thickness")
+        }
+
+        PreferenceSlider {
+            icon: "zoom_in"
+            label: I18n.tr("Content scale")
+            subtext: I18n.tr("Scales icons, labels, and widgets together")
+            from: 0.5
+            to: 2.5
+            stepSize: 0.05
+            value: root.axes.scale
+            valueLabel: Math.round(root.axes.scale * 100) + "%"
+            modified: root.isMod("scale")
+            onMoved: value => PersonalizationConfig.setBarScale(value)
+            onResetRequested: PersonalizationConfig.resetBarAxis("scale")
         }
 
         PreferenceSlider {
             icon: "format_size"
             label: I18n.tr("Font scale")
-            from: 0.7
-            to: 1.5
+            subtext: I18n.tr("Text-only multiplier layered over content scale")
+            from: 0.5
+            to: 2.5
             stepSize: 0.05
             value: root.axes.fontScale
             valueLabel: Math.round(root.axes.fontScale * 100) + "%"
-            modified: root.modFontScale
+            modified: root.isMod("fontScale")
             onMoved: value => PersonalizationConfig.setBarFontScale(value)
-            onResetRequested: PersonalizationConfig.setBarFontScale(BarDefaults.defaults.fontScale)
-        }
-
-        PreferenceSlider {
-            icon: "apps"
-            label: I18n.tr("Icon scale")
-            from: 0.7
-            to: 1.5
-            stepSize: 0.05
-            value: root.axes.iconScale
-            valueLabel: Math.round(root.axes.iconScale * 100) + "%"
-            modified: root.modIconScale
-            onMoved: value => PersonalizationConfig.setBarIconScale(value)
-            onResetRequested: PersonalizationConfig.setBarIconScale(BarDefaults.defaults.iconScale)
+            onResetRequested: PersonalizationConfig.resetBarAxis("fontScale")
         }
     }
 
-    // ---- 3. Fine-grained spacing & margins (collapsed by default) ----
+    // ---- 3. Fine-grained spacing, corners & frame (collapsed by default) ----
     PreferenceCollapsibleGroup {
         title: I18n.tr("Spacing & padding fine-tuning")
         subtitle: root.spacingOverrideCount > 0 ? I18n.tr("%1 custom overrides active").arg(root.spacingOverrideCount) : I18n.tr("Using automatic defaults")
@@ -352,96 +239,142 @@ ColumnLayout {
         expanded: false
 
         PreferenceSlider {
-            visible: root.isFloating
-            icon: "space_bar"
-            label: I18n.tr("End margin")
-            from: -1
-            to: 96
-            stepSize: 1
-            value: root.axes.sideMargin
-            valueLabel: root.sentinelLabel(root.axes.sideMargin)
-            modified: root.modSideMargin
-            onMoved: value => PersonalizationConfig.setBarSideMargin(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarSideMargin(BarDefaults.defaults.sideMargin)
-        }
-
-        PreferenceSlider {
-            visible: root.axes.lengthMode === "full"
-            icon: "compare_arrows"
-            label: I18n.tr("Shorten bar ends (%)")
+            icon: "space_dashboard"
+            label: I18n.tr("Content padding")
             from: 0
-            to: 45
+            to: 80
             stepSize: 1
-            value: root.axes.sideMarginPercent
-            valueLabel: root.axes.sideMarginPercent === 0 ? I18n.tr("Full") : root.axes.sideMarginPercent + "%"
-            modified: root.modSideMarginPercent
-            onMoved: value => PersonalizationConfig.setBarSideMarginPercent(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarSideMarginPercent(BarDefaults.defaults.sideMarginPercent)
-        }
-
-        PreferenceSlider {
-            icon: "expand"
-            label: I18n.tr("Inner gap")
-            from: 0
-            to: 48
-            stepSize: 1
-            value: root.axes.innerMargin
-            valueLabel: root.axes.innerMargin + " px"
-            modified: root.modInnerMargin
-            onMoved: value => PersonalizationConfig.setBarInnerMargin(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarInnerMargin(BarDefaults.defaults.innerMargin)
+            value: root.axes.padding
+            valueLabel: root.axes.padding + " px"
+            modified: root.isMod("padding")
+            onMoved: value => PersonalizationConfig.setBarPadding(Math.round(value))
+            onResetRequested: PersonalizationConfig.resetBarAxis("padding")
         }
 
         PreferenceSlider {
             icon: "view_week"
             label: I18n.tr("Widget spacing")
-            from: -1
-            to: 32
-            stepSize: 1
-            value: root.axes.spacing
-            valueLabel: root.sentinelLabel(root.axes.spacing)
-            modified: root.modSpacing
-            onMoved: value => PersonalizationConfig.setBarSpacing(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarSpacing(BarDefaults.defaults.spacing)
-        }
-
-        PreferenceSlider {
-            icon: "horizontal_distribute"
-            label: I18n.tr("Lane end padding")
-            from: -1
-            to: 32
-            stepSize: 1
-            value: root.axes.innerPadding
-            valueLabel: root.sentinelLabel(root.axes.innerPadding)
-            modified: root.modInnerPadding
-            onMoved: value => PersonalizationConfig.setBarInnerPadding(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarInnerPadding(BarDefaults.defaults.innerPadding)
-        }
-
-        PreferenceSlider {
-            icon: "vertical_align_center"
-            label: I18n.tr("Capsule vertical inset")
             from: 0
-            to: 10
+            to: 32
             stepSize: 1
-            value: root.axes.capsuleVerticalInset
-            valueLabel: root.axes.capsuleVerticalInset + " px"
-            modified: root.modCapsuleVerticalInset
-            onMoved: value => PersonalizationConfig.setBarCapsuleVerticalInset(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarCapsuleVerticalInset(BarDefaults.defaults.capsuleVerticalInset)
+            value: root.axes.widgetSpacing
+            valueLabel: root.axes.widgetSpacing + " px"
+            modified: root.isMod("widgetSpacing")
+            onMoved: value => PersonalizationConfig.setBarWidgetSpacing(Math.round(value))
+            onResetRequested: PersonalizationConfig.resetBarAxis("widgetSpacing")
         }
 
         PreferenceSlider {
-            icon: "padding"
-            label: I18n.tr("Capsule inner padding")
-            from: -1
-            to: 24
+            icon: "expand"
+            label: I18n.tr("Opposite edge margin")
+            subtext: I18n.tr("Extra reserved space on the inward side of the bar")
+            from: 0
+            to: 64
             stepSize: 1
-            value: root.axes.widgetPadding
-            valueLabel: root.sentinelLabel(root.axes.widgetPadding)
-            modified: root.modWidgetPadding
-            onMoved: value => PersonalizationConfig.setBarWidgetPadding(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarWidgetPadding(BarDefaults.defaults.widgetPadding)
+            value: root.axes.marginOppositeEdge
+            valueLabel: root.axes.marginOppositeEdge + " px"
+            modified: root.isMod("marginOppositeEdge")
+            onMoved: value => PersonalizationConfig.setBarMarginOppositeEdge(Math.round(value))
+            onResetRequested: PersonalizationConfig.resetBarAxis("marginOppositeEdge")
+        }
+
+        PreferenceSlider {
+            icon: "border_top"
+            label: I18n.tr("Top-left radius")
+            from: 0
+            to: 80
+            stepSize: 1
+            value: root.axes.radiusTopLeft
+            valueLabel: root.axes.radiusTopLeft + " px"
+            modified: root.isMod("radiusTopLeft")
+            onMoved: value => PersonalizationConfig.setBarCornerRadius("radiusTopLeft", Math.round(value))
+            onResetRequested: PersonalizationConfig.resetBarAxis("radiusTopLeft")
+        }
+
+        PreferenceSlider {
+            icon: "border_top"
+            label: I18n.tr("Top-right radius")
+            from: 0
+            to: 80
+            stepSize: 1
+            value: root.axes.radiusTopRight
+            valueLabel: root.axes.radiusTopRight + " px"
+            modified: root.isMod("radiusTopRight")
+            onMoved: value => PersonalizationConfig.setBarCornerRadius("radiusTopRight", Math.round(value))
+            onResetRequested: PersonalizationConfig.resetBarAxis("radiusTopRight")
+        }
+
+        PreferenceSlider {
+            icon: "border_bottom"
+            label: I18n.tr("Bottom-left radius")
+            from: 0
+            to: 80
+            stepSize: 1
+            value: root.axes.radiusBottomLeft
+            valueLabel: root.axes.radiusBottomLeft + " px"
+            modified: root.isMod("radiusBottomLeft")
+            onMoved: value => PersonalizationConfig.setBarCornerRadius("radiusBottomLeft", Math.round(value))
+            onResetRequested: PersonalizationConfig.resetBarAxis("radiusBottomLeft")
+        }
+
+        PreferenceSlider {
+            icon: "border_bottom"
+            label: I18n.tr("Bottom-right radius")
+            from: 0
+            to: 80
+            stepSize: 1
+            value: root.axes.radiusBottomRight
+            valueLabel: root.axes.radiusBottomRight + " px"
+            modified: root.isMod("radiusBottomRight")
+            onMoved: value => PersonalizationConfig.setBarCornerRadius("radiusBottomRight", Math.round(value))
+            onResetRequested: PersonalizationConfig.resetBarAxis("radiusBottomRight")
+        }
+
+        PreferenceToggle {
+            icon: "border_outer"
+            text: I18n.tr("Wrap all 4 screen edges")
+            checked: root.axes.screenFrame === true
+            modified: root.isMod("screenFrame")
+            onToggled: checked => PersonalizationConfig.setBarScreenFrame(checked)
+            onResetRequested: PersonalizationConfig.resetBarAxis("screenFrame")
+        }
+
+        PreferenceSlider {
+            visible: root.axes.screenFrame === true
+            icon: "line_weight"
+            label: I18n.tr("Frame thickness")
+            from: 4
+            to: 32
+            stepSize: 1
+            value: root.axes.frameThickness
+            valueLabel: root.axes.frameThickness + " px"
+            modified: root.isMod("frameThickness")
+            onMoved: value => PersonalizationConfig.setBarFrameThickness(Math.round(value))
+            onResetRequested: PersonalizationConfig.resetBarAxis("frameThickness")
+        }
+
+        PreferenceSlider {
+            visible: root.axes.screenFrame === true
+            icon: "rounded_corner"
+            label: I18n.tr("Frame inner radius")
+            from: 0
+            to: 32
+            stepSize: 1
+            value: root.axes.frameRadius
+            valueLabel: root.axes.frameRadius + " px"
+            modified: root.isMod("frameRadius")
+            onMoved: value => PersonalizationConfig.setBarFrameRadius(Math.round(value))
+            onResetRequested: PersonalizationConfig.resetBarAxis("frameRadius")
+        }
+
+        PreferenceToggle {
+            icon: "compress"
+            text: I18n.tr("1px bleed inset")
+            subtext: I18n.tr("Prevent fractional-scaling hairline seam between bar and windows")
+            checked: root.axes.bleedInset === true
+            modified: root.isMod("bleedInset")
+            onToggled: checked => PersonalizationConfig.setBarBleedInset(checked)
+            onResetRequested: PersonalizationConfig.resetBarAxis("bleedInset")
         }
     }
 }

@@ -48,8 +48,9 @@ function sameGroups(a, b) {
 function capsulePaint(entryOrName, root) {
     const entry = entryOrName && typeof entryOrName === "object" ? entryOrName : {widgetId: String(entryOrName || "")};
     const members = root && typeof root.capsuleMembersFor === "function" ? root.capsuleMembersFor(entry) : [];
+    const tint = !!(root && root.styleContext && root.styleContext.capsuleTint === true);
     return CapsulePaint.resolve(entry, {
-        tint: !!(root && root.styleContext && root.styleContext.tint === true),
+        tint: tint,
         members: members,
         paletteFor: root ? root.paletteFor : undefined,
         materialPillFor: root ? root.materialPillOverride : undefined

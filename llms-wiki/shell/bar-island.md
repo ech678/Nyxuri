@@ -9,13 +9,13 @@
 
 - `plugins/bar/` 是一个单元（`shell.bar`），五种几何插槽里的 `edge`；岛不再是独立单元，
   而是中段布局部件 `componentId: "island"`，设置随 bar 页的 `bar.island` 子页。
-  根目录只保留 `Bar.qml`、`GeneralBarPage.qml`、`manifest.toml`、`PARKED.md` 与 `options/`/`island/`；实现按 `common/`（纯逻辑与共享控件，`qmldir` 登记 `BarScale`/`BarWidgetActions`）、`host/`（窗口与 lane 宿主）、`widgets/`（部件池，`qmldir` 登记 `TrayService`）、`settings/`、`island/` 分包。
+  根目录只保留 `Bar.qml`、`GeneralBarPage.qml`、`manifest.toml`、`PARKED.md` 与 `options/`/`island/`；实现按 `common/`（纯逻辑与共享控件，`qmldir` 登记 `BarScale`；手势动作真值已上移至 `services/bar/BarClickActions.qml` + `BarGestureActions.js`）、`host/`（窗口与 lane 宿主）、`widgets/`（部件池，`qmldir` 登记 `TrayService`）、`settings/`、`island/` 分包。
 - `Bar.qml`：Scope 签名/宿主模型/探针与窗口壳（layer/exclusive/nonExclusive/autohide/delay/overview/屏框 `host/BarFrameOverlay.qml` 按需装载）；8 个 bar/island/timer/lyrics/recording/bluetoothPairing/dockToPanel/updates IPC 目标位于 `host/BarIpc.qml`（`BarIpc { bar: bar }`）。
 - `host/BarContent.qml`：唯一单树分发点。三段 lane（left/middle/right 各 1 组 `Repeater`），通过 `common/BarStyle.js` 与 `BarDefaults` 原子轴按需叠加底布/段胶囊/阴影，并承载空白区滚轮（含 Niri `"content"` 列滚动）与中/右键动作；部件通过 `common/BarWidgetFiles.js` 的 `fileFor()` 装载；溢出分段/测量/求解与应用计算在 `common/BarOverflow.js`。
 - `host/BarCapsule.qml`（取代历史 `BarGroup.qml`）：统一单层胶囊容器——兼容 **Nyxuri 融合态**（`common/SegmentRoles.js` 首中尾融合、`M3Palette` 着色与分段外裹底丸）与 **Noctalia v5 解耦独立胶囊 / 可逆胶囊组（`capsuleGroup`）**（1:1 圆形图标、手风琴展开、组色/边距/圆角/字体图标缩放/内缩独立覆盖，且不再嵌套双层底板或双 `StateLayer`）。
 - `island/DynamicIsland.qml` + `island/Di*.qml`：岛本体与 Notif/Battery/OSD/Media 面；`island/IslandModel.js` 承载 provider 仲裁/OSD/电池/录制视图纯逻辑；`island/` 下是路由页面与横排时钟编辑器。
 - 部件池：完整涵盖独立原子小部件（`clock`、`workspaces`、`activeWindow`、`media`、`battery`、`weather`、`tray`、`visualizer`、`launcherButton`、`powerButton`、`spacer`、`separator`、`island`、`customButton`、`taskbar`、`lockKeys`、`volume`、`brightness`、`microphone`、`network`、`bluetooth`、`keyboardLayout`、`notificationHistory`、`darkMode`、`keepAwake`、`nightLight`、`powerProfile`、`settingsButton`、`cpuUsage`、`memoryUsage`、`cpuTemp`、`diskUsage`、`swapUsage`、`screenSnip`、`colorPicker`、`networkSpeed`、`leftSidebarButton`、`rightSidebarButton`、`updatesCount`、`dockToPanel`），以及容器条目 `capsuleGroup`（`CONTAINER_IDS`）；旧捆绑件（`systemMonitor`、`systemIcons`、`utilButtons`、`quickSettings`）已在 schema v8 迁移进 `capsuleGroup`。
-- 设置：`GeneralBarPage.qml` 是瘦组合根——`settings/BarManagerCard.qml` + **Appearance / Modules / Behavior** 三 tab（`StyledButtonGroup` 页内切换，`barTab` 状态）+ 页尾 island 入口 + `bar.island` 路由子页（已取消无用静态 `BarLivePreview` 与僵尸 `QuickSettingsListCard`）；`settings/BarAppearanceSection.qml` 按外形/尺寸/排版/画布/胶囊五节正交组织，`settings/BarModulesSection.qml` + `settings/BarSectionGrid.qml` 负责左/中/右三区 3 列筹码网格与 `capsuleGroup` 可逆合散编辑（`settings/BarCapsuleGroupEditor.qml` / `settings/BarCapsuleGroupDialog.qml`，右键实机胶囊呼出 `settings/BarLiveEditorWindow.qml` 复用同一编辑器），`settings/BarBehaviorSection.qml` 承接自动隐藏/窗口可见性/交互/多屏开关；`settings/BarWidgetPage.qml` 按「部件状态 → 部件专属选项 → 溢出 → 默认折叠的 Style & Appearance」秩序呈现。锚点 `bar.appearance.*` / `bar.modules.*` / `bar.behavior.*` 按归属前缀判别 tab（`openSearchPath` 读 `SettingsSearch.searchTarget.id`，父路由 path 不带锚点段）。
+- 设置：`GeneralBarPage.qml` 是瘦组合根——`settings/BarManagerCard.qml`（多 bar + 每屏覆盖 + 3 预设切换）+ **Layout / Style / Widgets / Behavior** 四 tab（`tabHost Item` 常驻翻转，去抽屉化，全局 `Advanced`/`Modified` 过滤）。
   **tab 宿主约束**：三个 section 必须做单个常驻 `tabHost Item` 下的 visibility 翻转（island 翻转同构），禁止作为 ColumnLayout 子项直接 `visible` 切换——本 Quickshell 运行时对「首布局时隐藏、后来才显示」的 layout 子项永不补发 fill 宽度（实机探针定案 2026-11-15，内联翻转可复现），modules tab 会零宽塌缩。
 
 - 岛设置：`options/IslandCoreSection.qml` 作为单一真值共享组件，同时服务 `options/IslandOptions.qml` 与 `island/IslandPage.qml`（底座、媒体面模式与暂停策略、歌词展示与优先面、播放器过滤）；`IslandPage.qml` 保留 `HorizontalClockPreview` 并宿主键盘指示、横排时钟样式与录制目录。
@@ -58,7 +58,7 @@
 python3 -m unittest tests.shell.bar.test_bar_runtime            # 运行态探针（无 Wayland 显式跳过）
 shell/scripts/dev/probe-bar.sh --json                       # 同一探针的 JSON 输出
 shell/scripts/dev/probe-bar.sh --json --session             # 在现有图形会话跑（无窗口）
-python3 -m unittest tests.shell.bar.test_bar_end4 tests.shell.bar.test_island_end4
+python3 -m unittest tests.shell.bar.test_bar_v5_overhaul tests.shell.bar.test_island_end4
 ```
 
 探针把 `BarContent` 装进隔离 shell，逐档 cornerStyle 1/3/4/5 重建，断言所有 active

@@ -38,7 +38,7 @@ Item {
         if (!root.barAxes)
             return 28;
         const barH = PersonalizationConfig.resolvedBarHeight(root.barAxes);
-        const inset = Number(root.barAxes.capsuleVerticalInset ?? 4);
+        const inset = Math.max(2, Math.round(barH * (1 - Number(root.barAxes.capsuleThickness ?? 0.72)) / 2));
         return Math.max(24, Math.min(44, barH - inset * 2));
     }
     readonly property real idleCollapsedWidth: 144
@@ -63,7 +63,7 @@ Item {
     readonly property var styleContext: BarStyle.resolve(root.barAxes, {
         centerOnly: GlobalStates.barCenterOnly
     })
-    readonly property bool isMaterial: root.styleContext.tint
+    readonly property bool isMaterial: root.styleContext.capsuleTint
     property bool vertical: root.barAxes.position === "left" || root.barAxes.position === "right"
     // D4g batch three: the rail face is a compact pill growing ALONG the
     // rail (D-9) — cross size is the bar thickness direction, the along
@@ -696,7 +696,7 @@ Item {
                     StyledText {
                         Layout.alignment: Qt.AlignHCenter
                         text: `${Math.round(Battery.percentage * 100)}`
-                        font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar)
+                        font.pixelSize: M3Tokens.type.baseline.bodySmall.size * BarScale.fontFor(root.widgetBar)
                         font.features: {
                             "tnum": 1
                         }
@@ -716,7 +716,7 @@ Item {
                     StyledText {
                         Layout.alignment: Qt.AlignVCenter
                         text: root.batteryStatusText()
-                        font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar)
+                        font.pixelSize: M3Tokens.type.baseline.bodyMedium.size * BarScale.fontFor(root.widgetBar)
                         font.weight: Font.DemiBold
                         color: root.batteryAlertColor()
                     }
@@ -736,7 +736,7 @@ Item {
                     StyledText {
                         Layout.alignment: Qt.AlignVCenter
                         text: `${Math.round(Battery.percentage * 100)}`
-                        font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar)
+                        font.pixelSize: M3Tokens.type.baseline.bodyMedium.size * BarScale.fontFor(root.widgetBar)
                         font.features: {
                             "tnum": 1
                         }

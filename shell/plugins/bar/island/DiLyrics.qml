@@ -7,7 +7,7 @@ import qs.ui
 import qs.commons.i18n
 import "../common"
 import qs.ui.m3 as M3
-import qs.ui.legacy
+import qs.ui.m3 as M3
 import qs.ui.containers
 
 // Refactored Dynamic Island lyrics orchestrator (mature Inline / Stacked design):
@@ -93,8 +93,8 @@ Item {
 
     // Crisp integer type scale anchored to NexusStyle tokens.
     readonly property real fontScaleFactor: Math.max(0.85, Math.min(1.25, Number(PersonalizationConfig.lyricFontSize) / 26.0)) * BarScale.fontFor(di.widgetBar)
-    readonly property int mainFontPixelSize: diLyricsRoot.isInlineLayout ? Math.round(NexusStyle.font.bodyMedium * 0.93 * diLyricsRoot.fontScaleFactor) : (diLyricsRoot.secondaryVisible ? Math.round(NexusStyle.font.bodySmall * diLyricsRoot.fontScaleFactor) : Math.round(NexusStyle.font.bodyMedium * 0.93 * diLyricsRoot.fontScaleFactor))
-    readonly property int subFontPixelSize: Math.max(NexusStyle.font.labelSmall, Math.round(NexusStyle.font.labelSmall * diLyricsRoot.fontScaleFactor))
+    readonly property int mainFontPixelSize: diLyricsRoot.isInlineLayout ? Math.round(M3Tokens.type.baseline.bodyMedium.size * 0.93 * diLyricsRoot.fontScaleFactor) : (diLyricsRoot.secondaryVisible ? Math.round(M3Tokens.type.baseline.bodySmall.size * diLyricsRoot.fontScaleFactor) : Math.round(M3Tokens.type.baseline.bodyMedium.size * 0.93 * diLyricsRoot.fontScaleFactor))
+    readonly property int subFontPixelSize: Math.max(M3Tokens.type.baseline.labelSmall.size, Math.round(M3Tokens.type.baseline.labelSmall.size * diLyricsRoot.fontScaleFactor))
     readonly property string lyricFontFamily: BarScale.fontFamilyFor(di.widgetBar, di.widgetEntry)
     readonly property int lyricFontWeight: BarScale.fontWeightFor(di.widgetBar, di.widgetEntry, Font.Medium)
     readonly property int subFontWeight: BarScale.fontWeightFor(di.widgetBar, di.widgetEntry, Font.Normal)
@@ -135,9 +135,9 @@ Item {
             }
         }
 
-        StateLayer {
+        M3.StateLayer {
             anchors.fill: parent
-            layerRadius: lyricsShell.radius
+            radius: lyricsShell.radius
             hovered: pillHover.hovered
             color: diLyricsRoot.lyricColor
         }
@@ -334,9 +334,9 @@ Item {
                     radius: height / 2
                     color: ColorUtils.transparentize(Appearance.colors.colLayer2, 0.42)
 
-                    StateLayer {
+                    M3.StateLayer {
                         anchors.fill: parent
-                        layerRadius: lyricsClockChip.radius
+                        radius: lyricsClockChip.radius
                         hovered: clockChipHover.hovered
                         color: Appearance.colors.colOnLayer0
                     }
@@ -349,7 +349,7 @@ Item {
                         id: clockChipText
                         anchors.centerIn: parent
                         text: DateTime.time
-                        font.pixelSize: Math.round(NexusStyle.font.labelSmall * BarScale.fontFor(di.widgetBar))
+                        font.pixelSize: Math.round(M3Tokens.type.baseline.labelSmall.size * BarScale.fontFor(di.widgetBar))
                         font.weight: Font.Medium
                         font.features: {
                             "tnum": 1

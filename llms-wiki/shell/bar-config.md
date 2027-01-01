@@ -1,11 +1,19 @@
-# Bar 自定义引擎契约 (D4)
+# Bar 自定义引擎契约 (Noctalia v5 正交架构)
 
-> 本页是 bar 自定义引擎（D4 五期）的架构契约：配置 schema、默认值回退、最小化写入、
-> 部件注册表与属性注入协议。分期交付与验收归
-> [ROADMAP](../../ROADMAP.md)；D4a/D4b/D4c/D4d 于 2026-11-22 落地，
-> 后续期次在此页增量补节。运行行为以源码与契约测试（`tests/shell/bar/test_d4a_bar_config.py`、
-> `tests/shell/bar/test_d4b_bar_config.py`、`tests/shell/bar/test_d4c_bar_config.py`、
-> `tests/shell/bar/test_d4d_bar_config.py`）为准。
+> 本页记录 Bar 自定义引擎的现行契约。运行行为以源码（`shell/services/bar/`、`shell/plugins/bar/`）与契约测试（`tests/shell/bar/test_bar_v5_overhaul.py`、`tests/shell/bar/test_d4a_bar_config.py`、`tests/shell/bar/test_d4g_bar_config.py`、`tests/shell/bar/test_personalization_bar.py`、`tests/shell/bar/test_personalization_bar_style.py`）为准。
+
+## Noctalia v5 正交轴真值（现行）
+
+已彻底对齐 `references/noctalia` v5.8.0 正交物理轴模型，**零模式锁、零 `-1` 几何哨兵、零旧键迁移包袱**，同时完整保留原 Nyxuri 默认视觉：
+
+- **定位、层与占位**：`position`（`top|bottom|left|right`）、`layer`（`top|overlay|auto`）、`reserveSpace`、`autoHide`、`autoHideSmart`、`autoHideReserveSpace`、`superReveal`、`peekOnWorkspaceSwitch`、`hideOnFullscreen`、`hideOnOverview`、`screenList`。
+- **画布与几何**：`thickness`、`padding`、`widgetSpacing`、`marginEdge`、`marginEnds`（`LengthSpec`: 整数 px 或 `"0%".."49%"`）、`marginOppositeEdge`、`fitContent`、`splitSections`、`concaveEdgeCorners`（经 `BarCornerShape.js` 推导 `none` / `sectionHug` / `inner` / `screenFlare` 并严格分离 `convexRadii` 与 `concaveRadii`，`fitContent` + 贴边自动走 `screenFlare`，`sectionHug` 仅在 `marginEnds = 0` 生效）、`radius` 与 4 个独立角（`radiusTopLeft/TopRight/BottomLeft/BottomRight`）、`backgroundOpacity`、`surfaceColor`、`blurEnabled`、`shadow`/`shadowOpacity`、`border`/`borderWidth`、`screenFrame`/`frameThickness`/`frameRadius`/`bleedInset`。
+- **胶囊与排版**：`capsule`、`capsuleJoin`（`fused|separate`）、`capsuleTint`、`capsuleThickness`（0.1–1.0 比例）、`capsuleRadius`（`null` 药丸或 px）、`capsuleFill`、`capsuleForeground`、`capsuleBorder`/`capsuleBorderWidth`、`capsulePadding`、`capsuleOpacity`、`scale`、`fontScale`、`fontFamily`、`fontWeight`。
+- **三套一键非破坏预设**（`BarDefaults.STYLE_PRESETS`）：`nyxuriDefault`（出厂默认：浮动 `marginEdge=12` / `marginEnds=16`、三段外丸 `splitSections=true`、`backgroundOpacity=0.97`、M3 着色融合胶囊 `capsule=true, capsuleJoin="fused", capsuleTint=true`）、`noctaliaMinimal`、`noctaliaFlushConcave`。
+- **9 手势 4 层动作矩阵**（`BarGestureActions.js` + `BarClickActions.qml`）：覆盖 `left|right|middle|back|forward|scroll_up|scroll_down|scroll_left|scroll_right`，按 `BUILTIN_GLOBAL_DEFAULTS < TYPE_DEFAULTS < bar.actions < widget.overrides.actions` 逐层覆盖（`"none"` 解绑，自定义命令仅接受纯 argv 数组 `{ exec: [...] }`，严禁 `sh -c`）；`deadZone` 统一承接空白区点击穿透、分/统一滚轮与动作绑定。原 `BarWidgetActions.qml` 与 `WidgetClickRows.qml` 已物理删除。
+- **每屏稀疏覆盖**（`monitorOverrides`）：支持按 connector 精确匹配或 model/description 词边界匹配（`outputMatchesSelector`），扁平稀疏序列化，经 `resolveBarConfigForScreen` 合并生效。
+- **智能隐藏语义**：`setBarAutoHideMode("smart")` 仅置 `autoHide = false, autoHideSmart = true`；`Bar.qml` 的 `autoHideEnabled` 按 `fullscreenAutoHide || (smartHideAxis ? workspaceHasWindows : axes.autoHide)` 解算，避免空工作区误隐藏；隐藏滑出距离为 `thickness + innerBulge`，确保内凹耳完整收起。
+- **设置页 & 零遗留**：保留原版 **4 tab**（`Layout | Style | Widgets | Behavior`，单常驻 `tabHost Item`）与 `PreferenceCollapsibleGroup` 折叠抽屉（与其他设置页一致，**不设 `Advanced` / `Modified` 过滤按钮**）；预设以纯 M3 分段按钮行提供（无迷你轮廓预览卡）；`BarColorSpecRow` 为按 M3 语义角色（`surface` / `foreground` / `border`）过滤的纯 M3 下拉菜单（`Popup` + `PopupInputRegionService` + 透明斜线标识，自定义 `#hex` 按需展开）；`shell/plugins/bar/` 与 `shell/services/bar/` 已实现 `qs.ui.legacy` / `NexusStyle` / `Metrics` / `Appearance.rounding` / `BarColorHelper.js` 零残留（入 `ZERO_LEGACY_DIRS`），且 Bar 域 `I18n.tr` 100% 覆盖 `zh_CN.toml`。
 
 ## 铁原则
 
@@ -13,7 +21,7 @@
 审美。用户调整是宪法之上的表达自由，高自定义与统一性不冲突。
 
 - **目录分包**：`plugins/bar/` 根仅保留 `Bar.qml`、`GeneralBarPage.qml`、`manifest.toml`、`PARKED.md` 与 `options/`/`island/`；实现按 `common/`（纯逻辑与共享控件）、`host/`（窗口与 lane 宿主）、`widgets/`（部件池与私有弹层）、`settings/`（设置页）、`island/`（岛面与时钟）分包。
-- **当前默认视觉基线**（2026-11-29 升级）：`backplate = false`、`lanePill = true`、`tint = true`、`edgeMargin = 12`、`sideMargin = 16`、`barOpacity = 0.97`、`blurEnabled = false`；顶栏默认三轨 `left = ["workspaces", "media"]`、`middle = ["island"]`、`right = ["tray", capsuleGroup(volume, microphone, keyboardLayout, network, bluetooth, notificationHistory), "powerButton"]`、`bar.tray.invertPinnedItems = true`（旧版 `backplate = true, edgeMargin = 5` 外观仍保留于 `BarStylePresets` 配方）。
+- **当前默认视觉基线**：`splitSections = true`、`capsule = true`、`capsuleJoin = "fused"`、`capsuleTint = true`、`marginEdge = 12`、`marginEnds = 16`、`backgroundOpacity = 0.97`、`blurEnabled = false`；顶栏默认三轨 `left = ["workspaces", "media"]`、`middle = ["island"]`、`right = ["tray", capsuleGroup(volume, microphone, keyboardLayout, network, bluetooth, notificationHistory), "powerButton"]`、`bar.tray.invertPinnedItems = true`（另有 `noctaliaMinimal` 与 `noctaliaFlushConcave` 两套预设在 `BarDefaults.STYLE_PRESETS`）。
 - **岛歌词面与可选媒体图标**（2026-11-29 / 2026-12-12 精简）：独立媒体面 `DiMedia` 及媒体控制/频谱/悬停展开等冗余功能已移除，仅保留歌词面 `DiLyrics`（`islandShowLyrics` 默认 `true`，`lyricsAutoSwitch` 默认 `false` 不自动抢占时钟，`lyricsKeepClock` 默认 `false` 右侧可选保留可点击时钟芯片）；`showMediaArt`（默认 `true`）控制歌词左侧是否显示圆角媒体封面图标；`DEFAULTS.island` 含 `badgeMode`（默认 `"inline"`，胶囊内小图标提示不顶偏居中；可选 `"detached"` 两侧对称占位或 `"none"`）；设置入口统一收口于 `options/IslandCoreSection.qml`（2 行主卡 + 默认折叠的歌词微调与过滤器分组）。
 - **Bar/Island 媒体屏蔽**（`[bar.media]`，2026-12-12）：与 `[bar.tray]` 同属 bar 域共享状态（`blockBrowsers = false`、`blockedPlayers = []`），由 `commons/MediaPlayerFilter.js` 执行匹配，过滤 `MediaService.barList`/`barActive`（供 bar `Media.qml`、`BarMediaPopup.qml`、`VisualizerWidget.qml` 与灵动岛 `DynamicIsland.qml`/`LyricsService.qml` 消费）；侧边栏与锁屏仍读取未过滤的 `MediaService.active`。点击媒体部件的表面由 `Media.popupMode` 决定：`dock`（默认，选项标签 “Sidebar media controls”）切换 QuickSettings 侧栏承载 `MediaPlayerCard`，`bar` 切换锚定在 bar 上的 `BarMediaPopup`。
 
@@ -100,10 +108,7 @@ id 视图——禁用部件不算「在场」；upstream-fork `Config.options` �
 | 2 | `ui/BarWidgetCatalog.qml` | id → label/icon（跨表面共享展示目录；label 惰性翻译，见 DashboardBarWidgets 前例） |
 | 3 | `plugins/bar/common/BarWidgetFiles.js` | id → 组件文件（实例化映射；未知 id 落空并 warn，大小写兜底已处决） |
 
-- 三处 id 集合相等由 `test_d4a_bar_config.py` 契约钉死；**D4b 起第四注册点**（设置页
-  options 映射，见下节）由 `test_d4b_bar_config.py` 钉死；加上 `services/BarClickActions.qml` 的点击
-  动作词表（`plugins/bar/common/BarWidgetActions.qml` 仅一方兼容 facade）与 i18n 条目，新增部件实际
-  需同步 4 个 id 承载面。
+- 三处 id 集合相等由 `test_d4a_bar_config.py` 契约钉死；第 4 注册点（`BarWidgetDefaults` / `options/` 映射）与 9 手势 4 层动作矩阵由 `test_bar_v5_overhaul.py` 钉死；点击动作词表统一由 `shell/services/bar/BarClickActions.qml` + `BarGestureActions.js` 承载（原 `BarWidgetActions.qml` 已删除）。
 - 旧三份分散目录已归一退役：`PersonalizationConfig.barComponentOptions`、
   `ui/DashboardBarWidgets.qml`、BarContent/VerticalBarContent 内联 url map。
 - **第三方 bar widget 贡献**（`kinds=["bar-widget"]`）：插件在 manifest 声明 `[barWidget]`
@@ -119,8 +124,8 @@ id 视图——禁用部件不算「在场」；upstream-fork `Config.options` �
   受全 bar 唯一约束。宿主点击动作由 `services/BarClickActions.qml` 承载，插件 widget 可
   `import qs.services` 直接使用；`materialPill`（缺省 true）覆盖插件 widget 的 material 胶囊开关，
   `palette`（`default`/`primary`/`secondary`/`tertiary`）经 `M3Palette.containerFor`/`containerInk` 决定
-  胶囊容器色与默认墨色；内建 widget 仍按既有黑名单与按 id 分桶。`consumesRightClick: true` 保留右键编辑。
-  内建 4 个注册点与 D4a/D4b/D4g 契约保持不变；禁用隐藏并保留配置，
+  胶囊容器色与默认墨色；内建 widget 仍按既有黑名单与按 id 分桶。
+  内建注册点与 `test_d4a_bar_config.py` / `test_d4g_bar_config.py` / `test_bar_v5_overhaul.py` 契约保持不变；禁用隐藏并保留配置，
   卸载后 orphan 保留、重装恢复（详见 [extending](extending.md) §5 与 [manifest-schema](../manifest-schema.md)）。
 
 ## id 命名（D4a）
@@ -141,12 +146,10 @@ largeIncreased=20）。**不再保留旧 id 别名表**：`clockWidget`、`sysTr
 - Dashboard 布局卡走 `setBarLayouts` id 替换 API（该编辑器不感知 per-entry 状态，
   属有意边界）；`setBarLayouts` 语义 = 整段替换（禁用/覆盖状态重置）。
 
-## bar 级轴（D4c）
+## bar 级轴（现行正交轴）
 
-bar 级几何/样式轴以 **configs 条目平键**存储（id/name/lanes 之外的一切键），正典表 =
-`services/BarDefaults.js`（对齐 BarWidgetDefaults 的注册点模式）。**哨兵原则**：
-几何轴默认 `-1`/`"default"`/`1.0`，解析时落回 per-style 硬编码基线（B 卷 end4 验收值，
-由 BarDefaults 的 baseline 函数承载）——默认配置零视觉变化、零写入，显式值只覆写一项。
+bar 级几何/样式轴以 `[[bar.configs]]` 条目平键存储，正典表 = `shell/services/bar/BarDefaults.js`。
+**零 `-1` 几何哨兵**：几何轴全部使用真实逻辑像素默认值（`thickness = 36`、`padding = 5`、`widgetSpacing = 4`、`marginEdge = 12`、`marginEnds = 16`、`capsulePadding = 6`、`capsuleThickness = 0.78`、`capsuleRadius = null` 自动药丸）；`BarDefaults.STYLE_PRESETS` 提供 `nyxuriDefault` / `noctaliaMinimal` / `noctaliaFlushConcave` 三套非破坏预设。
 
 - 轴表：`spacing`/`innerPadding`/`widgetPadding`（哨兵 −1 = per-style 基线）、
   `sideMarginPercent`（每侧边距 % 屏宽，0 = 通栏；吃掉 dux barLengthMode 三键）、
@@ -642,7 +645,7 @@ ScrollHint 增 top/bottom 侧语义（贴中缝两端；箭头本就上下竖排
 
 ## 证据
 
-- **契约测试**：`tests/shell/bar/test_d4a_bar_config.py` … `test_d4h_bar_config.py`、`test_d4i_bar_decoupling.py`、`test_bar_end4.py`、`test_bar_layout_engine.py`、`test_bar_media_filter.py`、`test_bar_widget_wiring_567.py`、`test_dock_panel_contracts.py`、`test_residual_bar_island.py`、`test_super_key_reveal.py`、`test_super_key_watch.py`（含 mock a11y D-Bus 服务集成）。
+- **契约测试**：`tests/shell/bar/test_bar_v5_overhaul.py`、`tests/shell/bar/test_d4a_bar_config.py`、`tests/shell/bar/test_d4g_bar_config.py`、`tests/shell/bar/test_personalization_bar.py`、`tests/shell/bar/test_personalization_bar_style.py`、`tests/shell/bar/test_bar_layout_engine.py`、`tests/shell/bar/test_bar_media_filter.py`、`tests/shell/bar/test_bar_widget_wiring_567.py`、`tests/shell/bar/test_residual_bar_island.py`、`tests/shell/bar/test_super_key_reveal.py`、`tests/shell/bar/test_super_key_watch.py`（含 mock a11y D-Bus 服务集成）。
 - **运行态探针**：`shell/scripts/dev/probe-bar.sh --json` 在 headless Wayland 会话（Sway/Weston）内覆盖六样式、自隐藏 lane、tray SNI、island OSD、键盘 OSD 与设置 sweep（`b97` 背景/分隔/编号/屏幕过滤/自动隐藏、`d4a`–`d4h` 含 probe shim `superDown`/`superUp` → `superShow` 显露、`b96`、`v8Decoupled`）；`tests/shell/bar/test_bar_runtime.py` 是门禁，要求 `ok=true`、`logErrors=[]`。
 - **测试入口**：定向跑对应 `test_*.py`，或全量 `python3 -m unittest discover -s tests/shell -t .`；无合成器环境按契约 skip，不把 skip 当通过。
 - **设置页与实测边界**：探针只证明装载/几何/设置往返；六档外观与设置交互的最终观感仍以作者实机验收为准。

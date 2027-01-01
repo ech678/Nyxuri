@@ -9,9 +9,9 @@ import "../common/lib/BarStyle.js" as BarStyle
 import qs.services.bar
 import qs.ui.containers
 
-// Pure atomic hover-pill widget host (volume, brightness, microphone, network,
-// bluetooth, keyboardLayout, notificationHistory, powerProfile, toggles, metrics).
-// Outer capsule sizing/background/StateLayer live on BarCapsule.
+// Pure atomic hover-pill widget host. Gestures are owned by BarCapsule's
+// unified 9-gesture pointer host (4-layer inheritance); this item focuses on
+// rendering icon/ring/pill/customImage/customLabel cleanly.
 Item {
     id: root
 
@@ -24,6 +24,8 @@ Item {
     property bool contentColorOverridden: false
     property color iconColor: Appearance.colors.colOnLayer1
     property bool iconColorOverridden: false
+    property bool showTooltip: true
+    property bool interactive: true
     property bool vertical: root.barAxes.position === "left" || root.barAxes.position === "right"
     readonly property bool isMaterial: BarStyle.isTinted(root.barAxes)
 
@@ -37,14 +39,14 @@ Item {
     property string defaultDisplayMode: "onhover"
     property string fontFamily: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
 
-    // Pure atomic options consumed by sysmon / indicator widgets.
     property bool showIcon: true
-    property string visualization: "value" // "value" | "ring" | "iconOnly"
+    property string visualization: "value"
     property real progressValue: 0
-    property bool handleWheel: root.widgetId === "volume" || root.widgetId === "brightness" || root.widgetId === "microphone"
 
     readonly property string configuredDisplayMode: String(BarWidgetDefaults.option(root.widgetId, root.widgetEntry, "displayMode") || root.defaultDisplayMode)
     readonly property string configuredIcon: String(BarWidgetDefaults.option(root.widgetId, root.widgetEntry, "iconName") || "")
+    readonly property string glyphPosition: String(BarWidgetDefaults.option(root.widgetId, root.widgetEntry, "glyphPosition") || "before")
+    readonly property int peekDelayMs: Math.max(0, Number(BarWidgetDefaults.option(root.widgetId, root.widgetEntry, "peekDelayMs") ?? 0))
     readonly property bool isRingMode: root.visualization === "ring"
     readonly property bool isIconOnlyMode: root.visualization === "iconOnly"
     readonly property string effectiveIcon: root.showIcon ? (root.configuredIcon !== "" ? root.configuredIcon : root.icon) : ""
@@ -57,11 +59,6 @@ Item {
 
     readonly property color resolvedIconInk: (!root.isMaterial && root.activeTint && !root.iconColorOverridden) ? M3Tokens.color.m3primary : (root.iconColorOverridden ? root.iconColor : root.contentColor)
     readonly property color resolvedTextInk: (!root.isMaterial && root.activeTint && !root.contentColorOverridden) ? M3Tokens.color.m3primary : root.contentColor
-
-    readonly property bool hasRightAction: {
-        const action = String(BarWidgetDefaults.option(root.widgetId, root.widgetEntry, "rightClickAction") || "none");
-        return action !== "none" && action !== "";
-    }
 
     visible: root.widgetVisible
     implicitWidth: !root.widgetVisible ? 0 : (root.isRingMode ? ringHolder.implicitWidth : pill.implicitWidth)
@@ -76,7 +73,7 @@ Item {
 
         ClippedOutlineCircularProgress {
             anchors.centerIn: parent
-            lineWidth: Appearance.rounding.unsharpen
+            lineWidth: M3Tokens.dp(2)
             value: Math.max(0, Math.min(1, root.progressValue))
             implicitSize: 20
             colPrimary: root.activeTint ? Appearance.colors.colError : root.resolvedIconInk
@@ -97,7 +94,7 @@ Item {
 
         PopupToolTip {
             text: root.tooltipText
-            extraVisibleCondition: root.isRingMode && ringHover.hovered && root.tooltipText !== ""
+            extraVisibleCondition: root.showTooltip && root.isRingMode && ringHover.hovered && root.tooltipText !== ""
         }
     }
 
@@ -110,9 +107,12 @@ Item {
         vertical: root.vertical
         icon: root.effectiveIcon
         iconFill: root.iconFill
+        iconPosition: root.glyphPosition
+        peekDelayMs: root.peekDelayMs
         text: root.text
         suffix: root.suffix
         tooltipText: root.tooltipText
+        showTooltip: root.showTooltip
         displayMode: root.effectiveDisplayMode
         fontFamily: root.fontFamily
         iconColor: root.resolvedIconInk
@@ -123,44 +123,4 @@ Item {
             anchors.fill: parent
         }
     }
-
-    WheelHandler {
-        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        enabled: root.handleWheel
-        onWheel: event => {
-            root.wheeled(event.angleDelta.y);
-            event.accepted = true;
-        }
-    }
-
-    TapHandler {
-        acceptedButtons: root.hasRightAction ? (Qt.LeftButton | Qt.MiddleButton | Qt.RightButton) : (Qt.LeftButton | Qt.MiddleButton)
-        gesturePolicy: TapHandler.ReleaseWithinBounds
-        onTapped: (eventPoint, button) => {
-            if (button === Qt.LeftButton) {
-                if (BarWidgetActions.dispatchMouse(root.widgetId, root.widgetEntry, Qt.LeftButton))
-                    return;
-                root.activated();
-                root.leftClicked();
-            } else if (button === Qt.MiddleButton) {
-                if (BarWidgetActions.dispatchMouse(root.widgetId, root.widgetEntry, Qt.MiddleButton))
-                    return;
-                root.middleActivated();
-                root.middleClicked();
-            } else if (button === Qt.RightButton) {
-                if (BarWidgetActions.dispatchMouse(root.widgetId, root.widgetEntry, Qt.RightButton))
-                    return;
-                root.rightActivated();
-                root.rightClicked();
-            }
-        }
-    }
-
-    signal activated
-    signal middleActivated
-    signal rightActivated
-    signal wheeled(int delta)
-    signal leftClicked
-    signal middleClicked
-    signal rightClicked
 }

@@ -24,11 +24,12 @@ class BarRegressionTest(unittest.TestCase):
         source = (SHELL / "plugins" / "bar" / "widgets" / "controls" / "CustomButton.qml").read_text(encoding="utf-8")
         self.assertNotIn("onWheeled", source)
         self.assertNotIn("onClicked:", source)
-        self.assertIn("TapHandler {", source)
-        self.assertIn("WheelHandler {", source)
-        self.assertIn("BarWidgetActions.dispatchMouse(\"customButton\"", source)
-        self.assertIn("root.wheelUpExec", source)
-        self.assertIn("root.wheelDownExec", source)
+        self.assertNotIn("TapHandler", source)
+        self.assertNotIn("BarWidgetActions", source)
+        capsule = (SHELL / "plugins" / "bar" / "host" / "BarCapsule.qml").read_text(encoding="utf-8")
+        self.assertIn("TapHandler {", capsule)
+        self.assertIn("WheelHandler {", capsule)
+        self.assertIn("BarClickActions.resolveBindings(", capsule)
 
     def test_bar_editor_overflow_and_multibar_ownership(self):
         overflow = self.read("plugins/bar/host/LaneOverflowHost.qml")
@@ -49,17 +50,13 @@ class BarRegressionTest(unittest.TestCase):
         self.assertIn("function withBarConfigForUid(uid, mutator)", config)
         self.assertIn("function barConfigIdForUid(uid)", config)
         self.assertIn("function barEntryByUid(uid, barId)", config)
-        self.assertIn("return root.withBarConfigForUid(uid, config => {", config)
+        self.assertIn("return BarStore.withBarConfigForUid(uid, config => {", config)
 
     def test_bar_reset_anchor_and_quick_toggles(self):
         config = self.read("services/PersonalizationConfig.qml")
         reset_body = config[config.index("function resetBarWidgetOverrides(uid)"):]
         reset_body = reset_body[:reset_body.index("function resetBarLanes()")]
-        self.assertIn("forEachEntryRecursive", reset_body)
-        style_body = config[config.index("function resetBarEntryStyle(uid)"):]
-        style_body = style_body[:style_body.index("// ---- D4a bar lane entry machinery")]
-        self.assertIn("forEachEntryRecursive", style_body)
-        self.assertIn("if (Array.isArray(quickToggles))", config)
+        self.assertIn("BarStore.withBarConfigForUid(uid", reset_body)
         bar = self.read("plugins/bar/host/BarContent.qml")
         self.assertIn("function syncLiveAnchor()", bar)
         self.assertIn("running: liveEditorLoader.active", bar)

@@ -6,68 +6,50 @@ import Quickshell
 import qs.commons
 import qs.commons.i18n
 import qs.services
+import qs.services.bar
 import qs.services.shell
 import qs.services.surfaces
 import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.preferences
-import "../common"
-import qs.services.bar
 
-// Behavior tab for Bar settings (pure M3 Expressive):
-// - Autohide mode uses an inline connected M3.ButtonGroup (Off | Autohide | Smart)
-// - Secondary wheel options, 1px bleed inset, and empty-bar click actions fold
-//   cleanly into a standard PreferenceCollapsibleGroup
+// Behavior tab for Bar settings (original 873da75e layout on Noctalia v5
+// axes — zero Advanced toggle, secondary tuning tucked into collapsible drawers).
 ColumnLayout {
     id: root
 
     readonly property var detectedScreens: Quickshell.screens
     readonly property var axes: PersonalizationConfig.barAxes
+    readonly property var deadZone: root.axes && root.axes.deadZone ? root.axes.deadZone : BarDefaults.defaultDeadZone
+    readonly property bool editingMonitor: PersonalizationConfig.selectedMonitorMatch !== ""
+    readonly property bool anyAutoHide: root.axes.autoHide === true || root.axes.autoHideSmart === true
+
+    readonly property var layerOptions: [
+        { "value": "top", "label": I18n.tr("Top") },
+        { "value": "overlay", "label": I18n.tr("Overlay") },
+        { "value": "auto", "label": I18n.tr("Auto") }
+    ]
 
     readonly property var autoHideOptions: [
-        {
-            "value": "off",
-            "label": I18n.tr("Off")
-        },
-        {
-            "value": "on",
-            "label": I18n.tr("Autohide")
-        },
-        {
-            "value": "smart",
-            "label": I18n.tr("Smart")
-        }
+        { "value": "off", "label": I18n.tr("Off") },
+        { "value": "on", "label": I18n.tr("Autohide") },
+        { "value": "smart", "label": I18n.tr("Smart") }
     ]
 
     readonly property string autoHideModeValue: root.axes.autoHideSmart ? "smart" : (root.axes.autoHide ? "on" : "off")
 
-    readonly property var scrollActionOptions: [
-        {
-            "value": "brightness",
-            "label": I18n.tr("Adjust brightness")
-        },
-        {
-            "value": "volume",
-            "label": I18n.tr("Adjust volume")
-        },
-        {
-            "value": "workspace",
-            "label": I18n.tr("Switch workspace")
-        },
-        {
-            "value": "content",
-            "label": I18n.tr("Scroll overview content")
-        },
-        {
-            "value": "none",
-            "label": I18n.tr("Do nothing")
-        }
+    readonly property var scrollModeOptions: [
+        { "value": "split", "label": I18n.tr("Split (L/R)") },
+        { "value": "unified", "label": I18n.tr("Unified actions") }
     ]
 
-    readonly property var emptyClickActionOptions: BarWidgetActions.ids.filter(id => id !== "default").map(id => ({
-                "value": id,
-                "label": BarWidgetActions.label(id)
-            }))
+    readonly property var scrollActionOptions: [
+        { "value": "brightness", "label": I18n.tr("Adjust brightness") },
+        { "value": "volume", "label": I18n.tr("Adjust volume") },
+        { "value": "workspace", "label": I18n.tr("Switch workspace") },
+        { "value": "content", "label": I18n.tr("Scroll overview content") },
+        { "value": "none", "label": I18n.tr("Do nothing") }
+    ]
 
     function indexIn(list, value): int {
         for (let i = 0; i < list.length; ++i) {
@@ -76,6 +58,28 @@ ColumnLayout {
         }
         return -1;
     }
+
+    function isMod(key): bool {
+        if (root.editingMonitor)
+            return PersonalizationConfig.isAxisOverriddenOnSelectedMonitor(key);
+        return JSON.stringify(root.axes[key]) !== JSON.stringify(BarDefaults.defaults[key]);
+    }
+
+    function isDeadZoneMod(field): bool {
+        return JSON.stringify(root.deadZone[field]) !== JSON.stringify(BarDefaults.defaultDeadZone[field]);
+    }
+
+    readonly property int extraBehaviorOverrideCount: (root.isMod("autoHideStrict") ? 1 : 0)
+        + (root.isMod("hoverPopoutDelay") ? 1 : 0)
+        + (!root.anyAutoHide && root.isDeadZoneMod("clickThrough") ? 1 : 0)
+        + (!root.anyAutoHide && root.isDeadZoneMod("scrollMode") ? 1 : 0)
+        + (!root.anyAutoHide && root.isDeadZoneMod("leftScrollAction") ? 1 : 0)
+        + (!root.anyAutoHide && root.isDeadZoneMod("rightScrollAction") ? 1 : 0)
+        + (!root.anyAutoHide && root.isDeadZoneMod("showScrollHints") ? 1 : 0)
+        + (!root.anyAutoHide && root.isDeadZoneMod("reverseScroll") ? 1 : 0)
+        + Object.keys(root.deadZone.actions || {}).length
+
+    readonly property int globalGestureOverrideCount: Object.keys(root.axes.actions || {}).length
 
     function toggleBarScreen(screenName, on) {
         const screens = (root.detectedScreens || []).map(screen => screen.name);
@@ -89,68 +93,50 @@ ColumnLayout {
         PersonalizationConfig.setBarScreenList(allCovered ? [] : resolved);
     }
 
-    readonly property bool modAutoHideMode: root.axes.autoHide !== BarDefaults.defaults.autoHide || root.axes.autoHideSmart !== BarDefaults.defaults.autoHideSmart
-    readonly property bool modAutoHideDelay: root.axes.autoHideDelay !== BarDefaults.defaults.autoHideDelay
-    readonly property bool modAutoShowDelay: root.axes.autoShowDelay !== BarDefaults.defaults.autoShowDelay
-    readonly property bool modAutoHideStrict: root.axes.autoHideStrict !== BarDefaults.defaults.autoHideStrict
-    readonly property bool modPushWindows: root.axes.pushWindows !== BarDefaults.defaults.pushWindows
-    readonly property bool modSuperReveal: root.axes.superReveal !== BarDefaults.defaults.superReveal
-    readonly property bool modPeekWorkspace: root.axes.peekOnWorkspaceSwitch !== BarDefaults.defaults.peekOnWorkspaceSwitch
-    readonly property bool autohideModified: root.modAutoHideMode
-        || (root.axes.autoHide && (root.modAutoHideDelay || root.modAutoShowDelay || root.modAutoHideStrict || root.modPushWindows || root.modSuperReveal || root.modPeekWorkspace))
-
-    readonly property bool modNonExclusive: root.axes.nonExclusive !== BarDefaults.defaults.nonExclusive
-    readonly property bool modHideOverview: root.axes.hideOnOverview !== BarDefaults.defaults.hideOnOverview
-    readonly property bool modHideFullscreen: root.axes.hideOnFullscreen !== BarDefaults.defaults.hideOnFullscreen
-    readonly property bool modClickThrough: root.axes.clickThrough !== BarDefaults.defaults.clickThrough
-    readonly property bool modBleedInset: root.axes.bleedInset !== BarDefaults.defaults.bleedInset
-    readonly property bool visibilityModified: (!root.axes.autoHide && root.modNonExclusive)
-        || root.modHideOverview
-        || root.modHideFullscreen
-        || root.modClickThrough
-
-    readonly property bool modHoverPopouts: root.axes.hoverPopouts !== BarDefaults.defaults.hoverPopouts
-    readonly property bool modHoverPopoutDelay: root.axes.hoverPopoutDelay !== BarDefaults.defaults.hoverPopoutDelay
-    readonly property bool modLeftScroll: root.axes.leftScrollAction !== BarDefaults.defaults.leftScrollAction
-    readonly property bool modRightScroll: root.axes.rightScrollAction !== BarDefaults.defaults.rightScrollAction
-    readonly property bool modShowScrollHints: root.axes.showScrollHints !== BarDefaults.defaults.showScrollHints
-    readonly property bool modReverseScroll: root.axes.reverseScroll !== BarDefaults.defaults.reverseScroll
-    readonly property bool modScrollWrap: root.axes.scrollWrap !== BarDefaults.defaults.scrollWrap
-    readonly property bool modMiddleClick: root.axes.middleClickAction !== BarDefaults.defaults.middleClickAction
-    readonly property bool modMiddleCmd: (root.axes.middleClickCommand || []).length > 0
-    readonly property bool modRightClick: root.axes.rightClickAction !== BarDefaults.defaults.rightClickAction
-    readonly property bool modRightCmd: (root.axes.rightClickCommand || []).length > 0
-    readonly property bool interactionsModified: root.modHoverPopouts
-        || (root.axes.hoverPopouts && root.modHoverPopoutDelay)
-        || root.modLeftScroll
-        || root.modRightScroll
-        || root.modShowScrollHints
-
-    readonly property int extraBehaviorOverrideCount: (root.modBleedInset ? 1 : 0)
-        + (root.modReverseScroll ? 1 : 0)
-        + (root.modScrollWrap ? 1 : 0)
-        + (root.modMiddleClick || root.modMiddleCmd ? 1 : 0)
-        + (root.modRightClick || root.modRightCmd ? 1 : 0)
-
-    readonly property bool screensModified: PersonalizationConfig.barScreenList.length > 0
-
     spacing: M3Tokens.dp(2)
 
-    // ---- 1. Autohide ----
+    // ---- 1. Layer & Space ----
     PreferenceHeader {
         first: true
-        text: I18n.tr("Autohide")
-        showReset: root.autohideModified
-        resetText: I18n.tr("Reset to default")
-        onResetRequested: {
-            PersonalizationConfig.setBarAutoHideMode("off");
-            PersonalizationConfig.setBarAutoHideDelay(BarDefaults.defaults.autoHideDelay);
-            PersonalizationConfig.setBarAutoShowDelay(BarDefaults.defaults.autoShowDelay);
-            PersonalizationConfig.setBarAutoHideStrict(BarDefaults.defaults.autoHideStrict);
-            PersonalizationConfig.setBarPushWindows(BarDefaults.defaults.pushWindows);
-            PersonalizationConfig.setBarSuperReveal(BarDefaults.defaults.superReveal);
-            PersonalizationConfig.setBarPeekOnWorkspaceSwitch(BarDefaults.defaults.peekOnWorkspaceSwitch);
+        text: I18n.tr("Layer & space")
+    }
+
+    PreferenceGroup {
+        BarSegmentedRow {
+            icon: "layers"
+            label: I18n.tr("Wayland layer")
+            subtext: I18n.tr("Auto promotes above panels while a drawer or menu is open")
+            model: root.layerOptions
+            selectedIndex: root.indexIn(root.layerOptions, root.axes.layer)
+            modified: root.isMod("layer")
+            onItemClicked: idx => PersonalizationConfig.setBarLayer(String(root.layerOptions[idx].value))
+            onResetRequested: PersonalizationConfig.resetBarAxis("layer")
         }
+
+        PreferenceToggle {
+            icon: "vertical_align_top"
+            text: I18n.tr("Reserve screen space")
+            subtext: I18n.tr("Prevent tiled and maximized windows from overlapping the bar")
+            checked: root.axes.reserveSpace !== false
+            modified: root.isMod("reserveSpace")
+            onToggled: checked => PersonalizationConfig.setBarReserveSpace(checked)
+            onResetRequested: PersonalizationConfig.resetBarAxis("reserveSpace")
+        }
+
+        PreferenceToggle {
+            visible: root.anyAutoHide && root.axes.reserveSpace !== false
+            icon: "open_in_full"
+            text: I18n.tr("Reserve space while revealed")
+            checked: root.axes.autoHideReserveSpace === true
+            modified: root.isMod("autoHideReserveSpace")
+            onToggled: checked => PersonalizationConfig.setBarAutoHideReserveSpace(checked)
+            onResetRequested: PersonalizationConfig.resetBarAxis("autoHideReserveSpace")
+        }
+    }
+
+    // ---- 2. Autohide & visibility ----
+    PreferenceHeader {
+        text: I18n.tr("Autohide & visibility")
     }
 
     PreferenceGroup {
@@ -158,10 +144,9 @@ ColumnLayout {
             id: autoHideModePicker
             icon: "visibility_off"
             label: I18n.tr("Auto hide")
-            subtext: I18n.tr("Off stays pinned; Autohide reveals on edge hover; Smart hides only when overlapped")
             model: root.autoHideOptions
             selectedIndex: root.indexIn(root.autoHideOptions, root.autoHideModeValue)
-            modified: root.modAutoHideMode
+            modified: root.isMod("autoHide") || root.isMod("autoHideSmart")
             onItemClicked: idx => PersonalizationConfig.setBarAutoHideMode(String(root.autoHideOptions[idx].value))
             onResetRequested: PersonalizationConfig.setBarAutoHideMode("off")
 
@@ -172,7 +157,7 @@ ColumnLayout {
         }
 
         PreferenceSlider {
-            visible: root.axes.autoHide
+            visible: root.axes.autoHide && !root.axes.autoHideSmart
             icon: "timer"
             label: I18n.tr("Hide delay")
             from: 0
@@ -180,13 +165,13 @@ ColumnLayout {
             stepSize: 50
             value: root.axes.autoHideDelay
             valueLabel: root.axes.autoHideDelay + " ms"
-            modified: root.modAutoHideDelay
+            modified: root.isMod("autoHideDelay")
             onMoved: value => PersonalizationConfig.setBarAutoHideDelay(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarAutoHideDelay(BarDefaults.defaults.autoHideDelay)
+            onResetRequested: PersonalizationConfig.resetBarAxis("autoHideDelay")
         }
 
         PreferenceSlider {
-            visible: root.axes.autoHide
+            visible: root.anyAutoHide
             icon: "schedule"
             label: I18n.tr("Reveal delay")
             from: 0
@@ -194,297 +179,213 @@ ColumnLayout {
             stepSize: 50
             value: root.axes.autoShowDelay
             valueLabel: root.axes.autoShowDelay + " ms"
-            modified: root.modAutoShowDelay
+            modified: root.isMod("autoShowDelay")
             onMoved: value => PersonalizationConfig.setBarAutoShowDelay(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarAutoShowDelay(BarDefaults.defaults.autoShowDelay)
+            onResetRequested: PersonalizationConfig.resetBarAxis("autoShowDelay")
         }
 
         PreferenceToggle {
-            visible: root.axes.autoHide
-            icon: "straighten"
-            text: I18n.tr("Strict hover zone")
-            subtext: I18n.tr("Keep reveal strip strictly to bar edge thickness")
-            checked: root.axes.autoHideStrict
-            modified: root.modAutoHideStrict
-            onToggled: checked => PersonalizationConfig.setBarAutoHideStrict(checked)
-            onResetRequested: PersonalizationConfig.setBarAutoHideStrict(BarDefaults.defaults.autoHideStrict)
-        }
-
-        PreferenceToggle {
-            visible: root.axes.autoHide
-            icon: "open_in_full"
-            text: I18n.tr("Push windows while visible")
-            subtext: I18n.tr("Shift tiled windows when the hidden bar slides open")
-            checked: root.axes.pushWindows
-            modified: root.modPushWindows
-            onToggled: checked => PersonalizationConfig.setBarPushWindows(checked)
-            onResetRequested: PersonalizationConfig.setBarPushWindows(BarDefaults.defaults.pushWindows)
-        }
-
-        PreferenceToggle {
-            visible: root.axes.autoHide
+            visible: root.anyAutoHide
             icon: "keyboard_command_key"
             text: I18n.tr("Reveal on Super key")
-            checked: root.axes.superReveal
-            modified: root.modSuperReveal
+            checked: root.axes.superReveal === true
+            modified: root.isMod("superReveal")
             onToggled: checked => PersonalizationConfig.setBarSuperReveal(checked)
-            onResetRequested: PersonalizationConfig.setBarSuperReveal(BarDefaults.defaults.superReveal)
+            onResetRequested: PersonalizationConfig.resetBarAxis("superReveal")
         }
 
         PreferenceToggle {
-            visible: root.axes.autoHide
+            visible: root.anyAutoHide
             icon: "view_carousel"
             text: I18n.tr("Peek on workspace switch")
-            checked: root.axes.peekOnWorkspaceSwitch
-            modified: root.modPeekWorkspace
+            checked: root.axes.peekOnWorkspaceSwitch === true
+            modified: root.isMod("peekOnWorkspaceSwitch")
             onToggled: checked => PersonalizationConfig.setBarPeekOnWorkspaceSwitch(checked)
-            onResetRequested: PersonalizationConfig.setBarPeekOnWorkspaceSwitch(BarDefaults.defaults.peekOnWorkspaceSwitch)
-        }
-    }
-
-    // ---- 2. Window & visibility ----
-    PreferenceHeader {
-        text: I18n.tr("Window & visibility")
-        showReset: root.visibilityModified
-        resetText: I18n.tr("Reset to default")
-        onResetRequested: {
-            PersonalizationConfig.setBarNonExclusive(BarDefaults.defaults.nonExclusive);
-            PersonalizationConfig.setBarHideOnOverview(BarDefaults.defaults.hideOnOverview);
-            PersonalizationConfig.setBarHideOnFullscreen(BarDefaults.defaults.hideOnFullscreen);
-            PersonalizationConfig.setBarClickThrough(BarDefaults.defaults.clickThrough);
-        }
-    }
-
-    PreferenceGroup {
-        PreferenceToggle {
-            visible: !root.axes.autoHide
-            icon: "layers"
-            text: I18n.tr("Overlap windows (non-exclusive)")
-            subtext: I18n.tr("Let maximized and tiled windows sit behind the bar")
-            checked: root.axes.nonExclusive
-            modified: root.modNonExclusive
-            onToggled: checked => PersonalizationConfig.setBarNonExclusive(checked)
-            onResetRequested: PersonalizationConfig.setBarNonExclusive(BarDefaults.defaults.nonExclusive)
+            onResetRequested: PersonalizationConfig.resetBarAxis("peekOnWorkspaceSwitch")
         }
 
         PreferenceToggle {
             icon: "dashboard"
             text: I18n.tr("Hide in overview")
-            checked: root.axes.hideOnOverview
-            modified: root.modHideOverview
+            checked: root.axes.hideOnOverview === true
+            modified: root.isMod("hideOnOverview")
             onToggled: checked => PersonalizationConfig.setBarHideOnOverview(checked)
-            onResetRequested: PersonalizationConfig.setBarHideOnOverview(BarDefaults.defaults.hideOnOverview)
+            onResetRequested: PersonalizationConfig.resetBarAxis("hideOnOverview")
         }
 
         PreferenceToggle {
             icon: "fullscreen"
-            text: I18n.tr("Hide over fullscreen")
-            checked: root.axes.hideOnFullscreen
-            modified: root.modHideFullscreen
+            text: I18n.tr("Auto-hide over fullscreen")
+            checked: root.axes.hideOnFullscreen === true
+            modified: root.isMod("hideOnFullscreen")
             onToggled: checked => PersonalizationConfig.setBarHideOnFullscreen(checked)
-            onResetRequested: PersonalizationConfig.setBarHideOnFullscreen(BarDefaults.defaults.hideOnFullscreen)
+            onResetRequested: PersonalizationConfig.resetBarAxis("hideOnFullscreen")
         }
 
-        PreferenceToggle {
-            icon: "ads_click"
-            text: I18n.tr("Click-through empty bar")
-            subtext: I18n.tr("Forward pointer clicks in blank space to windows behind")
-            checked: root.axes.clickThrough
-            modified: root.modClickThrough
-            onToggled: checked => PersonalizationConfig.setBarClickThrough(checked)
-            onResetRequested: PersonalizationConfig.setBarClickThrough(BarDefaults.defaults.clickThrough)
-        }
-    }
-
-    // ---- 3. Interactions ----
-    PreferenceHeader {
-        text: I18n.tr("Interactions")
-        showReset: root.interactionsModified
-        resetText: I18n.tr("Reset to default")
-        onResetRequested: {
-            PersonalizationConfig.setBarHoverPopouts(BarDefaults.defaults.hoverPopouts);
-            PersonalizationConfig.setBarHoverPopoutDelay(BarDefaults.defaults.hoverPopoutDelay);
-            PersonalizationConfig.setBarLeftScrollAction(BarDefaults.defaults.leftScrollAction);
-            PersonalizationConfig.setBarRightScrollAction(BarDefaults.defaults.rightScrollAction);
-            PersonalizationConfig.setBarShowScrollHints(BarDefaults.defaults.showScrollHints);
-        }
-    }
-
-    PreferenceGroup {
         PreferenceToggle {
             icon: "tooltip"
             text: I18n.tr("Hover popouts")
-            subtext: I18n.tr("Open widget popups when hovering instead of clicking")
-            checked: root.axes.hoverPopouts
-            modified: root.modHoverPopouts
+            checked: root.axes.hoverPopouts !== false
+            modified: root.isMod("hoverPopouts")
             onToggled: checked => PersonalizationConfig.setBarHoverPopouts(checked)
-            onResetRequested: PersonalizationConfig.setBarHoverPopouts(BarDefaults.defaults.hoverPopouts)
+            onResetRequested: PersonalizationConfig.resetBarAxis("hoverPopouts")
+        }
+    }
+
+    // ---- 3. Extra behavior & dead zone (collapsed by default) ----
+    PreferenceCollapsibleGroup {
+        title: I18n.tr("Extra behavior & dead zone")
+        subtitle: root.extraBehaviorOverrideCount > 0 ? I18n.tr("%1 custom overrides active").arg(root.extraBehaviorOverrideCount) : I18n.tr("Using bar defaults")
+        icon: "tune"
+        expanded: false
+
+        PreferenceToggle {
+            visible: root.anyAutoHide
+            icon: "straighten"
+            text: I18n.tr("Strict hide (popups don't pin)")
+            checked: root.axes.autoHideStrict === true
+            modified: root.isMod("autoHideStrict")
+            onToggled: checked => PersonalizationConfig.setBarAutoHideStrict(checked)
+            onResetRequested: PersonalizationConfig.resetBarAxis("autoHideStrict")
         }
 
         PreferenceSlider {
-            visible: root.axes.hoverPopouts
+            visible: root.axes.hoverPopouts !== false
             icon: "timer"
-            label: I18n.tr("Popout intent delay")
+            label: I18n.tr("Popout delay")
             from: 0
             to: 1000
             stepSize: 25
             value: root.axes.hoverPopoutDelay
             valueLabel: root.axes.hoverPopoutDelay + " ms"
-            modified: root.modHoverPopoutDelay
+            modified: root.isMod("hoverPopoutDelay")
             onMoved: value => PersonalizationConfig.setBarHoverPopoutDelay(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarHoverPopoutDelay(BarDefaults.defaults.hoverPopoutDelay)
+            onResetRequested: PersonalizationConfig.resetBarAxis("hoverPopoutDelay")
+        }
+
+        PreferenceToggle {
+            visible: !root.anyAutoHide
+            icon: "ads_click"
+            text: I18n.tr("Click-through empty bar")
+            subtext: I18n.tr("Pass pointer events in blank bar areas to windows behind")
+            checked: root.deadZone.clickThrough === true
+            modified: root.isDeadZoneMod("clickThrough")
+            onToggled: checked => PersonalizationConfig.setBarDeadZoneField("clickThrough", checked)
+            onResetRequested: PersonalizationConfig.setBarDeadZoneField("clickThrough", BarDefaults.defaultDeadZone.clickThrough)
+        }
+
+        BarSegmentedRow {
+            visible: !root.anyAutoHide && !root.deadZone.clickThrough
+            icon: "swap_vert"
+            label: I18n.tr("Wheel scroll mode")
+            model: root.scrollModeOptions
+            selectedIndex: root.deadZone.scrollMode === "unified" ? 1 : 0
+            modified: root.isDeadZoneMod("scrollMode")
+            onItemClicked: idx => PersonalizationConfig.setBarDeadZoneField("scrollMode", String(root.scrollModeOptions[idx].value))
+            onResetRequested: PersonalizationConfig.setBarDeadZoneField("scrollMode", BarDefaults.defaultDeadZone.scrollMode)
         }
 
         PreferenceSelect {
+            visible: !root.anyAutoHide && !root.deadZone.clickThrough && root.deadZone.scrollMode !== "unified"
             icon: "swipe_left"
             label: I18n.tr("Leading edge wheel")
             model: root.scrollActionOptions
-            currentValue: root.axes.leftScrollAction
+            currentValue: root.deadZone.leftScrollAction
             inputRegionService: PopupInputRegionService
-            modified: root.modLeftScroll
-            onSelected: value => PersonalizationConfig.setBarLeftScrollAction(String(value))
-            onResetRequested: PersonalizationConfig.setBarLeftScrollAction(BarDefaults.defaults.leftScrollAction)
+            modified: root.isDeadZoneMod("leftScrollAction")
+            onSelected: val => PersonalizationConfig.setBarDeadZoneField("leftScrollAction", String(val))
+            onResetRequested: PersonalizationConfig.setBarDeadZoneField("leftScrollAction", BarDefaults.defaultDeadZone.leftScrollAction)
         }
 
         PreferenceSelect {
+            visible: !root.anyAutoHide && !root.deadZone.clickThrough && root.deadZone.scrollMode !== "unified"
             icon: "swipe_right"
             label: I18n.tr("Trailing edge wheel")
             model: root.scrollActionOptions
-            currentValue: root.axes.rightScrollAction
+            currentValue: root.deadZone.rightScrollAction
             inputRegionService: PopupInputRegionService
-            modified: root.modRightScroll
-            onSelected: value => PersonalizationConfig.setBarRightScrollAction(String(value))
-            onResetRequested: PersonalizationConfig.setBarRightScrollAction(BarDefaults.defaults.rightScrollAction)
+            modified: root.isDeadZoneMod("rightScrollAction")
+            onSelected: val => PersonalizationConfig.setBarDeadZoneField("rightScrollAction", String(val))
+            onResetRequested: PersonalizationConfig.setBarDeadZoneField("rightScrollAction", BarDefaults.defaultDeadZone.rightScrollAction)
         }
 
         PreferenceToggle {
-            icon: "swap_vert"
+            visible: !root.anyAutoHide && !root.deadZone.clickThrough && root.deadZone.scrollMode !== "unified"
+            icon: "info"
             text: I18n.tr("Show scroll hints")
-            checked: root.axes.showScrollHints
-            modified: root.modShowScrollHints
-            onToggled: checked => PersonalizationConfig.setBarShowScrollHints(checked)
-            onResetRequested: PersonalizationConfig.setBarShowScrollHints(BarDefaults.defaults.showScrollHints)
+            checked: root.deadZone.showScrollHints !== false
+            modified: root.isDeadZoneMod("showScrollHints")
+            onToggled: checked => PersonalizationConfig.setBarDeadZoneField("showScrollHints", checked)
+            onResetRequested: PersonalizationConfig.setBarDeadZoneField("showScrollHints", BarDefaults.defaultDeadZone.showScrollHints)
         }
-    }
-
-    PreferenceCollapsibleGroup {
-        title: I18n.tr("More wheel & empty-bar actions")
-        subtitle: root.extraBehaviorOverrideCount > 0 ? I18n.tr("%1 custom overrides active").arg(root.extraBehaviorOverrideCount) : I18n.tr("Using bar defaults")
-        icon: "mouse"
-        expanded: false
 
         PreferenceToggle {
+            visible: !root.anyAutoHide && !root.deadZone.clickThrough
             icon: "sync_alt"
             text: I18n.tr("Reverse wheel direction")
-            checked: root.axes.reverseScroll
-            modified: root.modReverseScroll
-            onToggled: checked => PersonalizationConfig.setBarReverseScroll(checked)
-            onResetRequested: PersonalizationConfig.setBarReverseScroll(BarDefaults.defaults.reverseScroll)
+            checked: root.deadZone.reverseScroll === true
+            modified: root.isDeadZoneMod("reverseScroll")
+            onToggled: checked => PersonalizationConfig.setBarDeadZoneField("reverseScroll", checked)
+            onResetRequested: PersonalizationConfig.setBarDeadZoneField("reverseScroll", BarDefaults.defaultDeadZone.reverseScroll)
         }
 
-        PreferenceToggle {
-            icon: "loop"
-            text: I18n.tr("Wrap workspace scroll")
-            subtext: I18n.tr("Loop around when wheeling past first or last workspace")
-            checked: root.axes.scrollWrap
-            modified: root.modScrollWrap
-            onToggled: checked => PersonalizationConfig.setBarScrollWrap(checked)
-            onResetRequested: PersonalizationConfig.setBarScrollWrap(BarDefaults.defaults.scrollWrap)
-        }
-
-        PreferenceSelect {
-            icon: "mouse"
-            label: I18n.tr("Empty bar middle click")
-            model: root.emptyClickActionOptions
-            currentValue: root.axes.middleClickAction
-            inputRegionService: PopupInputRegionService
-            modified: root.modMiddleClick
-            onSelected: value => PersonalizationConfig.setBarMiddleClickAction(String(value))
-            onResetRequested: PersonalizationConfig.setBarMiddleClickAction(BarDefaults.defaults.middleClickAction)
-        }
-
-        PreferenceInput {
-            visible: root.axes.middleClickAction === "command"
-            label: I18n.tr("Middle click command")
-            placeholderText: "alacritty"
-            value: (root.axes.middleClickCommand || []).join(" ")
-            emptyIsValid: true
-            modified: root.modMiddleCmd
-            onEditingFinished: value => PersonalizationConfig.setBarMiddleClickCommand(String(value || "").trim().split(/\s+/).filter(Boolean))
-            onResetRequested: PersonalizationConfig.setBarMiddleClickCommand([])
-        }
-
-        PreferenceSelect {
-            icon: "mouse"
-            label: I18n.tr("Empty bar right click")
-            model: root.emptyClickActionOptions
-            currentValue: root.axes.rightClickAction
-            inputRegionService: PopupInputRegionService
-            modified: root.modRightClick
-            onSelected: value => PersonalizationConfig.setBarRightClickAction(String(value))
-            onResetRequested: PersonalizationConfig.setBarRightClickAction(BarDefaults.defaults.rightClickAction)
-        }
-
-        PreferenceInput {
-            visible: root.axes.rightClickAction === "command"
-            label: I18n.tr("Right click command")
-            placeholderText: "alacritty"
-            value: (root.axes.rightClickCommand || []).join(" ")
-            emptyIsValid: true
-            modified: root.modRightCmd
-            onEditingFinished: value => PersonalizationConfig.setBarRightClickCommand(String(value || "").trim().split(/\s+/).filter(Boolean))
-            onResetRequested: PersonalizationConfig.setBarRightClickCommand([])
-        }
-
-        PreferenceToggle {
-            icon: "border_outer"
-            text: I18n.tr("1px bleed inset")
-            subtext: I18n.tr("Work around sub-pixel compositor gap on edge-flush bars")
-            checked: root.axes.bleedInset
-            modified: root.modBleedInset
-            onToggled: checked => PersonalizationConfig.setBarBleedInset(checked)
-            onResetRequested: PersonalizationConfig.setBarBleedInset(BarDefaults.defaults.bleedInset)
+        Repeater {
+            model: (!root.anyAutoHide && !root.deadZone.clickThrough) ? BarClickActions.gestures : []
+            delegate: BarGestureActionRow {
+                required property string modelData
+                gesture: modelData
+                configuredSpec: root.deadZone.actions ? root.deadZone.actions[modelData] : undefined
+                defaultSpec: BarClickActions.deadZoneDefaults[modelData] || "none"
+                onChanged: spec => PersonalizationConfig.setBarDeadZoneAction(modelData, spec)
+            }
         }
     }
 
-    // ---- 4. Displays ----
+    // ---- 4. Bar-wide widget gestures (collapsed by default) ----
+    PreferenceCollapsibleGroup {
+        title: I18n.tr("Bar-wide widget gesture overrides")
+        subtitle: root.globalGestureOverrideCount > 0 ? I18n.tr("%1 custom overrides active").arg(root.globalGestureOverrideCount) : I18n.tr("Using bar defaults")
+        icon: "touch_app"
+        expanded: false
+
+        Repeater {
+            model: BarClickActions.gestures
+            delegate: BarGestureActionRow {
+                required property string modelData
+                gesture: modelData
+                configuredSpec: root.axes.actions ? root.axes.actions[modelData] : undefined
+                defaultSpec: BarClickActions.builtinDefaults[modelData] || "none"
+                onChanged: spec => PersonalizationConfig.setBarGlobalAction(modelData, spec)
+            }
+        }
+    }
+
+    // ---- 5. Screens (base bar only) ----
     PreferenceHeader {
-        text: I18n.tr("Displays")
-        showReset: root.screensModified
-        resetText: I18n.tr("Show on all displays")
-        onResetRequested: PersonalizationConfig.setBarScreenList([])
+        visible: !root.editingMonitor
+        text: I18n.tr("Screens")
     }
 
     PreferenceGroup {
         id: screensGroup
+        visible: !root.editingMonitor
 
         SettingsSearchAnchor {
             target: screensGroup
             anchorId: "bar.behavior.screens"
         }
 
-        PreferenceInfo {
-            visible: root.detectedScreens.length <= 1
-            icon: "monitor"
-            label: I18n.tr("Single display active — bar follows primary monitor")
-            subtext: root.detectedScreens.length === 1 ? String(root.detectedScreens[0].name || "") : ""
-        }
-
         Repeater {
-            model: root.detectedScreens.length > 1 ? root.detectedScreens : []
-
+            model: root.detectedScreens
             delegate: PreferenceToggle {
                 required property var modelData
-                required property int index
-
-                readonly property string screenName: String(modelData?.name ?? "")
-                readonly property bool selected: PersonalizationConfig.barScreenList.length === 0 || PersonalizationConfig.barScreenList.indexOf(screenName) !== -1
-
                 icon: "monitor"
-                text: screenName
-                subtext: (modelData?.width ?? 0) + " × " + (modelData?.height ?? 0)
-                checked: selected
-                onToggled: checked => root.toggleBarScreen(screenName, checked)
+                text: String(modelData?.name || "")
+                checked: {
+                    const list = PersonalizationConfig.barScreenList;
+                    return list.length === 0 || list.indexOf(String(modelData?.name || "")) !== -1;
+                }
+                onToggled: checked => root.toggleBarScreen(String(modelData?.name || ""), checked)
             }
         }
     }

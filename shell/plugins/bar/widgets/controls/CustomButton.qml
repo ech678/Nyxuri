@@ -1,11 +1,9 @@
 // Fork & Trim: noctalia-legacy-v4 Modules/Bar/Widgets/CustomButton.qml
 // SPDX-License-Identifier: MIT
 //
-// Adapted cleanly for Nyxuri's argv-only execution rule (`ActionGateway` /
-// `BarCustomCommandService.poll(token, argv)` — NEVER spawns `sh -c`):
-// supports custom icon, optional command telemetry (`textExec` argv + optional
-// JSON `textKey` + `textIntervalMs`), click/middle/right/wheel argv commands,
-// and `hideMode`.
+// Supports custom icon or local image (+ colorize), customLabel / telemetry
+// argv polling, hideMode, and non-interactive text display (replaces Noctalia
+// `text` widget with zero extra widget ID). Gestures owned by BarCapsule.
 
 import QtQuick
 import qs.commons
@@ -24,9 +22,14 @@ Item {
     property bool contentColorOverridden: false
     property color iconColor: Appearance.colors.colOnLayer1
     property bool iconColorOverridden: false
+    property bool showTooltip: true
     property bool vertical: root.barAxes.position === "left" || root.barAxes.position === "right"
 
     readonly property string iconName: String(BarWidgetDefaults.option("customButton", root.widgetEntry, "icon") || "terminal")
+    readonly property bool showGlyph: BarWidgetDefaults.option("customButton", root.widgetEntry, "showGlyph") !== false
+    readonly property string customLabel: String(BarWidgetDefaults.option("customButton", root.widgetEntry, "customLabel") || "")
+    readonly property string customImage: String(BarWidgetDefaults.option("customButton", root.widgetEntry, "customImage") || "")
+    readonly property bool customImageColorize: BarWidgetDefaults.option("customButton", root.widgetEntry, "customImageColorize") === true
     readonly property string staticText: String(BarWidgetDefaults.option("customButton", root.widgetEntry, "textCollapse") || "")
     readonly property string hideMode: String(BarWidgetDefaults.option("customButton", root.widgetEntry, "hideMode") || "alwaysExpanded")
     readonly property int maxTextLength: Math.max(4, Number(BarWidgetDefaults.option("customButton", root.widgetEntry, "maxTextLength") ?? 16))
@@ -34,16 +37,6 @@ Item {
     readonly property bool parseJson: BarWidgetDefaults.option("customButton", root.widgetEntry, "parseJson") === true
     readonly property string textKey: String(BarWidgetDefaults.option("customButton", root.widgetEntry, "textKey") || "text")
     readonly property var textCommand: normalizedArgv(BarWidgetDefaults.option("customButton", root.widgetEntry, "textCommand"))
-    readonly property var leftExec: normalizedArgv(BarWidgetDefaults.option("customButton", root.widgetEntry, "clickCommand"))
-    readonly property var middleExec: normalizedArgv(BarWidgetDefaults.option("customButton", root.widgetEntry, "middleClickCommand"))
-    readonly property var rightExec: normalizedArgv(BarWidgetDefaults.option("customButton", root.widgetEntry, "rightClickCommand"))
-    readonly property var wheelUpExec: normalizedArgv(BarWidgetDefaults.option("customButton", root.widgetEntry, "wheelUpCommand"))
-    readonly property var wheelDownExec: normalizedArgv(BarWidgetDefaults.option("customButton", root.widgetEntry, "wheelDownCommand"))
-    readonly property bool hasRightAction: {
-        const action = String(BarWidgetDefaults.option("customButton", root.widgetEntry, "rightClickAction") || "none");
-        return action !== "none" && action !== "";
-    }
-    readonly property bool consumesRightClick: root.hasRightAction
 
     property string dynamicText: ""
     property string dynamicTooltip: ""
@@ -80,8 +73,16 @@ Item {
         root.dynamicTooltip = trimmed;
     }
 
-    readonly property string resolvedText: root.textCommand.length > 0 ? root.dynamicText : root.staticText
-    readonly property bool barWidgetVisible: root.hideMode !== "hideWhenEmpty" || root.resolvedText !== "" || root.iconName !== ""
+    readonly property string resolvedText: root.customLabel !== "" ? root.customLabel : (root.textCommand.length > 0 ? root.dynamicText : root.staticText)
+    readonly property string resolvedImageSource: {
+        const p = root.customImage.trim();
+        if (!p)
+            return "";
+        if (p.indexOf("file://") === 0)
+            return p;
+        return "file://" + (p.indexOf("~/") === 0 ? (Paths.home + p.slice(1)) : p);
+    }
+    readonly property bool barWidgetVisible: root.hideMode !== "hideWhenEmpty" || root.resolvedText !== "" || (root.showGlyph && (root.iconName !== "" || root.resolvedImageSource !== ""))
     readonly property string pillDisplayMode: {
         if (root.hideMode === "expandWithOutput")
             return root.resolvedText !== "" ? "always" : "onhover";
@@ -93,8 +94,8 @@ Item {
     }
 
     visible: root.barWidgetVisible
-    implicitWidth: !root.barWidgetVisible ? 0 : (root.vertical ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : Math.max(24, pill.implicitWidth))
-    implicitHeight: !root.barWidgetVisible ? 0 : (root.vertical ? Math.max(24, pill.implicitHeight) : PersonalizationConfig.resolvedBarHeight(root.barAxes))
+    implicitWidth: !root.barWidgetVisible ? 0 : (root.vertical ? PersonalizationConfig.resolvedBarThickness(root.barAxes) : Math.max(20, pill.implicitWidth))
+    implicitHeight: !root.barWidgetVisible ? 0 : (root.vertical ? Math.max(20, pill.implicitHeight) : PersonalizationConfig.resolvedBarThickness(root.barAxes))
 
     Timer {
         interval: Math.max(1000, root.textIntervalMs)
@@ -120,40 +121,26 @@ Item {
         widgetBar: root.widgetBar
         vertical: root.vertical
         displayMode: root.pillDisplayMode
-        icon: root.iconName
+        icon: root.resolvedImageSource === "" ? root.iconName : "image"
         text: root.resolvedText
         tooltipText: root.dynamicTooltip !== "" ? root.dynamicTooltip : root.resolvedText
-        iconColor: root.iconColorOverridden ? root.iconColor : root.contentColor
+        showTooltip: root.showTooltip
+        iconColor: root.resolvedImageSource !== "" ? "transparent" : (root.iconColorOverridden ? root.iconColor : root.contentColor)
         textColor: root.contentColor
-    }
 
-    TapHandler {
-        acceptedButtons: root.hasRightAction ? (Qt.LeftButton | Qt.MiddleButton | Qt.RightButton) : (Qt.LeftButton | Qt.MiddleButton)
-        gesturePolicy: TapHandler.ReleaseWithinBounds
-        onTapped: (eventPoint, button) => {
-            if (BarWidgetActions.dispatchMouse("customButton", root.widgetEntry, button))
-                return;
-            if (button === Qt.LeftButton && root.leftExec.length > 0)
-                ActionGateway.execute(root.leftExec, "bar.customButton.left");
-            else if (button === Qt.MiddleButton && root.middleExec.length > 0)
-                ActionGateway.execute(root.middleExec, "bar.customButton.middle");
-            else if (button === Qt.RightButton && root.rightExec.length > 0)
-                ActionGateway.execute(root.rightExec, "bar.customButton.right");
-            if (root.textCommand.length > 0)
-                BarCustomCommandService.poll(root.telemetryToken, root.textCommand);
-        }
-    }
+        Image {
+            id: customImg
+            visible: root.showGlyph && root.resolvedImageSource !== ""
+            anchors.fill: parent
+            source: root.resolvedImageSource
+            fillMode: Image.PreserveAspectFit
 
-    WheelHandler {
-        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        enabled: root.wheelUpExec.length > 0 || root.wheelDownExec.length > 0
-        onWheel: event => {
-            const delta = event.angleDelta.y;
-            if (delta > 0 && root.wheelUpExec.length > 0)
-                ActionGateway.execute(root.wheelUpExec, "bar.customButton.wheelUp");
-            else if (delta < 0 && root.wheelDownExec.length > 0)
-                ActionGateway.execute(root.wheelDownExec, "bar.customButton.wheelDown");
-            event.accepted = true;
+            Colorizer {
+                visible: root.customImageColorize && customImg.status === Image.Ready
+                source: customImg
+                colorizationColor: root.iconColorOverridden ? root.iconColor : root.contentColor
+                anchors.fill: customImg
+            }
         }
     }
 }

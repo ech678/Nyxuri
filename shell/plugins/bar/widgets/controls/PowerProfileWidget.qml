@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell.Services.UPower
 import qs.commons.i18n
-import qs.services
 import ".."
 
 AtomicBarPillWidget {
@@ -25,21 +24,4 @@ AtomicBarPillWidget {
     }
     tooltipText: I18n.tr("Change performance profile")
     activeTint: PowerProfiles.profile !== PowerProfile.Balanced
-    onActivated: {
-        if (PowerProfiles.hasPerformanceProfile) {
-            switch (PowerProfiles.profile) {
-            case PowerProfile.PowerSaver:
-                PowerProfiles.profile = PowerProfile.Balanced;
-                break;
-            case PowerProfile.Balanced:
-                PowerProfiles.profile = PowerProfile.Performance;
-                break;
-            case PowerProfile.Performance:
-                PowerProfiles.profile = PowerProfile.PowerSaver;
-                break;
-            }
-        } else {
-            PowerProfiles.profile = PowerProfiles.profile === PowerProfile.Balanced ? PowerProfile.PowerSaver : PowerProfile.Balanced;
-        }
-    }
 }

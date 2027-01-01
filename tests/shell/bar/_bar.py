@@ -10,7 +10,7 @@ from tests.utils import REPO_ROOT
 BAR_DIR = REPO_ROOT / "shell" / "plugins" / "bar"
 
 _COMMON = (
-    "BarStyle.js", "BarColorHelper.js", "BarModel.js", "BarLayoutEngine.js",
+    "BarStyle.js", "BarModel.js", "BarLayoutEngine.js",
     "BarOverflow.js", "BarCapsulePaintPolicy.js", "SegmentRoles.js", "OverflowLayout.js",
     "CenterLayout.js", "BarWidgetFiles.js",
     "AxisContext.qml", "BarHoverPill.qml", "RoundCorner.qml", "StyledPopup.qml",
@@ -18,7 +18,7 @@ _COMMON = (
     "Pill.qml", "Colorizer.qml", "FadeLoader.qml", "MaskMultiEffect.qml",
     "ButtonMouseArea.qml", "GroupedList.qml", "ClippedProgressBar.qml",
     "ClippedOutlineCircularProgress.qml", "StyledProgressBar.qml", "ResourceCard.qml",
-    "BarScale.qml", "BarWidgetActions.qml",
+    "BarScale.qml",
 )
 _HOST = (
     "BarIpc.qml", "BarContent.qml", "BarCapsule.qml", "BarFrameOverlay.qml", "LaneOverflowHost.qml",

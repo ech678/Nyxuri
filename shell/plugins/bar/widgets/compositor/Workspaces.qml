@@ -31,7 +31,7 @@ import Quickshell.Widgets
 import "../../common"
 import "../../common/lib/BarStyle.js" as BarStyle
 import qs.ui.m3 as M3
-import qs.ui.legacy
+import qs.ui.m3 as M3
 import ".."
 import qs.services.bar
 
@@ -72,7 +72,6 @@ ButtonMouseArea {
     }
     readonly property string emptyColorMode: BarWidgetDefaults.option("workspaces", root.widgetEntry, "emptyColorMode")
     readonly property color emptyCustomColor: BarWidgetDefaults.option("workspaces", root.widgetEntry, "emptyCustomColor")
-    readonly property bool consumesRightClick: true
 
     // ---- Data plane: end4 WorkspaceModel interface, Niri projection ----
     readonly property string monitorName: {
@@ -198,7 +197,7 @@ ButtonMouseArea {
     readonly property string style: root.rawStyle === "default" ? "end4" : root.rawStyle
     readonly property bool altStyle: root.style !== "end4"
     readonly property real slotLength: root.style === "gnome" ? 16 : root.style === "dots" ? 24 : root.style === "ticks" ? 16 : root.workspaceButtonWidth
-    readonly property real barCapsuleCross: Math.max(18, root.barThickness - ((root.widgetEntry?.overrides?.verticalInset ?? root.barAxes.capsuleVerticalInset ?? 4) * 2))
+    readonly property real barCapsuleCross: Math.max(18, Math.round(root.barThickness * Number(root.widgetEntry?.overrides?.capsuleThickness ?? root.barAxes.capsuleThickness ?? 0.72)))
 
     Layout.alignment: vertical ? Qt.AlignHCenter : Qt.AlignVCenter
     Layout.fillWidth: vertical
@@ -362,9 +361,9 @@ ButtonMouseArea {
             // D0: the end4 StateOverlay (four stacked enum StateLayers) folded
             // into the single M3 StateLayer — one layer at a time, `dragged`
             // carries the old always-on 16% indicator tint.
-            StateLayer {
+            M3.StateLayer {
                 anchors.fill: interactionIndicator.indicatorRectangle
-                layerRadius: root.activeWorkspaceSize / 2
+                radius: root.activeWorkspaceSize / 2
                 hovered: root.containsMouse
                 pressed: root.containsPress
                 dragged: true
@@ -601,7 +600,7 @@ ButtonMouseArea {
             anchors.centerIn: parent
             StyledText {
                 anchors.centerIn: parent
-                readonly property real basePixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                readonly property real basePixelSize: M3Tokens.type.baseline.bodyMedium.size * BarScale.fontFor(root.widgetBar, root.widgetEntry)
                 readonly property real shrinkSteps: text.length > 1 && text !== "10" ? Math.min(2, text.length - 1) : 0
                 font.pixelSize: Math.max(8, basePixelSize - shrinkSteps * 2)
                 font.family: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)

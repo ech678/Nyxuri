@@ -32,8 +32,6 @@ MouseArea {
     }
     readonly property bool showText: root.configuredDisplayMode !== "alwaysHide" && root.hasUpdates && (root.configuredDisplayMode === "always" || root.containsMouse)
     readonly property bool circularWhenCompact: !root.showText
-    readonly property bool hasRightAction: String(BarWidgetDefaults.option("updatesCount", root.widgetEntry, "rightClickAction") || "none") !== "none"
-    readonly property bool consumesRightClick: root.hasRightAction
 
     readonly property color resolvedInk: {
         if (root.iconColorOverridden)
@@ -49,16 +47,7 @@ MouseArea {
     implicitHeight: root.vertical ? contentGrid.implicitHeight : Math.max(20, contentGrid.implicitHeight)
 
     hoverEnabled: true
-    acceptedButtons: root.hasRightAction ? (Qt.LeftButton | Qt.MiddleButton | Qt.RightButton) : (Qt.LeftButton | Qt.MiddleButton)
-
-    onClicked: mouse => {
-        if (BarWidgetActions.dispatchMouse("updatesCount", root.widgetEntry, mouse.button))
-            return;
-        if (mouse.button === Qt.LeftButton) {
-            UpdatesService.refresh();
-            ActionGateway.execute(["notify-send", I18n.tr("Updates"), I18n.tr("Checking for updates..."), "-a", "Shell"], "bar.updates");
-        }
-    }
+    acceptedButtons: Qt.NoButton
 
     GridLayout {
         id: contentGrid
@@ -79,7 +68,7 @@ MouseArea {
         StyledText {
             visible: root.showText
             Layout.alignment: Qt.AlignCenter
-            font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+            font.pixelSize: M3Tokens.type.baseline.bodySmall.size * BarScale.fontFor(root.widgetBar, root.widgetEntry)
             font.features: ({
                     tnum: 1
                 })

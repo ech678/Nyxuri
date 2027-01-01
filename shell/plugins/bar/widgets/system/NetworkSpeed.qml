@@ -24,8 +24,6 @@ MouseArea {
     readonly property string configuredIcon: String(BarWidgetDefaults.option("networkSpeed", root.widgetEntry, "iconName") || "")
     readonly property bool compactCollapsed: root.configuredDisplayMode === "alwaysHide" || (root.configuredDisplayMode === "onhover" && !root.containsMouse)
     readonly property bool circularWhenCompact: root.compactCollapsed
-    readonly property bool hasRightAction: String(BarWidgetDefaults.option("networkSpeed", root.widgetEntry, "rightClickAction") || "none") !== "none"
-    readonly property bool consumesRightClick: root.hasRightAction
 
     property real downloadBytesPerSecond: SystemMonitorService.network?.downloadBytesPerSecond ?? 0
     property real uploadBytesPerSecond: SystemMonitorService.network?.uploadBytesPerSecond ?? 0
@@ -40,11 +38,10 @@ MouseArea {
 
     readonly property bool clickForDetails: !root.barAxes.hoverPopouts
     hoverEnabled: true
-    acceptedButtons: root.hasRightAction ? (Qt.LeftButton | Qt.MiddleButton | Qt.RightButton) : (Qt.LeftButton | Qt.MiddleButton)
+    acceptedButtons: root.clickForDetails ? Qt.LeftButton : Qt.NoButton
+    readonly property var reservedGestures: root.clickForDetails ? ["left"] : []
 
     onClicked: mouse => {
-        if (BarWidgetActions.dispatchMouse("networkSpeed", root.widgetEntry, mouse.button))
-            return;
         if (mouse.button === Qt.LeftButton && root.clickForDetails)
             networkPopup.active = !networkPopup.active;
     }
@@ -63,7 +60,7 @@ MouseArea {
 
     TextMetrics {
         id: maxRateMetrics
-        font.pixelSize: NexusStyle.font.labelSmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+        font.pixelSize: M3Tokens.type.baseline.labelSmall.size * BarScale.fontFor(root.widgetBar, root.widgetEntry)
         font.family: Appearance.font.monospace
         text: root.vertical ? "888K" : "88.8 MB/s"
     }
@@ -90,7 +87,7 @@ MouseArea {
         MaterialSymbol {
             visible: root.showIcon
             text: speedLine.iconName
-            iconSize: (root.vertical ? NexusStyle.font.labelSmall : NexusStyle.font.bodySmall) * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+            iconSize: (root.vertical ? M3Tokens.type.baseline.labelSmall.size : M3Tokens.type.baseline.bodySmall.size) * BarScale.iconFor(root.widgetBar, root.widgetEntry)
             fill: 1
             color: root.iconColorOverridden ? root.iconColor : speedLine.accentColor
             Layout.alignment: Qt.AlignVCenter
@@ -101,7 +98,7 @@ MouseArea {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignRight
             text: speedLine.rateText
-            font.pixelSize: NexusStyle.font.labelSmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+            font.pixelSize: M3Tokens.type.baseline.labelSmall.size * BarScale.fontFor(root.widgetBar, root.widgetEntry)
             font.family: Appearance.font.monospace
             font.features: ({
                     tnum: 1
