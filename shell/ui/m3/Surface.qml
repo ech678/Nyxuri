@@ -27,7 +27,7 @@ Rectangle {
 
     Component.onCompleted: {
         if (root.animateColor || root.animateRadius)
-            Qt.callLater(() => { if (root) root._ready = true; });
+            M3Motion.deferReady(root);
     }
 
     color: root.surfaceVariant === "translucent"

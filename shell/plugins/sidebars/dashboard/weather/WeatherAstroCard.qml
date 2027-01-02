@@ -309,6 +309,7 @@ Rectangle {
     }
 
     Canvas {
+        renderTarget: Canvas.Image
         id: artCanvas
         anchors.fill: parent
         anchors.margins: 0
@@ -448,6 +449,7 @@ Rectangle {
         z: 3
 
         Canvas {
+            renderTarget: Canvas.Image
             id: moonPhaseCanvas
             width: 16
             height: 16

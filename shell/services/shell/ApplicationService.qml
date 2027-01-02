@@ -1,4 +1,5 @@
 pragma Singleton
+pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
@@ -295,7 +296,10 @@ Singleton {
     }
 
     Component.onCompleted: {
-        root.refresh();
+        if (typeof ShellStartupService !== "undefined" && ShellStartupService && typeof ShellStartupService.scheduleBackground === "function")
+            ShellStartupService.scheduleBackground("applications-refresh", () => root.refresh());
+        else
+            Qt.callLater(() => root.refresh());
     }
 
     Component.onDestruction: {

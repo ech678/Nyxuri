@@ -1,9 +1,9 @@
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
 import qs.ui
+import qs.ui.effects
 import "WeatherChartMath.js" as WeatherChartMath
 import qs.commons.i18n
 
@@ -159,18 +159,12 @@ Rectangle {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            layer.enabled: true
-            layer.effect: OpacityMask {
-                maskSource: Rectangle {
-                    width: trendPane.width
-                    height: trendPane.height
-                    color: "white"
-                    antialiasing: true
-                    topLeftRadius: 0
-                    topRightRadius: 0
-                    bottomLeftRadius: 26
-                    bottomRightRadius: 26
-                }
+            layer.enabled: visible && width > 0 && height > 0
+            layer.effect: RoundedMaskEffect {
+                topLeftRadius: 0
+                topRightRadius: 0
+                bottomLeftRadius: 26
+                bottomRightRadius: 26
             }
 
             StyledFlickable {
@@ -201,6 +195,7 @@ Rectangle {
                     height: trendFlick.height
 
                     Canvas {
+                        renderTarget: Canvas.Image
                         id: trendCanvas
 
                         property color primaryColor: Appearance.colors.colPrimary

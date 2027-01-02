@@ -49,28 +49,26 @@ def item_block(source, id_marker):
 class ClipboardViewportMaskTest(unittest.TestCase):
     def test_masonry_flickable_rounds_both_ends_and_scrolls_clear(self):
         source = read("ClipboardMasonryView.qml")
-        self.assertIn("import Qt5Compat.GraphicalEffects", source)
+        self.assertNotIn("import Qt5Compat.GraphicalEffects", source)
+        self.assertIn("import qs.ui.effects", source)
         self.assertRegex(source, r"viewportMaskRadius:\s*M3Tokens\.shape\.largeIncreased")
         self.assertRegex(source, r"bottomSpacer:\s*M3Tokens\.shape\.largeIncreased\s*\+\s*M3Tokens\.spacing\.small")
         flick = block(source, "Flickable {")
         self.assertRegex(flick, r"clip:\s*true")
-        self.assertRegex(flick, r"layer\.effect:\s*OpacityMask\s*\{")
-        self.assertRegex(flick, r"width:\s*flickable\.width")
-        self.assertRegex(flick, r"height:\s*flickable\.height")
+        self.assertRegex(flick, r"layer\.effect:\s*RoundedMaskEffect\s*\{")
         for corner in ("topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"):
             self.assertRegex(flick, corner + r":\s*flickable\.maskRadius")
         self.assertRegex(flick, r"contentHeight:[\s\S]*?root\.bottomSpacer")
 
     def test_entry_list_viewport_rounds_rows_and_adds_footer_space(self):
         source = read("ClipboardEntryList.qml")
-        self.assertIn("import Qt5Compat.GraphicalEffects", source)
+        self.assertNotIn("import Qt5Compat.GraphicalEffects", source)
+        self.assertIn("import qs.ui.effects", source)
         self.assertRegex(source, r"viewportMaskRadius:\s*M3Tokens\.shape\.large\b")
         self.assertRegex(source, r"bottomSpacer:\s*M3Tokens\.shape\.large\s*\+\s*M3Tokens\.spacing\.small")
         view = block(source, "ListView {")
         self.assertRegex(view, r"clip:\s*true")
-        self.assertRegex(view, r"layer\.effect:\s*OpacityMask\s*\{")
-        self.assertRegex(view, r"width:\s*listView\.width")
-        self.assertRegex(view, r"height:\s*listView\.height")
+        self.assertRegex(view, r"layer\.effect:\s*RoundedMaskEffect\s*\{")
         self.assertRegex(view, r"bottomLeftRadius:\s*listView\.maskRadius")
         self.assertRegex(view, r"footer:\s*Item\s*\{[\s\S]*?width:\s*listView\.width[\s\S]*?height:\s*root\.bottomSpacer")
 
@@ -82,7 +80,7 @@ class ClipboardViewportMaskTest(unittest.TestCase):
         )
         text_scroll = item_block(source, "id: textScroll")
         self.assertRegex(text_scroll, r"clip:\s*true")
-        self.assertRegex(text_scroll, r"layer\.effect:\s*OpacityMask\s*\{")
+        self.assertRegex(text_scroll, r"layer\.effect:\s*RoundedMaskEffect\s*\{")
         self.assertRegex(text_scroll, r"topLeftRadius:\s*0")
         self.assertRegex(text_scroll, r"topRightRadius:\s*0")
         self.assertRegex(text_scroll, r"bottomLeftRadius:\s*textScroll\.maskRadius")

@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Window
-import Qt5Compat.GraphicalEffects
 import Quickshell.Services.Notifications
 import qs.ui
+import qs.ui.effects
 import qs.commons
 
 Item {
@@ -71,15 +71,12 @@ Item {
         iconSource: root.appIconSource
         fillMode: root.appIconIsFile ? Image.PreserveAspectCrop : Image.PreserveAspectFit
         asynchronous: true
-        visible: root.showAppIcon && !root.appIconIsFile
+        visible: root.showAppIcon
+        layer.enabled: visible && root.appIconIsFile && width > 0 && height > 0
+        layer.effect: RoundedMaskEffect {
+            radius: root.tileRadius
+        }
         onStatusChanged: root.appIconLoadFailed = status === Image.Error
-    }
-
-    OpacityMask {
-        anchors.fill: parent
-        source: appIconImage
-        maskSource: imageMask
-        visible: root.showAppIcon && root.appIconIsFile
     }
 
     Image {
@@ -91,26 +88,15 @@ Item {
         fillMode: Image.PreserveAspectCrop
         cache: false
         asynchronous: true
-        visible: false
+        visible: root.showImage
+        layer.enabled: visible && width > 0 && height > 0
+        layer.effect: RoundedMaskEffect {
+            radius: root.tileRadius
+        }
         onStatusChanged: {
             root.imageLoaded = status === Image.Ready;
             root.imageLoadFailed = status === Image.Error;
         }
-    }
-
-    Rectangle {
-        id: imageMask
-
-        anchors.fill: parent
-        radius: root.tileRadius
-        visible: false
-    }
-
-    OpacityMask {
-        anchors.fill: parent
-        source: notificationImage
-        maskSource: imageMask
-        visible: root.showImage
     }
 
     Rectangle {

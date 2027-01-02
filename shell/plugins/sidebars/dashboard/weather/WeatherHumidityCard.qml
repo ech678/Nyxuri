@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
-import Qt5Compat.GraphicalEffects
+import QtQuick.Effects
 import M3Shapes
 import qs.commons
 import qs.services
@@ -123,9 +123,12 @@ WeatherInsightCard {
 
     Item {
         anchors.fill: parent
-        layer.enabled: true
-        layer.effect: OpacityMask {
+        layer.enabled: root.visible && width > 0 && height > 0
+        layer.effect: MultiEffect {
+            maskEnabled: true
             maskSource: humidityMask
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1
         }
 
         Image {
@@ -149,7 +152,7 @@ WeatherInsightCard {
         radius: root.shapeId === MaterialShape.Shape.Square ? root.radius : Math.min(width, height) / 2
         color: "white"
         visible: false
-        layer.enabled: true
+        layer.enabled: root.visible && width > 0 && height > 0
     }
 
     Text {

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.ui
 import qs.ui.m3 as M3
@@ -87,17 +86,11 @@ Item {
                     height: listView.popup ? 0 : 16
                 }
                 layer.enabled: listView.visible && listView.count > 0 && !listView.popup
-                layer.effect: OpacityMask {
-                    maskSource: Rectangle {
-                        width: listView.width
-                        height: listView.height
-                        color: "white"
-                        antialiasing: true
-                        topLeftRadius: 20
-                        topRightRadius: 20
-                        bottomLeftRadius: 20
-                        bottomRightRadius: 20
-                    }
+                layer.effect: RoundedMaskEffect {
+                    topLeftRadius: 20
+                    topRightRadius: 20
+                    bottomLeftRadius: 20
+                    bottomRightRadius: 20
                 }
                 popup: false
             }

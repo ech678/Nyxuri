@@ -1,4 +1,5 @@
 pragma Singleton
+pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
@@ -576,9 +577,15 @@ Singleton {
 
     Component.onCompleted: {
         root.refreshFromConfig();
-        root.scan();
-        root.refreshOverviewBackdropRule();
-        root._verifyConfiguredWallpapers();
+        const runDeferred = () => {
+            root.scan();
+            root.refreshOverviewBackdropRule();
+            root._verifyConfiguredWallpapers();
+        };
+        if (typeof ShellStartupService !== "undefined" && ShellStartupService && typeof ShellStartupService.scheduleBackground === "function")
+            ShellStartupService.scheduleBackground("wallpaper-scan", runDeferred);
+        else
+            Qt.callLater(runDeferred);
     }
 
     Connections {

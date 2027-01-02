@@ -148,7 +148,7 @@ Item {
                     Qt.callLater(root.startReveal);
                 }
             }
-            layer.enabled: true
+            layer.enabled: visible && width > 0 && height > 0
             layer.textureSize: Qt.size(Math.max(1, Math.round(width * 0.25)), Math.max(1, Math.round(height * 0.25)))
             layer.effect: MultiEffect {
                 autoPaddingEnabled: false

@@ -8,7 +8,6 @@ import qs.services.system
 import qs.ui
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Services.Mpris
 import Quickshell.Wayland
@@ -16,6 +15,7 @@ import "../../common"
 import "../../host"
 import "../../host/BarPalette.js" as BarPalette
 import qs.ui.m3 as M3
+import qs.ui.effects
 import "../../components"
 import qs.services.bar
 
@@ -259,12 +259,8 @@ Item {
                 color: M3Tokens.color.m3primaryContainer
                 Layout.alignment: Qt.AlignVCenter
                 layer.enabled: root.idleMode === "avatar" && avatarImg.status === Image.Ready
-                layer.effect: OpacityMask {
-                    maskSource: Rectangle {
-                        width: avatarRect.width
-                        height: avatarRect.height
-                        radius: avatarRect.radius
-                    }
+                layer.effect: RoundedMaskEffect {
+                    radius: avatarRect.radius
                 }
 
                 Image {
@@ -373,12 +369,8 @@ Item {
                     color: ColorUtils.transparentize(root.mediaContainer, 0.5)
                     visible: root.showAlbumArt
                     layer.enabled: root.showAlbumArt && root.visible
-                    layer.effect: OpacityMask {
-                        maskSource: Rectangle {
-                            width: artRect.width
-                            height: artRect.height
-                            radius: artRect.radius
-                        }
+                    layer.effect: RoundedMaskEffect {
+                        radius: artRect.radius
                     }
 
                     MediaCrossSlideImage {

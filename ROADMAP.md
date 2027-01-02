@@ -21,7 +21,8 @@
 ### A6/A8 性能与 ServiceRef 收尾（[performance-plan](llms-wiki/shell/performance-plan.md)）
 - [x] `ServiceRef` 引用计数生命周期已覆盖 Cava/Updates/KeyboardIndicators/MemoryPressure；`NetworkSpeed.qml` 迁入 `ResourceUsageMonitor`（唯一多屏租约 + 可见性门控）
 - [x] `MemoryPressureService`（V4 `(deleted)` memfd 监测）经 `ServiceRef` 按 `samplingEnabled` 门控接入 `ShellDiagnosticsService` + `ShellDiagnostics.js` 白名单；`LyricsService` 已内置 O(log N) 二分 `LyricsMath.activeLineIndex` 与单次 `boundaryTimer`
-- [x] 性能长效防退化加固：`MemoryPressureService` 空闲零定时器、`KeepWarm` 单轨回收、`SettingsPageHost` 预热组件销毁与去重、`nyxuri-shell` 快速元数据指纹、`ui/m3`+`ui`+`commons` 全量 `ComponentBehavior: Bound`、`LIFE007`/`LIFE009` + 静态棘轮 + 离线 `qs-rs check` + `pull_request` CI + 只读 `perf-snapshot.py` 回归探针
+- [x] 性能长效防退化加固：`MemoryPressureService` 空闲零定时器、`KeepWarm` 单轨回收、`SettingsPageHost` 预热组件销毁与去重、`nyxuri-shell` 快速元数据指纹、`LIFE007`/`LIFE009` + 离线 `qs-rs check` + `pull_request` CI + 只读 `perf-snapshot.py` 探针
+- [x] Wave 4 彻底革命：`Qt5Compat` 39→0（纯 Qt 6 SDF `RoundedMaskEffect`/`FrameCutoutEffect`）、字面量 `layer.enabled: true` 15→0、产品 `Canvas` 11→10 且 100% `Canvas.Image`、`M3Motion.deferReady` + 原语去空闲 `Loader`（149→144）、`ComponentBehavior: Bound` 189→308、非核心单例启动去阻塞
 - [ ] 容器基线复测（受限于本机无 `podman`/`docker`/`sway`/`weston`，留待隔离容器环境补跑）
 
 ## 待验收（实机过目，勾完归档）
@@ -45,7 +46,6 @@
 | **主题管线三件套** | Shell | `terminal_colors = "standard"`、`shell_mode` 解耦 + `pure_black_dark`、模板跳过未变写入/`requires_path`/`hook_async` |
 | **日常抛光（Wave 4）** | Shell | Launcher `=` 计算 / `:` Emoji / `dmenu`、录屏列表、Privacy 指示器、`RestWindow`、电池历史图/充电阈值、壁纸收藏预设、通知键盘导航、Workspaces 归并 |
 | **Settings 优化 / 硬件测试 / README** | 全局 | 持续优化与补全视觉素材；D 卷收官后跑 P6 整体验收 |
-| **Shell 深度显存与单例减负** | Shell | 分批清零 `Qt5Compat`（39 文件）、收口 15 处字面量 `layer.enabled: true` 与高频伪门控、治理 11 处产品 `Canvas` FBO 及 54 个含 I/O/Timer 单例 `ServiceRef` 审计（每批以 `perf-snapshot.py --compare` 留证） |
 
 ## 归档与挂起
 

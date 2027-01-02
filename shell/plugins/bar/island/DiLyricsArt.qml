@@ -1,11 +1,11 @@
 import QtQuick
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.ui
 import qs.ui.m3 as M3
+import qs.ui.effects
 
 // Concentric album art disc for the Dynamic Island lyrics face.
-// Uses direct Image OpacityMask (matching DiIdle / Media) so circular edges
+// Uses direct Image RoundedMaskEffect (matching DiIdle / Media) so circular edges
 // stay crisp without outer-box clipping.
 Item {
     id: root
@@ -40,12 +40,8 @@ Item {
             opacity: root.isPlaying ? 1.0 : 0.58
 
             layer.enabled: root.mediaVisible && status === Image.Ready
-            layer.effect: OpacityMask {
-                maskSource: Rectangle {
-                    width: artFrame.width
-                    height: artFrame.height
-                    radius: artFrame.radius
-                }
+            layer.effect: RoundedMaskEffect {
+                radius: artFrame.radius
             }
 
             Behavior on opacity {

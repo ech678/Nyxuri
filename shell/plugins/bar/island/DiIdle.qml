@@ -18,13 +18,13 @@
 
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import qs.services
 import qs.services.media
 import qs.services.net
 import qs.services.shell
 import qs.commons
 import qs.ui
+import qs.ui.effects
 import "../common"
 import "clock"
 import "../components"
@@ -115,12 +115,8 @@ Item {
             cache: false
             fillMode: Image.PreserveAspectCrop
             layer.enabled: diIdleRoot.showAvatar && status === Image.Ready
-            layer.effect: OpacityMask {
-                maskSource: Rectangle {
-                    width: avatarRect.width
-                    height: avatarRect.height
-                    radius: avatarRect.radius
-                }
+            layer.effect: RoundedMaskEffect {
+                radius: avatarRect.radius
             }
         }
 

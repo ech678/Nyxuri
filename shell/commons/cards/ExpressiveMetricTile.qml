@@ -1,12 +1,12 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import M3Shapes
 import qs.commons
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
+import qs.ui.effects
 
 Rectangle {
     id: root
@@ -46,13 +46,9 @@ Rectangle {
     radius: Appearance.rounding.extraLarge
     color: root.containerColor
     clip: true
-    layer.enabled: true
-    layer.effect: OpacityMask {
-        maskSource: Rectangle {
-            width: root.width
-            height: root.height
-            radius: root.radius
-        }
+    layer.enabled: visible && width > 0 && height > 0
+    layer.effect: RoundedMaskEffect {
+        radius: root.radius
     }
     Accessible.name: [root.label, root.valueText, root.detailText, root.supportingText, root.temperatureText].filter(function (value) {
         return String(value || "").length > 0;

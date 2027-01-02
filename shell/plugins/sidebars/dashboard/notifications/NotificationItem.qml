@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Services.Notifications
 import qs.commons
@@ -9,6 +8,7 @@ import qs.services.shell
 import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.containers
+import qs.ui.effects
 
 Item {
     id: root
@@ -287,12 +287,8 @@ Item {
                         }
                     }
 
-                    layer.effect: OpacityMask {
-                        maskSource: Rectangle {
-                            width: actionsFlickable.width
-                            height: actionsFlickable.height
-                            radius: M3Tokens.shape.small
-                        }
+                    layer.effect: RoundedMaskEffect {
+                        radius: M3Tokens.shape.small
                     }
                 }
 

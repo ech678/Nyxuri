@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import "../../commons/lib/SystemFormat.js" as Format
 import "../../commons/cards/SystemCardCatalog.js" as CardCatalog
 import M3Shapes
@@ -146,6 +147,16 @@ Item {
         }
     }
 
+    RectangularShadow {
+        anchors.fill: rectangularShadowShape
+        visible: root.usesRectangularShadow
+        radius: rectangularShadowShape.radius
+        blur: 0.8 * 20
+        offset: Qt.vector2d(0, 4)
+        color: Appearance.applyAlpha(Appearance.colors.colShadow, 0.4)
+        cached: true
+    }
+
     Rectangle {
         id: rectangularShadowShape
 
@@ -153,16 +164,6 @@ Item {
         visible: root.usesRectangularShadow
         radius: Appearance.rounding.extraLarge
         color: root.shadowSurfaceColor
-        layer.enabled: visible
-
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: Appearance.applyAlpha(Appearance.colors.colShadow, 0.4)
-            shadowBlur: 0.8
-            shadowVerticalOffset: 4
-            shadowHorizontalOffset: 0
-            autoPaddingEnabled: true
-        }
     }
 
     MaterialShape {
@@ -174,7 +175,7 @@ Item {
         visible: root.shadowShape >= 0
         shape: root.shadowShape
         color: root.shadowSurfaceColor
-        layer.enabled: visible
+        layer.enabled: visible && width > 0 && height > 0
 
         layer.effect: MultiEffect {
             shadowEnabled: true

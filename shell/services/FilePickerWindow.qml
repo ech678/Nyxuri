@@ -6,7 +6,6 @@ import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Effects
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Wayland
 import qs.commons
@@ -17,6 +16,7 @@ import qs.services.theme
 import qs.commons.i18n
 import "FilePickerMath.js" as FilePickerMath
 import qs.ui.m3 as M3
+import qs.ui.effects
 
 FloatingWindow {
     id: root
@@ -622,17 +622,11 @@ FloatingWindow {
                             anchors.margins: root.fileGridInset
                             clip: true
                             layer.enabled: root.visible && root.fileGridRadius > 0
-                            layer.effect: OpacityMask {
-                                maskSource: Rectangle {
-                                    width: fileGrid.width
-                                    height: fileGrid.height
-                                    color: "white"
-                                    antialiasing: true
-                                    topLeftRadius: root.fileGridRadius
-                                    topRightRadius: root.fileGridRadius
-                                    bottomLeftRadius: root.fileGridRadius
-                                    bottomRightRadius: root.fileGridRadius
-                                }
+                            layer.effect: RoundedMaskEffect {
+                                topLeftRadius: root.fileGridRadius
+                                topRightRadius: root.fileGridRadius
+                                bottomLeftRadius: root.fileGridRadius
+                                bottomRightRadius: root.fileGridRadius
                             }
                             // Keep the file picker virtualized tightly around the
                             // viewport. Large folders may expose thousands of
@@ -738,34 +732,10 @@ FloatingWindow {
                                             fillMode: Image.PreserveAspectCrop
                                             asynchronous: true
                                             cache: false
-                                            visible: false
-                                        }
-
-                                        // Only allocate the mask + MultiEffect FBO for ready image tiles (not directories/docs).
-                                        Loader {
-                                            anchors.fill: parent
-                                            active: !fileItem.fileIsDir && previewImage.status === Image.Ready
-                                            sourceComponent: Item {
-                                                anchors.fill: parent
-
-                                                Rectangle {
-                                                    id: previewMask
-
-                                                    anchors.fill: parent
-                                                    radius: Appearance.rounding.normal
-                                                    color: "black"
-                                                    visible: false
-                                                    layer.enabled: true
-                                                }
-
-                                                MultiEffect {
-                                                    anchors.fill: parent
-                                                    source: previewImage
-                                                    maskEnabled: true
-                                                    maskSource: previewMask
-                                                    maskThresholdMin: 0.5
-                                                    maskSpreadAtMin: 1
-                                                }
+                                            visible: !fileItem.fileIsDir && status === Image.Ready
+                                            layer.enabled: visible && width > 0 && height > 0
+                                            layer.effect: RoundedMaskEffect {
+                                                radius: Appearance.rounding.normal
                                             }
                                         }
 

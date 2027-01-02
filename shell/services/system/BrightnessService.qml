@@ -1,4 +1,5 @@
 pragma Singleton
+pragma ComponentBehavior: Bound
 
 import Quickshell
 import Quickshell.Io
@@ -13,6 +14,7 @@ Singleton {
     property var ddcMonitors: []
     property var pendingDdcMonitors: []
     property bool ddcRescanPending: false
+    property int _ddcAvailable: -1
     property real fallbackBrightnessValue: 0.5
     property var monitors: []
     readonly property string focusedScreenName: CompositorDriver.currentOutput
@@ -180,6 +182,20 @@ Singleton {
     function startDdcDetection() {
         root.ddcRescanPending = false;
         pendingDdcMonitors = [];
+        if (root._ddcAvailable === 0) {
+            root.ddcMonitors = [];
+            root.initializeMonitor(0);
+            return;
+        }
+        ddcDetectProcess.hasExited = false;
+        ddcDetectProcess.lastExitCode = -1;
+        if (root._ddcAvailable === -1) {
+            ddcDetectProcess.probing = true;
+            ddcDetectProcess.command = ["which", "ddcutil"];
+        } else {
+            ddcDetectProcess.probing = false;
+            ddcDetectProcess.command = ["ddcutil", "detect", "--brief"];
+        }
         ddcDetectProcess.settled = false;
         ddcDetectProcess.running = true;
     }
@@ -217,12 +233,18 @@ Singleton {
     Process {
         id: ddcDetectProcess
 
-        command: ["ddcutil", "detect", "--brief"]
+        command: ["which", "ddcutil"]
         property bool settled: false
+        property bool probing: true
+        property bool hasExited: false
+        property int lastExitCode: -1
 
         stdout: SplitParser {
             splitMarker: "\n\n"
-            onRead: data => root.parseDdcBlock(data)
+            onRead: data => {
+                if (!ddcDetectProcess.probing)
+                    root.parseDdcBlock(data);
+            }
         }
 
         function finishDetection() {
@@ -230,9 +252,24 @@ Singleton {
                 return;
             if (!ddcDetectProcess.settled) {
                 ddcDetectProcess.settled = true;
-                root.ddcMonitors = root.pendingDdcMonitors;
-                root.pendingDdcMonitors = [];
-                root.initializeMonitor(0);
+                if (ddcDetectProcess.probing) {
+                    ddcDetectProcess.probing = false;
+                    if (!root.ddcRescanPending && ddcDetectProcess.hasExited) {
+                        if (ddcDetectProcess.lastExitCode === 0) {
+                            root._ddcAvailable = 1;
+                            root.startDdcDetection();
+                            return;
+                        }
+                        root._ddcAvailable = 0;
+                    }
+                    root.ddcMonitors = [];
+                    root.pendingDdcMonitors = [];
+                    root.initializeMonitor(0);
+                } else {
+                    root.ddcMonitors = root.pendingDdcMonitors;
+                    root.pendingDdcMonitors = [];
+                    root.initializeMonitor(0);
+                }
             }
             if (root.ddcRescanPending)
                 root.startDdcDetection();
@@ -244,7 +281,11 @@ Singleton {
             Qt.callLater(ddcDetectProcess.finishDetection);
         }
 
-        onExited: ddcDetectProcess.finishDetection()
+        onExited: exitCode => {
+            ddcDetectProcess.lastExitCode = exitCode;
+            ddcDetectProcess.hasExited = true;
+            ddcDetectProcess.finishDetection();
+        }
     }
 
     Process {

@@ -3,13 +3,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
 import qs.services.input
 import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.containers
+import qs.ui.effects
 
 // 2. List / Split Details View
 RowLayout {
@@ -67,17 +67,11 @@ RowLayout {
             clip: true
             readonly property real maskRadius: Math.min(root.viewportMaskRadius, width / 2, height / 2)
             layer.enabled: root.visible && listView.maskRadius > 0
-            layer.effect: OpacityMask {
-                maskSource: Rectangle {
-                    width: listView.width
-                    height: listView.height
-                    color: "white"
-                    antialiasing: true
-                    topLeftRadius: listView.maskRadius
-                    topRightRadius: listView.maskRadius
-                    bottomLeftRadius: listView.maskRadius
-                    bottomRightRadius: listView.maskRadius
-                }
+            layer.effect: RoundedMaskEffect {
+                topLeftRadius: listView.maskRadius
+                topRightRadius: listView.maskRadius
+                bottomLeftRadius: listView.maskRadius
+                bottomRightRadius: listView.maskRadius
             }
             spacing: M3Tokens.spacing.extraSmall
             model: root.entries

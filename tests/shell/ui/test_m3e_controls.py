@@ -598,11 +598,19 @@ class TestM3ReadyGuards(unittest.TestCase):
             "Switch.qml",
             "TextField.qml",
         )
+        motion = (SHELL / "commons" / "M3Motion.qml").read_text(encoding="utf-8")
+        self.assertIn("function deferReady(", motion)
+        self.assertIn("if (target)", motion)
+        self.assertIn("target." + "_ready = true", motion)
         for name in names:
             source = (SHELL / "ui" / "m3" / name).read_text(encoding="utf-8")
             compact = "".join(source.split())
-            self.assertEqual(source.count("root._ready = true"), 1, name)
-            self.assertIn("Qt.callLater(()=>{if(root)root._ready=true;})", compact, name)
+            uses_defer = "M3Motion.deferReady(root)" in source
+            uses_local = (
+                source.count("root." + "_ready = true") == 1
+                and ("Qt.callLater(()=>{if(root)root." + "_ready=true;})") in compact
+            )
+            self.assertTrue(uses_defer or uses_local, name)
 
 
 if __name__ == "__main__":

@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
 import "../lib/SystemFormat.js" as Format
-import Qt5Compat.GraphicalEffects
 import QtQuick
 import qs.commons
 import qs.ui
+import qs.ui.effects
 import qs.commons.i18n
 
 Item {
@@ -71,7 +71,7 @@ Item {
     signal diskSelected(string device)
 
     clip: true
-    layer.enabled: true
+    layer.enabled: visible && width > 0 && height > 0
     Accessible.name: root.disks.length > 0 ? I18n.tr("Disk %1, read %2, write %3").arg(root.selectedDevice).arg(Format.bytesPerSecond(root.disk.readBytesPerSecond)).arg(Format.bytesPerSecond(root.disk.writeBytesPerSecond)) : I18n.tr("No disk detected")
 
     Rectangle {
@@ -232,13 +232,8 @@ Item {
         }
     }
 
-    layer.effect: OpacityMask {
-
-        maskSource: Rectangle {
-            width: root.width
-            height: root.height
-            radius: Appearance.rounding.extraLarge
-        }
+    layer.effect: RoundedMaskEffect {
+        radius: Appearance.rounding.extraLarge
     }
 
     component DiskMetric: Item {

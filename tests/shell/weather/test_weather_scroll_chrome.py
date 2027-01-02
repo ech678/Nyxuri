@@ -14,7 +14,8 @@ class WeatherScrollChromeTest(unittest.TestCase):
         self.assertIn("height: 26", text)
         self.assertNotIn("Only the full-bleed background needs a rounded offscreen mask", text)
         flickable = (SHELL_DIR / "plugins" / "sidebars" / "common" / "SidebarFlickable.qml").read_text(encoding="utf-8")
-        self.assertIn("layer.effect: OpacityMask", flickable)
+        self.assertIn("layer.effect: RoundedMaskEffect", flickable)
+        self.assertNotIn("Qt5Compat", flickable)
         self.assertIn("topLeftRadius: root.maskTopCorners ? root.maskCornerRadius : 0", flickable)
         self.assertIn("bottomRightRadius: root.maskBottomCorners ? root.maskCornerRadius : 0", flickable)
 

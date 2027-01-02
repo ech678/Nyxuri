@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.ui
+import qs.ui.effects
 import "../lib/SystemFormat.js" as Format
 import qs.commons.i18n
 
@@ -95,7 +95,7 @@ Item {
     signal interfaceSelected(string networkInterface)
 
     clip: true
-    layer.enabled: true
+    layer.enabled: visible && width > 0 && height > 0
     Accessible.name: I18n.tr("Network, download ") + Format.bytesPerSecond(root.selectedInterface.downloadBytesPerSecond) + I18n.tr(", upload ") + Format.bytesPerSecond(root.selectedInterface.uploadBytesPerSecond)
 
     Rectangle {
@@ -241,13 +241,8 @@ Item {
         }
     }
 
-    layer.effect: OpacityMask {
-
-        maskSource: Rectangle {
-            width: root.width
-            height: root.height
-            radius: Appearance.rounding.extraLarge
-        }
+    layer.effect: RoundedMaskEffect {
+        radius: Appearance.rounding.extraLarge
     }
 
     component NetworkRate: Item {

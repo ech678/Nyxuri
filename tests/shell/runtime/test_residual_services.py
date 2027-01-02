@@ -34,7 +34,7 @@ class ResidualServicesContracts(unittest.TestCase):
         self.assertIn("root._startAfterExit", source)
         helper = source[source.index("function _resolvePairing"):source.index("function probe()")]
         self.assertIn("agentProcess.running = false;", helper)
-        handlers = source[source.index("if (/Pairing successful"):source.index("Component.onCompleted:")]
+        handlers = source[source.index("if (/Pairing successful"):source.index("Connections {")]
         self.assertIn('root._resolvePairing("paired", true);', handlers)
         self.assertIn('root._resolvePairing("failed", false);', handlers)
 

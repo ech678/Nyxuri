@@ -63,10 +63,31 @@ Text {
     linkColor: Appearance.m3colors.m3primary
 
     // Only instantiate the Translate + slide/fade animator on the handful of
-    // sites that opt into animateChange (static text stays animation-free).
-    Loader {
-        active: root.animateChange
-        sourceComponent: textAnimComp
+    // sites that opt into animateChange (static text stays zero child nodes).
+    property var _textAnimCtrl: null
+
+    function _syncTextAnim(): void {
+        if (root.animateChange) {
+            if (!root._textAnimCtrl)
+                root._textAnimCtrl = textAnimComp.createObject(root);
+        } else if (root._textAnimCtrl) {
+            const old = root._textAnimCtrl;
+            root._textAnimCtrl = null;
+            old.destroy();
+        }
+    }
+
+    onAnimateChangeChanged: root._syncTextAnim()
+    Component.onCompleted: {
+        if (root.animateChange)
+            root._syncTextAnim();
+    }
+    Component.onDestruction: {
+        if (root._textAnimCtrl) {
+            const old = root._textAnimCtrl;
+            root._textAnimCtrl = null;
+            old.destroy();
+        }
     }
 
     Component {

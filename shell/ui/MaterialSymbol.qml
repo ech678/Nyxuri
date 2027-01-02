@@ -12,10 +12,10 @@ Text {
     property real grade: 0
     property int glyphWeight: Font.Normal
     property bool animateFill: false
-    property bool pixelSnap: false
     property string symbolFamily: "Material Symbols Rounded"
     property real _animatedFill: 0
-    readonly property real _effectiveFill: root.animateFill && fillAnimLoader.item ? root._animatedFill : root.fill
+    property var _fillAnimCtrl: null
+    readonly property real _effectiveFill: root.animateFill && root._fillAnimCtrl ? root._animatedFill : root.fill
     readonly property real roundedFill: root.animateFill ? (Math.round(Math.max(0, Math.min(1, Number(fill) || 0)) * 2) / 2) : (Number(fill) >= 0.5 ? 1 : 0)
     readonly property real _renderedFill: root.animateFill ? (Math.round(Math.max(0, Math.min(1, Number(root._effectiveFill) || 0)) * 2) / 2) : root.roundedFill
     readonly property int roundedGrade: Number(grade) <= -12 ? -25 : (Number(grade) >= 100 ? 200 : 0)
@@ -47,29 +47,30 @@ Text {
     horizontalAlignment: Text.AlignHCenter
     verticalAlignment: Text.AlignVCenter
 
-    // Snap glyphs onto integer pixels only on opted-in surfaces (avoids 200+ idle Translate nodes).
-    Loader {
-        active: root.pixelSnap
-        sourceComponent: pixelSnapComp
-    }
-
-    Component {
-        id: pixelSnapComp
-
-        QtObject {
-            property Translate tx: Translate {
-                x: Math.round(root.x) - root.x
-                y: Math.round(root.y) - root.y
-            }
-            Component.onCompleted: root.transform = [tx]
-            Component.onDestruction: root.transform = []
+    // Instantiate fill animator lazily via createObject so static icons carry
+    // zero child QQuickItem / Loader nodes.
+    function _syncFillAnim(): void {
+        if (root.animateFill) {
+            if (!root._fillAnimCtrl)
+                root._fillAnimCtrl = fillAnimComp.createObject(root);
+        } else if (root._fillAnimCtrl) {
+            const old = root._fillAnimCtrl;
+            root._fillAnimCtrl = null;
+            old.destroy();
         }
     }
 
-    Loader {
-        id: fillAnimLoader
-        active: root.animateFill
-        sourceComponent: fillAnimComp
+    onAnimateFillChanged: root._syncFillAnim()
+    Component.onCompleted: {
+        if (root.animateFill)
+            root._syncFillAnim();
+    }
+    Component.onDestruction: {
+        if (root._fillAnimCtrl) {
+            const old = root._fillAnimCtrl;
+            root._fillAnimCtrl = null;
+            old.destroy();
+        }
     }
 
     Component {

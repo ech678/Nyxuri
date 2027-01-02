@@ -1,11 +1,12 @@
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
+import QtQuick.Effects
 import ".."
 import qs.commons
 import qs.services
 import qs.services.media
 import qs.ui
+import qs.ui.effects
 import qs.commons.i18n
 import qs.ui.m3 as M3
 
@@ -45,7 +46,7 @@ Rectangle {
 
         anchors.fill: parent
         visible: false
-        layer.enabled: false
+        layer.enabled: coverArt.status === Image.Ready
 
         gradient: Gradient {
             orientation: Gradient.Horizontal
@@ -67,10 +68,13 @@ Rectangle {
         }
     }
 
-    OpacityMask {
+    MultiEffect {
         anchors.fill: parent
         source: coverArt
+        maskEnabled: true
         maskSource: coverMask
+        maskThresholdMin: 0.0
+        maskSpreadAtMin: 1.0
         opacity: coverArt.status === Image.Ready ? 1 : 0
         visible: opacity > 0
 
@@ -190,17 +194,12 @@ Rectangle {
         }
     }
 
-    layer.effect: OpacityMask {
-
-        maskSource: Rectangle {
-            width: root.width
-            height: root.height
-            radius: root.radius
-            topLeftRadius: root.topLeftRadius
-            topRightRadius: root.topRightRadius
-            bottomLeftRadius: root.bottomLeftRadius
-            bottomRightRadius: root.bottomRightRadius
-        }
+    layer.effect: RoundedMaskEffect {
+        radius: root.radius
+        topLeftRadius: root.topLeftRadius
+        topRightRadius: root.topRightRadius
+        bottomLeftRadius: root.bottomLeftRadius
+        bottomRightRadius: root.bottomRightRadius
     }
 
     component PlayerControl: Rectangle {

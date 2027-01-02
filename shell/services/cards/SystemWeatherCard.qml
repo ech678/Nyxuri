@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import M3Shapes
@@ -36,7 +37,7 @@ Item {
         shape: MaterialShape.Pill
         color: Appearance.colors.colPrimaryContainer
         implicitSize: 200
-        layer.enabled: true
+        layer.enabled: visible && width > 0 && height > 0
 
         Text {
             text: root.temperature

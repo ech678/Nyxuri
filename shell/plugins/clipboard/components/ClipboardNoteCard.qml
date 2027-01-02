@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
 import qs.services.input
@@ -10,6 +9,7 @@ import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
 import qs.ui.containers
+import qs.ui.effects
 
 // M3 Expressive Bento sticky-note card for staggered masonry clipboard view.
 Item {
@@ -220,12 +220,8 @@ Item {
                 id: imageMaskBox
                 anchors.fill: parent
                 layer.enabled: imageContainer.visible
-                layer.effect: OpacityMask {
-                    maskSource: Rectangle {
-                        width: imageMaskBox.width
-                        height: imageMaskBox.height
-                        radius: Math.max(0, M3Tokens.shape.largeIncreased - (root.selected ? 2 : 1))
-                    }
+                layer.effect: RoundedMaskEffect {
+                    radius: Math.max(0, M3Tokens.shape.largeIncreased - (root.selected ? 2 : 1))
                 }
 
                 Image {

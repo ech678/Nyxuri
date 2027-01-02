@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 
 // Declarative reference-count lease helper for demand-gated singletons.

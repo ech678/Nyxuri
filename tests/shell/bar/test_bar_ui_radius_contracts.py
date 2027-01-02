@@ -10,7 +10,7 @@ class BarUiRadiusContractsTest(unittest.TestCase):
     def test_live_editor_rounds_viewport_and_keeps_bottom_clearance(self):
         text = self._read("plugins/bar/settings/BarLiveEditorWindow.qml")
         self.assertIn("readonly property real viewportRadius: 20", text)
-        self.assertIn("layer.effect: OpacityMask", text)
+        self.assertIn("layer.effect: RoundedMaskEffect", text)
         self.assertIn("bottomLeftRadius: root.viewportRadius", text)
         self.assertIn("bottomRightRadius: root.viewportRadius", text)
         self.assertIn("topLeftRadius: flick.contentY > 0.5 ? root.viewportRadius : 0", text)
@@ -24,7 +24,7 @@ class BarUiRadiusContractsTest(unittest.TestCase):
     def test_media_popup_single_surface_and_thumb_mask(self):
         popup = self._read("plugins/bar/widgets/media/BarMediaPopup.qml")
         self.assertIn('color: "transparent"', popup)
-        self.assertIn("layer.effect: OpacityMask", popup)
+        self.assertIn("layer.effect: RoundedMaskEffect", popup)
         self.assertIn("thumbImage.status !== Image.Ready", popup)
         self.assertNotIn("border.width: 1", popup)
         media = self._read("plugins/bar/widgets/media/Media.qml")
@@ -36,7 +36,7 @@ class BarUiRadiusContractsTest(unittest.TestCase):
 
     def test_systray_menu_stack_masks_to_inner_radius(self):
         text = self._read("plugins/bar/widgets/tray/SysTrayMenu.qml")
-        self.assertIn("layer.effect: OpacityMask", text)
+        self.assertIn("layer.effect: RoundedMaskEffect", text)
         self.assertIn("radius: Math.max(0, popupBackground.radius - popupBackground.padding)", text)
         self.assertIn("margins: popupBackground.padding", text)
 

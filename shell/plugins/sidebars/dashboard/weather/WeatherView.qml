@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
 import qs.commons.i18n
@@ -8,6 +7,7 @@ import "../../common"
 import "WeatherChartMath.js" as WeatherChartMath
 import "AirQualityMath.js" as AirQualityMath
 import "WeatherViewMath.js" as WeatherViewMath
+import qs.ui.effects
 
 Item {
     id: root
@@ -263,13 +263,8 @@ Item {
                 animate: root.presentationActive
             }
 
-            layer.effect: OpacityMask {
-
-                maskSource: Rectangle {
-                    width: weatherPanel.width
-                    height: weatherPanel.height
-                    radius: weatherPanel.radius
-                }
+            layer.effect: RoundedMaskEffect {
+                radius: weatherPanel.radius
             }
         }
 

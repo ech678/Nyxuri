@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import qs.commons
 import qs.services
 import qs.services.shell
@@ -16,33 +17,48 @@ Item {
         spacing: 0
 
         Item {
+            id: ringHost
             Layout.alignment: Qt.AlignHCenter
             implicitWidth: M3Tokens.dp(200)
             implicitHeight: M3Tokens.dp(200)
-            readonly property real value: TimerState.pomodoroLapDuration > 0 ? TimerState.pomodoroSecondsLeft / TimerState.pomodoroLapDuration : 0
+            readonly property real value: TimerState.pomodoroLapDuration > 0 ? Math.max(0, Math.min(1, TimerState.pomodoroSecondsLeft / TimerState.pomodoroLapDuration)) : 0
             readonly property real lineWidth: M3Tokens.dp(8)
-            onValueChanged: ringCanvas.requestPaint()
+            readonly property real arcRadius: Math.max(1, Math.min(width, height) / 2 - lineWidth / 2)
 
-            Canvas {
-                id: ringCanvas
+            Shape {
                 anchors.fill: parent
-                onPaint: {
-                    const ctx = getContext("2d");
-                    ctx.clearRect(0, 0, width, height);
-                    const lw = parent.lineWidth;
-                    const r = Math.min(width, height) / 2 - lw / 2;
-                    const cx = width / 2;
-                    const cy = height / 2;
-                    ctx.lineWidth = lw;
-                    ctx.lineCap = "round";
-                    ctx.strokeStyle = M3Tokens.color.m3secondaryContainer;
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-                    ctx.stroke();
-                    ctx.strokeStyle = M3Tokens.color.m3primary;
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, parent.value)));
-                    ctx.stroke();
+                preferredRendererType: Shape.CurveRenderer
+
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: M3Tokens.color.m3secondaryContainer
+                    strokeWidth: ringHost.lineWidth
+                    capStyle: ShapePath.RoundCap
+
+                    PathAngleArc {
+                        centerX: ringHost.width / 2
+                        centerY: ringHost.height / 2
+                        radiusX: ringHost.arcRadius
+                        radiusY: ringHost.arcRadius
+                        startAngle: 0
+                        sweepAngle: 360
+                    }
+                }
+
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: M3Tokens.color.m3primary
+                    strokeWidth: ringHost.lineWidth
+                    capStyle: ShapePath.RoundCap
+
+                    PathAngleArc {
+                        centerX: ringHost.width / 2
+                        centerY: ringHost.height / 2
+                        radiusX: ringHost.arcRadius
+                        radiusY: ringHost.arcRadius
+                        startAngle: -90
+                        sweepAngle: 360 * ringHost.value
+                    }
                 }
             }
 

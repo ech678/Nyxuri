@@ -13,7 +13,7 @@ class DevToolingPathTest(unittest.TestCase):
     def test_compile_shaders_targets_plugins_and_committed_qsbs(self):
         script = (SCRIPTS / "compile-shaders.sh").read_text(encoding="utf-8")
         self.assertIn(
-            'find "${project_dir}/plugins" "${project_dir}/services" -path \'*/shaders/frag/*.frag\'',
+            'find "${project_dir}/plugins" "${project_dir}/services" "${project_dir}/ui" -path \'*/shaders/frag/*.frag\'',
             script,
         )
         self.assertIn('output_dir="$frag_dir/../qsb"', script)
@@ -21,6 +21,7 @@ class DevToolingPathTest(unittest.TestCase):
         frags = sorted(
             list((REPO / "shell" / "plugins").glob("*/shaders/frag/*.frag"))
             + list((REPO / "shell" / "services").glob("shaders/frag/*.frag"))
+            + list((REPO / "shell" / "ui").glob("*/shaders/frag/*.frag"))
         )
         self.assertGreater(len(frags), 0)
         for frag in frags:

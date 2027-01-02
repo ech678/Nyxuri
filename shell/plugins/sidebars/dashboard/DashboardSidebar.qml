@@ -1,10 +1,10 @@
 import QtQuick
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
 import qs.services.bar
 import qs.ui
 import qs.ui.m3 as M3
+import qs.ui.effects
 import "../common"
 import "./notifications"
 import "./infotools"
@@ -298,13 +298,8 @@ Item {
                     id: weatherMaskWrap
                     anchors.fill: parent
                     layer.enabled: root.isWeatherView
-                    layer.effect: OpacityMask {
-                        maskSource: Rectangle {
-                            width: weatherMaskWrap.width
-                            height: weatherMaskWrap.height
-                            radius: root.framed ? sheetFrame.sheetRadius : unifiedIsland.islandRadius
-                            antialiasing: true
-                        }
+                    layer.effect: RoundedMaskEffect {
+                        radius: root.framed ? sheetFrame.sheetRadius : unifiedIsland.islandRadius
                     }
 
                     Loader {

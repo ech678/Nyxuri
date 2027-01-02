@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.ui
+import qs.ui.effects
 import qs.services
 import qs.services.input
 import qs.services.shell
@@ -142,25 +142,20 @@ Item {
                     color: M3Tokens.color.m3surfaceContainer
                 }
 
-                Rectangle {
-                    id: avatarMask
-
-                    anchors.fill: parent
-                    radius: width / 2
-                    visible: false
-                    color: "black"
-                }
-
                 Image {
                     id: fallbackAvatarImg
 
                     anchors.fill: parent
                     source: Paths.fileUrl(Paths.defaultAvatar)
-                    sourceSize: Qt.size(width, height)
+                    sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
-                    visible: false
+                    visible: avatarImg.status !== Image.Ready && status === Image.Ready
                     cache: true
+                    layer.enabled: visible && width > 0 && height > 0
+                    layer.effect: RoundedMaskEffect {
+                        radius: Math.min(fallbackAvatarImg.width, fallbackAvatarImg.height) / 2
+                    }
                 }
 
                 Image {
@@ -168,17 +163,15 @@ Item {
 
                     anchors.fill: parent
                     source: AvatarService.avatarUrl
-                    sourceSize: Qt.size(width, height)
+                    sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
-                    visible: false
+                    visible: status === Image.Ready
                     cache: false
-                }
-
-                OpacityMask {
-                    anchors.fill: parent
-                    source: avatarImg.status === Image.Ready ? avatarImg : fallbackAvatarImg
-                    maskSource: avatarMask
+                    layer.enabled: visible && width > 0 && height > 0
+                    layer.effect: RoundedMaskEffect {
+                        radius: Math.min(avatarImg.width, avatarImg.height) / 2
+                    }
                 }
 
                 Text {

@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
 import qs.services.media
@@ -9,6 +8,7 @@ import qs.ui
 import qs.commons.i18n
 import "../../common"
 import qs.ui.m3 as M3
+import qs.ui.effects
 
 Rectangle {
     id: root
@@ -39,14 +39,8 @@ Rectangle {
 
                 anchors.fill: parent
                 layer.enabled: visible && width > 0 && height > 0 && thumbImage.visible
-                layer.effect: OpacityMask {
-                    maskSource: Rectangle {
-                        width: thumbMaskBox.width
-                        height: thumbMaskBox.height
-                        radius: M3Tokens.shape.small
-                        color: "white"
-                        antialiasing: true
-                    }
+                layer.effect: RoundedMaskEffect {
+                    radius: M3Tokens.shape.small
                 }
 
                 Image {

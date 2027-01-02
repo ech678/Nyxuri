@@ -5,7 +5,7 @@ import qs.commons
 import qs.ui
 import QtQuick
 import QtQuick.Controls
-import Qt5Compat.GraphicalEffects
+import QtQuick.Effects
 
 /**
  * A progress bar with both ends rounded and text acts as clipping like OneUI 7's battery indicator.
@@ -26,6 +26,8 @@ ProgressBar {
     default property Item textMask: Item {
         width: valueBarWidth
         height: valueBarHeight
+        visible: false
+        layer.enabled: root.visible && width > 0 && height > 0
         StyledText {
             anchors.centerIn: parent
             font: root.font
@@ -117,37 +119,50 @@ ProgressBar {
         }
     }
 
-    OpacityMask {
+    MultiEffect {
         id: roundingMask
         visible: false
         anchors.fill: parent
         source: contentItem
-        maskSource: Item {
-            width: contentItem.width
-            height: contentItem.height
-            Rectangle {
-                width: root.valueBarWidth
-                height: root.valueBarHeight
-                radius: contentItem.radius
+        maskEnabled: true
+        maskSource: shapeMaskItem
+        maskThresholdMin: 0.5
+        maskSpreadAtMin: 1
+        layer.enabled: root.visible && width > 0 && height > 0
+    }
+
+    Item {
+        id: shapeMaskItem
+        width: contentItem.width
+        height: contentItem.height
+        visible: false
+        layer.enabled: root.visible && width > 0 && height > 0
+
+        Rectangle {
+            width: root.valueBarWidth
+            height: root.valueBarHeight
+            radius: contentItem.radius
+        }
+        Rectangle {
+            visible: root.showTip
+            anchors {
+                left: parent.left
+                leftMargin: root.valueBarWidth + 1
+                verticalCenter: parent.verticalCenter
             }
-            Rectangle {
-                visible: root.showTip
-                anchors {
-                    left: parent.left
-                    leftMargin: root.valueBarWidth + 1
-                    verticalCenter: parent.verticalCenter
-                }
-                width: root.tipWidth
-                height: root.tipHeight
-                radius: 1
-            }
+            width: root.tipWidth
+            height: root.tipHeight
+            radius: 1
         }
     }
 
-    OpacityMask {
+    MultiEffect {
         anchors.fill: parent
         source: roundingMask
-        invert: true
+        maskEnabled: true
+        maskInverted: true
         maskSource: root.textMask
+        maskThresholdMin: 0.5
+        maskSpreadAtMin: 1
     }
 }

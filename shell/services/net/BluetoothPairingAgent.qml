@@ -1,4 +1,5 @@
 pragma Singleton
+pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
@@ -233,7 +234,7 @@ Singleton {
         }
     }
 
-    Component.onCompleted: root.probe()
+    // Lazy probe: start() probes on demand so idle boot spawns zero subprocesses.
 
     Connections {
         target: BluetoothService

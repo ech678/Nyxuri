@@ -60,6 +60,14 @@
 - 强化防退化门禁：`audit-lifecycle.py` 补 `LIFE007` 三元零间隔与 `LIFE009` 动态 `Qt.createComponent` 清理检查；`test_perf_contracts.py` 新增 `Qt5Compat`、非 `false` `layer.enabled`、常驻重复 `Timer`、`IconImage` 尺寸、产品 `Canvas`、`perf_static_audit` 总量天花板与离线 `qs-rs check` 门禁；`lint-qml.sh` 缺 `qmllint` 时回退 `qs-rs check`；GitHub Actions `tests.yml` 开启 `pull_request` 自动触发。
 - 新增只读实机探针 [perf-snapshot.py](../../shell/scripts/dev/perf-snapshot.py)（采 `/proc/<pid>` PSS/memfd、`qs-rs memory [reclaim]`、`qs-rs errors`、`shell metrics` 并支持 `--compare` 回归判定）及离线单测 [test_perf_snapshot.py](../../tests/shell/tooling/test_perf_snapshot.py)。隔离容器长稳态基准仍待容器环境补跑。
 
+## 2027-01-02 Wave 4 彻底革命（纯 Qt 6 / 零冗余 FBO / 零空闲原语税）
+
+- **4A 清零 `Qt5Compat`（39 → 0）**：新增纯 Qt 6 SDF 着色器 `rounded_mask.frag.qsb` / `frame_cutout.frag.qsb` 与封装组件 `RoundedMaskEffect.qml` / `FrameCutoutEffect.qml`（扩充 `compile-shaders.sh` 覆盖 `shell/ui/`）；全量迁移 39 个文件（`BarFrameOverlay` 2 全屏 FBO → 0、`ClippedProgressBar` / `MediaCard` / `WeatherHumidityCard` 切 `MultiEffect`、`HorizontalClockPreview` 切 `RectangularShadow`、`SysTrayItem` 切单 pass `MultiEffect`、其余 33 处切单 FBO `RoundedMaskEffect`），同步升级 7 个圆角裁剪契约测试。
+- **4B 清零字面量 `layer.enabled: true`（15 → 0）**：删除 `WallpaperColorPicker` 死 `MultiEffect` 与 `RoundCorner`/`CircularProgress` 多余的 `CurveRenderer` layer；`DefaultLockContent`/`ThemeProfileSection`/`FilePickerWindow` 双 FBO 头像/缩略图切单 FBO `RoundedMaskEffect`；`SystemCardContent` 矩形阴影切 `RectangularShadow`；其余全部动态门控。
+- **4C 清零产品 `Canvas` GPU FBO（11 → 10 且 100% `Canvas.Image`）**：`PomodoroTimer` 迁至纯 Qt 6 `Shape.CurveRenderer`；`ShapeCanvas` 及余下 8 个产品 `Canvas` 全部显式 `renderTarget: Canvas.Image`。
+- **4D 原语瘦身 + `ComponentBehavior: Bound` 扩面（189 → 308）**：`M3Motion.deferReady` 帧级合并 `StateLayer`/`Surface` 首帧就绪回调；`MaterialSymbol` 删除零调用方 `pixelSnap` 并与 `StyledText` 一并取消常驻空闲 `Loader`（`loaders` 149 → 144）；`services/` 与 `launcher`/`clipboard`/`dock`/`wallpaper` 全量补齐 `pragma ComponentBehavior: Bound`。
+- **4E 非核心单例延迟探测 + 棘轮锁死**：`BluetoothPairingAgent`/`RecordingService`/`AudioRecordingService` 取消 `Component.onCompleted` 急切子进程探测；`ClipboardService`/`ApplicationService`/`TemplateService`/`WallpaperService` 迁入 `ShellStartupService.scheduleBackground(...)`；`test_perf_contracts.py` 永久锁死上述全部新底线。
+
 
 ## 0. 硬约束
 

@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
 import qs.services.input
@@ -561,12 +560,8 @@ Rectangle {
                     anchors.fill: parent
                     anchors.margins: M3Tokens.padding.small
                     layer.enabled: previewImgFrame.visible
-                    layer.effect: OpacityMask {
-                        maskSource: Rectangle {
-                            width: previewImgBox.width
-                            height: previewImgBox.height
-                            radius: M3Tokens.innerRadius(M3Tokens.shape.large, M3Tokens.padding.small)
-                        }
+                    layer.effect: RoundedMaskEffect {
+                        radius: M3Tokens.innerRadius(M3Tokens.shape.large, M3Tokens.padding.small)
                     }
 
                     Image {
@@ -590,17 +585,11 @@ Rectangle {
                 readonly property real maskRadius: Math.min(M3Tokens.shape.medium, width / 2, height / 2)
                 readonly property real bottomSpacer: M3Tokens.shape.medium + M3Tokens.spacing.medium
                 layer.enabled: textScroll.visible && textScroll.maskRadius > 0
-                layer.effect: OpacityMask {
-                    maskSource: Rectangle {
-                        width: textScroll.width
-                        height: textScroll.height
-                        color: "white"
-                        antialiasing: true
-                        topLeftRadius: 0
-                        topRightRadius: 0
-                        bottomLeftRadius: textScroll.maskRadius
-                        bottomRightRadius: textScroll.maskRadius
-                    }
+                layer.effect: RoundedMaskEffect {
+                    topLeftRadius: 0
+                    topRightRadius: 0
+                    bottomLeftRadius: textScroll.maskRadius
+                    bottomRightRadius: textScroll.maskRadius
                 }
                 contentWidth: root.wrapText ? width : Math.max(width, bodyText.implicitWidth)
                 contentHeight: bodyText.implicitHeight + textScroll.bottomSpacer

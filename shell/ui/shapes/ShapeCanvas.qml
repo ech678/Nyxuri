@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import qs.commons
 import qs.ui
@@ -6,6 +8,7 @@ import qs.ui.m3 as M3
 
 Canvas {
     id: root
+    renderTarget: Canvas.Image
     property color color: "#685496"
     property var roundedPolygon: null
     property bool polygonIsNormalized: true

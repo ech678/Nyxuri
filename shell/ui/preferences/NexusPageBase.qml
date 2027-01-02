@@ -1,11 +1,11 @@
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.commons.i18n
 import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.containers
+import qs.ui.effects
 
 // Detail page scaffold (Caelestia Nexus PageBase on M3Tokens): single canonical
 // header aligned 100% with the centered content column (capped at 800dp),
@@ -83,17 +83,11 @@ ColumnLayout {
         contentHeight: root.contentChild ? root.contentChild.implicitHeight : 0
         contentItem.children: root.contentChild ? [root.contentChild] : []
         layer.enabled: root.maskCornerRadius > 0 && (root.maskTopCorners || root.maskBottomCorners)
-        layer.effect: OpacityMask {
-            maskSource: Rectangle {
-                width: flick.width
-                height: flick.height
-                color: "white"
-                antialiasing: true
-                topLeftRadius: root.maskTopCorners ? root.maskCornerRadius : 0
-                topRightRadius: root.maskTopCorners ? root.maskCornerRadius : 0
-                bottomLeftRadius: root.maskBottomCorners ? root.maskCornerRadius : 0
-                bottomRightRadius: root.maskBottomCorners ? root.maskCornerRadius : 0
-            }
+        layer.effect: RoundedMaskEffect {
+            topLeftRadius: root.maskTopCorners ? root.maskCornerRadius : 0
+            topRightRadius: root.maskTopCorners ? root.maskCornerRadius : 0
+            bottomLeftRadius: root.maskBottomCorners ? root.maskCornerRadius : 0
+            bottomRightRadius: root.maskBottomCorners ? root.maskCornerRadius : 0
         }
 
         TapHandler {

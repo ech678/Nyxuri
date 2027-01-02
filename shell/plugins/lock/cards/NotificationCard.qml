@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import ".."
 import qs.commons
 import qs.services
@@ -9,6 +8,7 @@ import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
 import qs.ui.containers
+import qs.ui.effects
 
 Rectangle {
     id: root
@@ -114,17 +114,11 @@ Rectangle {
                 visible: root.notificationCount > 0
                 clip: true
                 layer.enabled: false
-                layer.effect: OpacityMask {
-                    maskSource: Rectangle {
-                        width: listView.width
-                        height: listView.height
-                        color: "white"
-                        antialiasing: true
-                        topLeftRadius: root.listTopLeftRadius
-                        topRightRadius: root.listTopRightRadius
-                        bottomLeftRadius: root.listBottomLeftRadius
-                        bottomRightRadius: root.listBottomRightRadius
-                    }
+                layer.effect: RoundedMaskEffect {
+                    topLeftRadius: root.listTopLeftRadius
+                    topRightRadius: root.listTopRightRadius
+                    bottomLeftRadius: root.listBottomLeftRadius
+                    bottomRightRadius: root.listBottomRightRadius
                 }
                 footer: Item {
                     width: listView.width

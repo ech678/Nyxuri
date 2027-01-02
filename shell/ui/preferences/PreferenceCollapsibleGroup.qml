@@ -1,9 +1,9 @@
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.ui
 import qs.ui.m3 as M3
+import qs.ui.effects
 
 // Collapsible M3 Expressive preference group (for Advanced / optional sections).
 ColumnLayout {
@@ -120,17 +120,11 @@ ColumnLayout {
         // Only allocate an offscreen OpacityMask FBO during open/close transitions;
         // fully expanded rows carry their own bottom extraLarge rounding.
         layer.enabled: height > 0 && Math.abs(height - bodyHost.targetHeight) > 0.5
-        layer.effect: OpacityMask {
-            maskSource: Rectangle {
-                width: bodyHost.width
-                height: bodyHost.height
-                color: "white"
-                antialiasing: true
-                topLeftRadius: M3Tokens.shape.extraSmall
-                topRightRadius: M3Tokens.shape.extraSmall
-                bottomLeftRadius: M3Tokens.shape.extraLarge
-                bottomRightRadius: M3Tokens.shape.extraLarge
-            }
+        layer.effect: RoundedMaskEffect {
+            topLeftRadius: M3Tokens.shape.extraSmall
+            topRightRadius: M3Tokens.shape.extraSmall
+            bottomLeftRadius: M3Tokens.shape.extraLarge
+            bottomRightRadius: M3Tokens.shape.extraLarge
         }
 
         Behavior on implicitHeight {

@@ -86,6 +86,7 @@ Item {
     }
 
     Canvas {
+        renderTarget: Canvas.Image
         id: chart
 
         anchors.fill: parent

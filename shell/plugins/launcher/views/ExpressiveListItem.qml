@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
 import qs.services.shell
@@ -157,13 +156,9 @@ Item {
                 anchors.fill: parent
                 visible: root.isWallpaper
 
-                layer.enabled: visible
-                layer.effect: OpacityMask {
-                    maskSource: Rectangle {
-                        width: wallpaperThumb.width
-                        height: wallpaperThumb.height
-                        radius: M3Tokens.shape.small
-                    }
+                layer.enabled: visible && width > 0 && height > 0
+                layer.effect: RoundedMaskEffect {
+                    radius: M3Tokens.shape.small
                 }
 
                 Rectangle {

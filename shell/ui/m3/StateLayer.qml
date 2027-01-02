@@ -139,7 +139,7 @@ Item {
         root.rippleOpacity = 0;
     }
 
-    Component.onCompleted: Qt.callLater(() => { if (root) root._ready = true; })
+    Component.onCompleted: M3Motion.deferReady(root)
 
     onPressedChanged: {
         if (!root.rippleEnabled)

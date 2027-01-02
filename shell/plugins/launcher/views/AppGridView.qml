@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.ui
 import qs.services
@@ -11,6 +10,7 @@ import ".."
 import qs.ui.m3 as M3
 import "../components"
 import qs.ui.containers
+import qs.ui.effects
 
 GridView {
     id: root
@@ -33,17 +33,11 @@ GridView {
     cellHeight: root.style.appGridCellHeight
     clip: true
     layer.enabled: root.visible && root.maskRadius > 0
-    layer.effect: OpacityMask {
-        maskSource: Rectangle {
-            width: root.width
-            height: root.height
-            color: "white"
-            antialiasing: true
-            topLeftRadius: root.maskRadius
-            topRightRadius: root.maskRadius
-            bottomLeftRadius: root.maskRadius
-            bottomRightRadius: root.maskRadius
-        }
+    layer.effect: RoundedMaskEffect {
+        topLeftRadius: root.maskRadius
+        topRightRadius: root.maskRadius
+        bottomLeftRadius: root.maskRadius
+        bottomRightRadius: root.maskRadius
     }
     footer: Item {
         width: root.width

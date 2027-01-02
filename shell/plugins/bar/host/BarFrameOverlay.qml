@@ -5,8 +5,8 @@
 // Adapted for Nyxuri D4 multi-bar: instantiated lazily by Bar.qml ONLY when
 // `axes.screenFrame === true`. Draws the frame with a rounded inner viewport
 // cutout (`frameThickness` on non-bar edges and `barThickness` on the bar edge,
-// `frameRadius` inner rounding) using `OpacityMask { invert: true }` (immune to
-// Qt CurveRenderer diagonal triangulation artifacts), plus optional exclusion
+// `frameRadius` inner rounding) using a single-pass pure Qt6 SDF ShaderEffect
+// (`frame_cutout.frag.qsb`, zero offscreen FBOs), plus optional exclusion
 // strips on the 3 non-bar edges so tiled windows do not clip under the frame.
 //
 // Single-surface contract (real-machine evidence, 2026-12-05): the frame is
@@ -17,18 +17,18 @@
 // Only the exclusion strips remain windows (reservations, zero visuals).
 
 import QtQuick
-import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Wayland
 import qs.commons
 import qs.services
+import qs.ui.effects
 
 Item {
     id: root
 
     objectName: "barFrameOverlayRoot"
     // Probe seam (scripts/dev/probe-bar.sh framed phase): the composed
-    // ring/band visuals (frameFill + inverted OpacityMask) plus a geometry
+    // ring/band visuals (single-pass cutout ShaderEffect) plus a geometry
     // report for the single surface check.
     readonly property alias frameVisualProbe: frameVisual
     readonly property var frameGeometryProbe: ({
@@ -71,34 +71,15 @@ Item {
         anchors.fill: parent
         opacity: root.frameOpacity
 
-        Rectangle {
-            id: frameFill
+        FrameCutoutEffect {
+            id: frameCutout
             anchors.fill: parent
-            color: root.frameColor
-            visible: false
-        }
-
-        Item {
-            id: cutoutMask
-            anchors.fill: parent
-            visible: false
-
-            Rectangle {
-                x: root.holeX
-                y: root.holeY
-                width: root.holeW
-                height: root.holeH
-                radius: root.effRadius
-                color: "#ffffff"
-                antialiasing: true
-            }
-        }
-
-        OpacityMask {
-            anchors.fill: parent
-            source: frameFill
-            maskSource: cutoutMask
-            invert: true
+            frameColor: root.frameColor
+            holeX: root.holeX
+            holeY: root.holeY
+            holeW: root.holeW
+            holeH: root.holeH
+            holeRadius: root.effRadius
         }
 
         Rectangle {

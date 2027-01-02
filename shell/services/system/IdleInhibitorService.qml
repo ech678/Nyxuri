@@ -7,6 +7,7 @@
 // (e.g. qs-rs), and syncs the manual toggle with SessionState.idleInhibited.
 
 pragma Singleton
+pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell

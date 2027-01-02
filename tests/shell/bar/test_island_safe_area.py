@@ -151,7 +151,8 @@ class IslandCapsuleSafeAreaTest(unittest.TestCase):
         source = read(ISLAND / "DiLyricsArt.qml")
         self.assertIn("radius: width / 2", source)
         self.assertIn("radius: artFrame.radius", source)
-        self.assertIn("layer.effect: OpacityMask", source)
+        self.assertIn("layer.effect: RoundedMaskEffect", source)
+        self.assertNotIn("Qt5Compat", source)
         self.assertNotIn("clip: true", source)
 
     def test_lyric_line_keeps_its_own_viewport_clip_only(self):

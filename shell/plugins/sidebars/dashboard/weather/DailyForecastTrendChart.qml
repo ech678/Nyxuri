@@ -3,6 +3,7 @@ import qs.commons
 import "WeatherChartMath.js" as WeatherChartMath
 
 Canvas {
+    renderTarget: Canvas.Image
     id: root
 
     property var sourceModel

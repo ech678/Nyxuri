@@ -34,8 +34,8 @@ class SidebarScrollChromeTest(unittest.TestCase):
         self.assertLess(qs_sidebar.index("SidebarSheetFrame {"), qs_sidebar.index("id: mediaIsland"))
         flickable = (SIDEBARS / "common" / "SidebarFlickable.qml").read_text(encoding="utf-8")
         self.assertIn("layer.enabled: root.maskCornerRadius > 0 && (root.maskTopCorners || root.maskBottomCorners)", flickable)
-        self.assertIn("maskSource: Rectangle", flickable)
-        self.assertIn("antialiasing: true", flickable)
+        self.assertIn("layer.effect: RoundedMaskEffect", flickable)
+        self.assertNotIn("Qt5Compat", flickable)
 
     def test_quick_settings_subviews_mask_both_corners_with_bottom_spacer(self):
         for name in ("NetworkContent", "BluetoothContent", "AudioContent", "MicrophoneContent", "IdleContent", "NightModeContent"):
@@ -66,20 +66,19 @@ class SidebarScrollChromeTest(unittest.TestCase):
         self.assertIn("footer: Item {", text)
         self.assertIn("height: listView.popup ? 0 : 16", text)
         self.assertIn("layer.enabled: listView.visible && listView.count > 0 && !listView.popup", text)
-        self.assertIn("layer.effect: OpacityMask", text)
+        self.assertIn("layer.effect: RoundedMaskEffect", text)
         self.assertIn("topLeftRadius: 20", text)
         self.assertIn("bottomRightRadius: 20", text)
-        self.assertIn("antialiasing: true", text)
+        self.assertNotIn("Qt5Compat", text)
         self.assertNotIn("NotificationStatusButton", text)
 
     def test_weather_forecast_card_panes_mask_bottom_corners(self):
         for name in ("DailyForecastTrendCard", "HourlyForecastTrendCard"):
             text = (WEATHER / f"{name}.qml").read_text(encoding="utf-8")
-            self.assertIn("import Qt5Compat.GraphicalEffects", text, name)
+            self.assertNotIn("import Qt5Compat.GraphicalEffects", text, name)
+            self.assertIn("import qs.ui.effects", text, name)
             self.assertIn("id: trendPane", text, name)
-            self.assertIn("layer.effect: OpacityMask", text, name)
-            self.assertIn("width: trendPane.width", text, name)
-            self.assertIn("height: trendPane.height", text, name)
+            self.assertIn("layer.effect: RoundedMaskEffect", text, name)
             self.assertIn("bottomLeftRadius: 26", text, name)
             self.assertIn("bottomRightRadius: 26", text, name)
             self.assertIn("topLeftRadius: 0", text, name)

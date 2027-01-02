@@ -60,12 +60,11 @@ class SpotlightViewportMaskTest(unittest.TestCase):
     def test_views_mask_their_own_rounded_viewport_and_carry_footer_space(self):
         for name, (width, height, radius) in self.VIEWS.items():
             source = read(LAUNCHER / "views" / name)
-            self.assertIn("import Qt5Compat.GraphicalEffects", source, name)
+            self.assertNotIn("import Qt5Compat.GraphicalEffects", source, name)
+            self.assertIn("import qs.ui.effects", source, name)
             self.assertRegex(source, r"property real viewportMaskRadius:", name)
             self.assertRegex(source, r"property real bottomSpacer:", name)
-            self.assertRegex(source, r"layer\.effect:\s*OpacityMask\s*\{", name)
-            self.assertRegex(source, r"width:\s*" + re.escape(width), name)
-            self.assertRegex(source, r"height:\s*" + re.escape(height), name)
+            self.assertRegex(source, r"layer\.effect:\s*RoundedMaskEffect\s*\{", name)
             for corner in ("topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"):
                 self.assertRegex(source, corner + r":\s*" + re.escape(radius), name)
             self.assertRegex(source, r"footer:\s*Item\s*\{[\s\S]*?height:\s*root\.bottomSpacer", name)
@@ -91,12 +90,14 @@ class SpotlightViewportMaskTest(unittest.TestCase):
         self.assertEqual(source.count("viewportMaskRadius: root."), 4)
         self.assertIn("viewportMaskRadius: root.wallpaperMaskRadius", source)
         self.assertNotIn("layer.effect: OpacityMask", source)
+        self.assertNotIn("layer.effect: RoundedMaskEffect", source)
 
 
 class SplitMenuPopupMaskTest(unittest.TestCase):
     def test_popup_list_gets_rounded_viewport_footer_and_concentric_rows(self):
         source = read(UI / "SplitMenuButton.qml")
-        self.assertIn("import Qt5Compat.GraphicalEffects", source)
+        self.assertNotIn("import Qt5Compat.GraphicalEffects", source)
+        self.assertIn("import qs.ui.effects", source)
         self.assertRegex(source, r"menuListSpacer:\s*M3Tokens\.dp\(16\)")
         self.assertRegex(
             source,
@@ -106,9 +107,7 @@ class SplitMenuPopupMaskTest(unittest.TestCase):
         self.assertRegex(source, r"clip:\s*true")
         self.assertRegex(source, r"background:\s*M3\.Surface\s*\{[\s\S]*?radius:\s*M3Tokens\.shape\.large")
         menu_list = block(source, "StyledListView {")
-        self.assertRegex(menu_list, r"layer\.effect:\s*OpacityMask\s*\{")
-        self.assertRegex(menu_list, r"width:\s*menuList\.width")
-        self.assertRegex(menu_list, r"height:\s*menuList\.height")
+        self.assertRegex(menu_list, r"layer\.effect:\s*RoundedMaskEffect\s*\{")
         for corner in ("topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"):
             self.assertRegex(menu_list, corner + r":\s*menuList\.maskRadius")
         self.assertRegex(
@@ -123,7 +122,8 @@ class SplitMenuPopupMaskTest(unittest.TestCase):
 class LockNotificationMaskTest(unittest.TestCase):
     def test_notification_list_masks_to_card_corners_and_adds_footer_space(self):
         source = read(LOCK_CARDS / "NotificationCard.qml")
-        self.assertIn("import Qt5Compat.GraphicalEffects", source)
+        self.assertNotIn("import Qt5Compat.GraphicalEffects", source)
+        self.assertIn("import qs.ui.effects", source)
         self.assertRegex(source, r"listBottomSpacer:\s*M3Tokens\.shape\.large\s*\+\s*M3Tokens\.spacing\.small")
         for corner in ("topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"):
             self.assertRegex(
@@ -132,9 +132,7 @@ class LockNotificationMaskTest(unittest.TestCase):
             )
         view = item_block(source, "id: listView")
         self.assertRegex(view, r"clip:\s*true")
-        self.assertRegex(view, r"layer\.effect:\s*OpacityMask\s*\{")
-        self.assertRegex(view, r"width:\s*listView\.width")
-        self.assertRegex(view, r"height:\s*listView\.height")
+        self.assertRegex(view, r"layer\.effect:\s*RoundedMaskEffect\s*\{")
         for corner in ("topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"):
             self.assertRegex(view, corner + r":\s*root\.list" + corner[0].upper() + corner[1:])
         self.assertRegex(view, r"footer:\s*Item\s*\{[\s\S]*?height:\s*root\.listBottomSpacer")
@@ -158,7 +156,7 @@ class SharedControlRoundingTest(unittest.TestCase):
             source,
             r"readonly property real tileRadius:\s*root\.isUrgent\s*\?\s*Appearance\.rounding\.normal\s*:\s*root\.width\s*/\s*2",
         )
-        self.assertEqual(source.count("radius: root.tileRadius"), 2)
+        self.assertEqual(source.count("radius: root.tileRadius"), 3)
 
     def test_region_selection_frame_is_square_to_match_scrim_cutout(self):
         source = read(REGION / "RegionSelectionWindow.qml")

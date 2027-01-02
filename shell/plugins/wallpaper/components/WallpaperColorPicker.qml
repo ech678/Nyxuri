@@ -112,8 +112,7 @@ Item {
 
                     Item {
                         id: editorFrame
-                        Layout.fillWidth: !paletteBody.expanded
-                        Layout.preferredWidth: paletteBody.expanded ? Math.min(560, paletteBody.width * 0.4) : 434
+                        Layout.fillWidth: true
                         Layout.fillHeight: true
 
                         // ZenPaletteEditor retired in Pillar 14 (Wave 1).
@@ -123,38 +122,6 @@ Item {
                             width: 434
                             height: 520
                             property var paletteState: WallpaperPaletteSession.draft
-                        }
-                    }
-
-                    Loader {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        Layout.maximumHeight: editor.height * editor.scale
-                        Layout.alignment: Qt.AlignVCenter
-                        visible: paletteBody.expanded
-                        active: visible && root.shouldBeVisible
-                        sourceComponent: Item {
-                            Item {
-                                id: preview
-                                anchors.fill: parent
-                                visible: false
-                            }
-                            Rectangle {
-                                id: previewMask
-                                anchors.fill: parent
-                                radius: M3Tokens.shape.large
-                                color: "black"
-                                visible: false
-                                layer.enabled: true
-                            }
-                            MultiEffect {
-                                anchors.fill: parent
-                                source: preview
-                                maskEnabled: true
-                                maskSource: previewMask
-                                maskThresholdMin: 0.5
-                                maskSpreadAtMin: 1
-                            }
                         }
                     }
                 }

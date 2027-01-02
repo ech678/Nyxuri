@@ -6,6 +6,7 @@ import qs.services
 import qs.services.shell
 import qs.services.system
 import qs.ui
+import qs.ui.effects
 import qs.commons.i18n
 import qs.ui.m3 as M3
 
@@ -205,19 +206,10 @@ Item {
                 asynchronous: true
                 cache: false
                 visible: status === Image.Ready
-                layer.enabled: status === Image.Ready
-                layer.effect: MultiEffect {
-                    maskEnabled: true
-                    maskSource: avatarMask
+                layer.enabled: visible && width > 0 && height > 0
+                layer.effect: RoundedMaskEffect {
+                    radius: Math.min(width, height) / 2
                 }
-            }
-
-            Rectangle {
-                id: avatarMask
-                anchors.fill: parent
-                radius: width / 2
-                layer.enabled: true
-                visible: false
             }
         }
 

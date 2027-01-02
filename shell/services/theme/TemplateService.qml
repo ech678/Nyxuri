@@ -1,4 +1,5 @@
 pragma Singleton
+pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
@@ -656,7 +657,12 @@ Singleton {
         }
     }
 
-    Component.onCompleted: root.refresh()
+    Component.onCompleted: {
+        if (typeof ShellStartupService !== "undefined" && ShellStartupService && typeof ShellStartupService.scheduleBackground === "function")
+            ShellStartupService.scheduleBackground("template-refresh", () => root.refresh());
+        else
+            Qt.callLater(() => root.refresh());
+    }
 
     FileView {
         path: Paths.userMatugenDir + "/config.toml"

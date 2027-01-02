@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
 import qs.services.input
@@ -209,12 +208,8 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 1
                     layer.enabled: thumbFrame.visible
-                    layer.effect: OpacityMask {
-                        maskSource: Rectangle {
-                            width: thumbMaskBox.width
-                            height: thumbMaskBox.height
-                            radius: Math.max(0, M3Tokens.shape.medium - 1)
-                        }
+                    layer.effect: RoundedMaskEffect {
+                        radius: Math.max(0, M3Tokens.shape.medium - 1)
                     }
 
                     Image {

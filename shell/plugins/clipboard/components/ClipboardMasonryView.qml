@@ -2,12 +2,12 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
 import qs.ui.containers
+import qs.ui.effects
 
 // Deterministic shortest-column staggered masonry view with 2D spatial keyboard navigation.
 Item {
@@ -211,17 +211,11 @@ Item {
         clip: true
         readonly property real maskRadius: Math.min(root.viewportMaskRadius, width / 2, height / 2)
         layer.enabled: root.visible && flickable.maskRadius > 0
-        layer.effect: OpacityMask {
-            maskSource: Rectangle {
-                width: flickable.width
-                height: flickable.height
-                color: "white"
-                antialiasing: true
-                topLeftRadius: flickable.maskRadius
-                topRightRadius: flickable.maskRadius
-                bottomLeftRadius: flickable.maskRadius
-                bottomRightRadius: flickable.maskRadius
-            }
+        layer.effect: RoundedMaskEffect {
+            topLeftRadius: flickable.maskRadius
+            topRightRadius: flickable.maskRadius
+            bottomLeftRadius: flickable.maskRadius
+            bottomRightRadius: flickable.maskRadius
         }
         contentWidth: width
         contentHeight: root._totalContentHeight + (showMoreBtn.visible ? showMoreBtn.height + M3Tokens.spacing.medium : 0) + root.bottomSpacer

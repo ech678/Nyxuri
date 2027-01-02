@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
-import Qt5Compat.GraphicalEffects
+import QtQuick.Effects
 import qs.services
 import qs.commons
 import qs.ui
@@ -92,19 +92,11 @@ MouseArea {
     Loader {
         active: root.tintIcon
         anchors.fill: trayIcon
-        sourceComponent: Item {
-            Desaturate {
-                id: desaturatedIcon
-                visible: false
-                anchors.fill: parent
-                source: trayIcon
-                desaturation: 0.8
-            }
-            ColorOverlay {
-                anchors.fill: desaturatedIcon
-                source: desaturatedIcon
-                color: ColorUtils.transparentize(root.iconTintColor, 0.9)
-            }
+        sourceComponent: MultiEffect {
+            source: trayIcon
+            saturation: -0.8
+            colorization: 0.1
+            colorizationColor: root.iconTintColor
         }
     }
 

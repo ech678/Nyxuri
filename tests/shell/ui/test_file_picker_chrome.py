@@ -39,7 +39,8 @@ def _item_block(source, id_marker):
 class FilePickerViewportChromeTest(unittest.TestCase):
     def test_viewport_mask_is_concentric_with_the_container(self):
         source, grid = _grid_block()
-        self.assertIn("import Qt5Compat.GraphicalEffects", source)
+        self.assertNotIn("import Qt5Compat.GraphicalEffects", source)
+        self.assertIn("import qs.ui.effects", source)
         self.assertIn("readonly property real fileGridInset: 10", source)
         self.assertIn("readonly property real fileGridContainerRadius: Appearance.rounding.large", source)
         self.assertIn(
@@ -49,10 +50,8 @@ class FilePickerViewportChromeTest(unittest.TestCase):
         self.assertIn("radius: root.fileGridContainerRadius", source)
         self.assertIn("anchors.margins: root.fileGridInset", grid)
         self.assertIn("clip: true", grid)
-        self.assertIn("layer.enabled: true", grid)
-        self.assertIn("layer.effect: OpacityMask {", grid)
-        self.assertIn("width: fileGrid.width", grid)
-        self.assertIn("height: fileGrid.height", grid)
+        self.assertIn("layer.enabled: root.visible && root.fileGridRadius > 0", grid)
+        self.assertIn("layer.effect: RoundedMaskEffect {", grid)
         for corner in ("topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"):
             self.assertIn(f"{corner}: root.fileGridRadius", grid,
                           f"viewport mask lost its {corner}")
@@ -75,10 +74,9 @@ class FilePickerViewportChromeTest(unittest.TestCase):
         self.assertIn("model: root._folderModelAttached ? folderModel : null", grid)
         self.assertIn("anchors.margins: root.fileGridInset", grid)
         self.assertNotIn("anchors.margins: 10", grid)
-        self.assertIn("id: previewMask", grid)
-        self.assertIn("maskSource: previewMask", grid)
-        self.assertIn("MultiEffect {", grid)
+        self.assertIn("layer.effect: RoundedMaskEffect {", grid)
         self.assertIn("radius: Appearance.rounding.normal", grid)
+        self.assertNotIn("MultiEffect {", grid)
         self.assertIn("function refreshLayout()", source)
         self.assertIn("forceLayout();", source)
         self.assertIn("positionViewAtBeginning()", source)

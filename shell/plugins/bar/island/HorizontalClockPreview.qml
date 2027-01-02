@@ -1,5 +1,5 @@
 import QtQuick
-import Qt5Compat.GraphicalEffects
+import QtQuick.Effects
 import qs.commons
 import qs.services
 import qs.services.theme
@@ -22,22 +22,11 @@ Item {
     implicitHeight: 42
     implicitWidth: 220
 
-    Rectangle {
-        id: shadowSource
-
-        anchors.fill: parent
-        radius: height / 2
-        color: BlurService.backgroundColor(Appearance.colors.colLayer0)
-        visible: false
-    }
-
-    DropShadow {
-        anchors.fill: shadowSource
-        source: shadowSource
-        horizontalOffset: 0
-        verticalOffset: 6
-        radius: 20
-        samples: 32
+    RectangularShadow {
+        anchors.fill: surface
+        radius: surface.radius
+        offset: Qt.vector2d(0, 6)
+        blur: 20
         color: "#80000000"
         cached: true
     }

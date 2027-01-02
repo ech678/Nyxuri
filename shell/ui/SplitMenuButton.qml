@@ -3,11 +3,11 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.commons.i18n
 import qs.ui.m3 as M3
 import qs.ui.containers
+import qs.ui.effects
 
 // M3 Expressive tonal split menu button for settings rows:
 // rests in secondaryContainer / onSecondaryContainer (avoiding multiple
@@ -541,17 +541,11 @@ Item {
                             clip: true
                             readonly property real maskRadius: Math.min(root.menuListMaskRadius, width / 2, height / 2)
                             layer.enabled: visible && width > 0 && height > 0
-                            layer.effect: OpacityMask {
-                                maskSource: Rectangle {
-                                    width: menuList.width
-                                    height: menuList.height
-                                    color: "white"
-                                    antialiasing: true
-                                    topLeftRadius: menuList.maskRadius
-                                    topRightRadius: menuList.maskRadius
-                                    bottomLeftRadius: menuList.maskRadius
-                                    bottomRightRadius: menuList.maskRadius
-                                }
+                            layer.effect: RoundedMaskEffect {
+                                topLeftRadius: menuList.maskRadius
+                                topRightRadius: menuList.maskRadius
+                                bottomLeftRadius: menuList.maskRadius
+                                bottomRightRadius: menuList.maskRadius
                             }
                             footer: Item {
                                 width: menuList.width

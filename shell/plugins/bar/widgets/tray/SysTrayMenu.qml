@@ -4,7 +4,6 @@ import qs.services
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Wayland
 import qs.commons
@@ -185,14 +184,8 @@ PopupWindow {
                         margins: popupBackground.padding
                     }
                     layer.enabled: visible && width > 0 && height > 0
-                    layer.effect: OpacityMask {
-                        maskSource: Rectangle {
-                            width: stackView.width
-                            height: stackView.height
-                            radius: Math.max(0, popupBackground.radius - popupBackground.padding)
-                            color: "white"
-                            antialiasing: true
-                        }
+                    layer.effect: RoundedMaskEffect {
+                        radius: Math.max(0, popupBackground.radius - popupBackground.padding)
                     }
                     pushEnter: NoAnim {}
                     pushExit: NoAnim {}

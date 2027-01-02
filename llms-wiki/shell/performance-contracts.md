@@ -12,9 +12,10 @@
 
 ## 2. 离屏 FBO 与阴影
 
-- **禁止新增常驻或伪门控 `layer.enabled`**：字面量 `layer.enabled: true`（≤ 15）与全仓非 `false` 绑定总数（≤ 64）均受棘轮约束；离屏 FBO 只允许按可见、就绪或动画态动态门控。
+- **零 `Qt5Compat` 与零常驻字面量 `layer.enabled: true`**：全仓已彻底清零 `import Qt5Compat`（0）与字面量 `layer.enabled: true`（0）；全仓非 `false` 动态门控绑定 ≤ 66。
+- **单 FBO SDF 圆角裁剪与零 FBO 边框镂空**：圆角视口/头像/缩略图统一使用纯 Qt 6 `RoundedMaskEffect`（[rounded_mask.frag](../../shell/ui/effects/shaders/frag/rounded_mask.frag)，砍掉 `maskSource` 第二块 FBO）；全屏framed 边框使用 `FrameCutoutEffect`（[frame_cutout.frag](../../shell/ui/effects/shaders/frag/frame_cutout.frag)，0 离屏 FBO）。
 - **矩形阴影优先零 FBO `RectangularShadow`**：替代 `MultiEffect { shadowEnabled: true }` 时，**必须显式保留填充底板 `Rectangle`**——`RectangularShadow` 只绘阴影不绘底色。
-- **停止新增 `Qt5Compat` 与未评审 `Canvas`**：`import Qt5Compat` 文件数（≤ 39）与产品 `Canvas` 总数（≤ 11）只降不升，后续按域迁至纯 Qt6 `ShaderEffect` / `MultiEffect` / `Shape`。
+- **Canvas 默认走 CPU `Canvas.Image`**：产品 `Canvas` 总数 ≤ 10 且 100% 显式声明 `renderTarget: Canvas.Image`（0 GPU FBO Canvas；纯弧环等优先用 Qt 6 `Shape.CurveRenderer`）。
 
 ## 3. 图片与可变字体
 
@@ -22,11 +23,12 @@
 - **大图外置缩略图**：壁纸等高分辨率资源经 `WallpaperThumbnailService` + `shell/scripts/system/wallpaper-thumbs.py` 生成缩略图；主壁纸视口保持 `cache: false` 避免双份解码缓存驻留。
 - **可变字体轴量化**：`MaterialSymbol` 的 `fill` / `grade` 等可变轴须按步长量化（如 `0.5`），防止连续插值导致字体字形缓存爆炸。
 
-## 4. 核心原语瘦身与防风暴
+## 4. 核心原语瘦身、启动去阻塞与防风暴
 
-- **原子控件零常驻开销**：`StyledText`、`MaterialSymbol`、`StateLayer`、`Surface`、`Button` 等高频原语不得常驻空闲动画、阴影或焦点环；按需走 `Loader`。
+- **原子控件零常驻子节点与帧级合并**：`StyledText` / `MaterialSymbol` 取消常驻空闲 `Loader`（改按需 `createObject` + `.destroy()`）；`StateLayer` / `Surface` 首帧就绪统一经 `M3Motion.deferReady(root)` 帧级合并调度，避免开窗百级 `Qt.callLater` 闭包风暴。
+- **非核心单例延迟探测**：`BluetoothPairingAgent`、`RecordingService`、`AudioRecordingService` 取消 `Component.onCompleted` 急切探测（按需 `ensureProbed()`/`start()`）；`ClipboardService`、`ApplicationService`、`TemplateService`、`WallpaperService` 的启动期扫盘/探针统一排入 `ShellStartupService.scheduleBackground(...)`。
 - **批量合并与瞬态抑制**：切换明暗/主题时通过 `M3Motion.colorAnimationsSuppressed` 瞬态抑制百级表面同步补间；`I18nService`、`SpotlightCatalog`、`ConfigService` 热路径做批处理/缓存，禁止每次交互重建整棵 Schema 默认树。
-- **编译期作用域绑定**：`shell/ui/m3/`、`shell/ui/`、`shell/commons/` 已全量启用 `pragma ComponentBehavior: Bound`（全仓下限 ≥ 189），新建或修改热点列表/弹层文件时优先添加。
+- **编译期作用域绑定**：`shell/ui/m3/`、`shell/ui/`、`shell/commons/`、`shell/services/` 及 `launcher`/`clipboard`/`dock`/`wallpaper` 已全量启用 `pragma ComponentBehavior: Bound`（全仓下限 ≥ 308），新建或修改热点列表/弹层文件时优先添加。
 
 ## 5. 启动缓存与运行时底座边界
 

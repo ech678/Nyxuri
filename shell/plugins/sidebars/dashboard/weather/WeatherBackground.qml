@@ -477,6 +477,7 @@ Item {
     }
 
     Canvas {
+        renderTarget: Canvas.Image
         id: canvas
         anchors.fill: parent
         visible: root.hasCanvasScene

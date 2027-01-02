@@ -10,6 +10,7 @@ import qs.services.shell
 import qs.services.surfaces
 import qs.services.system
 import qs.ui
+import qs.ui.effects
 import qs.commons.i18n
 import qs.ui.m3 as M3
 import qs.ui.preferences
@@ -105,24 +106,10 @@ ColumnLayout {
                                 asynchronous: true
                                 cache: false
                                 sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
-                                layer.enabled: status === Image.Ready
-                                layer.effect: MultiEffect {
-                                    maskEnabled: true
-                                    maskSource: avatarMask
-                                    maskThresholdMin: 0.5
-                                    maskSpreadAtMin: 1
+                                layer.enabled: visible && status === Image.Ready && width > 0 && height > 0
+                                layer.effect: RoundedMaskEffect {
+                                    radius: Math.min(avatarImage.width, avatarImage.height) / 2
                                 }
-                            }
-
-                            Rectangle {
-                                id: avatarMask
-
-                                anchors.fill: parent
-                                anchors.margins: M3Tokens.dp(2)
-                                radius: M3Tokens.shape.full
-                                color: M3Tokens.color.m3scrim
-                                visible: false
-                                layer.enabled: true
                             }
 
                             MaterialSymbol {

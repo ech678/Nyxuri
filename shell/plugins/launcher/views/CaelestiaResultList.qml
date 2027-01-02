@@ -2,13 +2,13 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
 import qs.ui
 import ".."
 import qs.ui.m3 as M3
 import qs.ui.containers
+import qs.ui.effects
 
 // Fork & Trim from references/caelestia/modules/launcher/AppList.qml
 // Authentic Caelestia fluid tracking highlight (8% m3onSurface) + spring transitions + keyboard/mouse harmony.
@@ -46,17 +46,11 @@ Item {
         clip: true
         readonly property real maskRadius: Math.min(root.viewportMaskRadius, width / 2, height / 2)
         layer.enabled: root.visible && listView.maskRadius > 0
-        layer.effect: OpacityMask {
-            maskSource: Rectangle {
-                width: listView.width
-                height: listView.height
-                color: "white"
-                antialiasing: true
-                topLeftRadius: listView.maskRadius
-                topRightRadius: listView.maskRadius
-                bottomLeftRadius: listView.maskRadius
-                bottomRightRadius: listView.maskRadius
-            }
+        layer.effect: RoundedMaskEffect {
+            topLeftRadius: listView.maskRadius
+            topRightRadius: listView.maskRadius
+            bottomLeftRadius: listView.maskRadius
+            bottomRightRadius: listView.maskRadius
         }
         spacing: M3Tokens.spacing.small
         model: root.results

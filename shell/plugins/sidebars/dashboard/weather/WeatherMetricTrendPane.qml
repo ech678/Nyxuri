@@ -323,6 +323,7 @@ Item {
             height: trendFlick.height
 
             Canvas {
+                renderTarget: Canvas.Image
                 id: chartCanvas
 
                 function pointX(index) {

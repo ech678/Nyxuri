@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
-import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.commons.i18n
 import qs.services
@@ -14,6 +13,7 @@ import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.containers
 import qs.ui.preferences
+import qs.ui.effects
 
 // Pure M3 Expressive ColorSpec dropdown picker (matching PreferenceSelect +
 // SplitMenuButton anatomy). Enforces M3 color role pairing by filtering choices
@@ -480,14 +480,8 @@ ConnectedRect {
 
                     readonly property real maskRadius: Math.min(root.menuListMaskRadius, width / 2, height / 2)
                     layer.enabled: visible && width > 0 && height > 0
-                    layer.effect: OpacityMask {
-                        maskSource: Rectangle {
-                            width: optionList.width
-                            height: optionList.height
-                            color: "white"
-                            antialiasing: true
-                            radius: optionList.maskRadius
-                        }
+                    layer.effect: RoundedMaskEffect {
+                        radius: optionList.maskRadius
                     }
 
                     footer: Item {

@@ -1,4 +1,5 @@
 pragma Singleton
+pragma ComponentBehavior: Bound
 import QtCore
 import QtQuick
 import "../commons/lib/SpotlightAppOrder.js" as AppOrder

@@ -1,4 +1,5 @@
 pragma Singleton
+pragma ComponentBehavior: Bound
 
 import QtCore
 import QtQuick
@@ -138,6 +139,11 @@ Singleton {
             return;
         root.backendState = "checking";
         verifyProcess.running = true;
+    }
+
+    function ensureProbed() {
+        if (root.backendState === "unknown")
+            root.probeBackend();
     }
 
     function start(options) {
@@ -370,7 +376,7 @@ Singleton {
 
     property string gifOutputPath: ""
 
-    Component.onCompleted: root.probeBackend()
+    // Lazy backend probe: triggered on demand via ensureProbed()/start().
 
     Component.onDestruction: {
         elapsedTimer.stop();

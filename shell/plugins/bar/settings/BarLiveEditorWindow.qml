@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Wayland
 import qs.commons
@@ -12,6 +11,7 @@ import qs.services.bar
 import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.containers
+import qs.ui.effects
 
 // Unified live right-click editor window for any Bar widget or capsuleGroup.
 // Embeds the exact same BarWidgetPage / BarCapsuleGroupEditor used in Settings.
@@ -130,17 +130,11 @@ PopupWindow {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 layer.enabled: visible && width > 0 && height > 0
-                layer.effect: OpacityMask {
-                    maskSource: Rectangle {
-                        width: flick.width
-                        height: flick.height
-                        color: "white"
-                        antialiasing: true
-                        topLeftRadius: flick.contentY > 0.5 ? root.viewportRadius : 0
-                        topRightRadius: flick.contentY > 0.5 ? root.viewportRadius : 0
-                        bottomLeftRadius: root.viewportRadius
-                        bottomRightRadius: root.viewportRadius
-                    }
+                layer.effect: RoundedMaskEffect {
+                    topLeftRadius: flick.contentY > 0.5 ? root.viewportRadius : 0
+                    topRightRadius: flick.contentY > 0.5 ? root.viewportRadius : 0
+                    bottomLeftRadius: root.viewportRadius
+                    bottomRightRadius: root.viewportRadius
                 }
 
                 Item {

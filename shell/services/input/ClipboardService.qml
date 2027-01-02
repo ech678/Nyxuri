@@ -1,4 +1,5 @@
 pragma Singleton
+pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
@@ -190,7 +191,15 @@ Singleton {
         return true;
     }
 
+    function ensureProbed() {
+        if (root._probed)
+            return;
+        clipProcesses.startProbe(["python3", Paths.systemScriptsDir + "/clipboard-ops.py", "probe", Paths.stateHome, root.imageCacheDir, Paths.systemScriptsDir + "/clipboard-paste.py"]);
+    }
+
     function refresh(limit) {
+        if (!root._probed)
+            root.ensureProbed();
         if (!root.dependencies.cliphist) {
             if (root._probed) {
                 root.available = false;
@@ -812,7 +821,12 @@ Singleton {
         }
     }
 
-    Component.onCompleted: clipProcesses.startProbe(["python3", Paths.systemScriptsDir + "/clipboard-ops.py", "probe", Paths.stateHome, root.imageCacheDir, Paths.systemScriptsDir + "/clipboard-paste.py"])
+    Component.onCompleted: {
+        if (typeof ShellStartupService !== "undefined" && ShellStartupService && typeof ShellStartupService.scheduleBackground === "function")
+            ShellStartupService.scheduleBackground("clipboard-probe", () => root.ensureProbed());
+        else
+            Qt.callLater(() => root.ensureProbed());
+    }
 
     Component.onDestruction: {
         root._destroying = true;

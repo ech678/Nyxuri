@@ -251,6 +251,7 @@ class PerformanceContractTest(unittest.TestCase):
         always_repeat_timers = []
         icon_unbounded = []
         canvases = []
+        canvas_no_image_target = []
         images_no_source_size = []
         images_no_async = []
         inline_collapsible = []
@@ -295,9 +296,17 @@ class PerformanceContractTest(unittest.TestCase):
                     icon_unbounded.append(f"{rel}:{line_no}")
 
             if not rel.startswith("scripts/dev/"):
-                for match in re.finditer(r"\bCanvas\s*\{", code):
-                    line_no = code.count("\n", 0, match.start()) + 1
+                for match in re.finditer(r"\bCanvas\s*\{", text):
+                    line_start = text.rfind("\n", 0, match.start()) + 1
+                    if text[line_start : match.start()].lstrip().startswith(("//", "/*", "*")):
+                        continue
+                    line_no = text.count("\n", 0, match.start()) + 1
                     canvases.append(f"{rel}:{line_no}")
+                    c_end = _find_matching_brace(text, match.end() - 1)
+                    if c_end != -1:
+                        c_block = _strip_comments(text[match.end() - 1 : c_end + 1])
+                        if "renderTarget: Canvas.Image" not in c_block:
+                            canvas_no_image_target.append(f"{rel}:{line_no}")
 
             for match in re.finditer(r"\bImage\s*\{", text):
                 end = _find_matching_brace(text, match.end() - 1)
@@ -328,18 +337,16 @@ class PerformanceContractTest(unittest.TestCase):
                         line_no = text.count("\n", 0, match.start()) + 1
                         inline_collapsible.append(f"{rel}:{line_no}")
 
-        self.assertLessEqual(
-            len(layer_true), 15, f"Literal layer.enabled: true grew ({len(layer_true)} > 15): {layer_true}"
+        self.assertEqual(
+            layer_true, [], f"Literal layer.enabled: true reintroduced: {layer_true}"
         )
         self.assertLessEqual(
             len(layer_nonfalse),
-            64,
-            f"Non-false layer.enabled bindings grew ({len(layer_nonfalse)} > 64): {layer_nonfalse}",
+            66,
+            f"Non-false layer.enabled bindings grew ({len(layer_nonfalse)} > 66): {layer_nonfalse}",
         )
-        self.assertLessEqual(
-            len(qt5_compat_files),
-            39,
-            f"Qt5Compat importing files grew ({len(qt5_compat_files)} > 39): {qt5_compat_files}",
+        self.assertEqual(
+            qt5_compat_files, [], f"Qt5Compat imports reintroduced: {qt5_compat_files}"
         )
         self.assertLessEqual(
             len(always_repeat_timers),
@@ -350,7 +357,12 @@ class PerformanceContractTest(unittest.TestCase):
             icon_unbounded, [], f"IconImage missing implicitSize/sourceSize: {icon_unbounded}"
         )
         self.assertLessEqual(
-            len(canvases), 11, f"Product Canvas count grew ({len(canvases)} > 11): {canvases}"
+            len(canvases), 10, f"Product Canvas count grew ({len(canvases)} > 10): {canvases}"
+        )
+        self.assertEqual(
+            canvas_no_image_target,
+            [],
+            f"Product Canvas missing renderTarget: Canvas.Image: {canvas_no_image_target}",
         )
         self.assertEqual(
             images_no_source_size, [], f"Image missing sourceSize: {images_no_source_size}"
@@ -366,9 +378,38 @@ class PerformanceContractTest(unittest.TestCase):
         )
         self.assertGreaterEqual(
             component_behavior_bound,
-            189,
-            f"pragma ComponentBehavior: Bound count regressed ({component_behavior_bound} < 189)",
+            308,
+            f"pragma ComponentBehavior: Bound count regressed ({component_behavior_bound} < 308)",
         )
+
+    def test_non_core_singletons_defer_probes_off_startup(self):
+        for rel, forbidden in (
+            ("services/net/BluetoothPairingAgent.qml", "Component.onCompleted: root.probe()"),
+            ("services/media/RecordingService.qml", "Component.onCompleted: root.probeBackend()"),
+            ("services/media/AudioRecordingService.qml", "Component.onCompleted: root.probeBackend()"),
+            ("services/input/ClipboardService.qml", "Component.onCompleted: clipProcesses.startProbe("),
+            ("services/theme/TemplateService.qml", "Component.onCompleted: root.refresh()"),
+        ):
+            text = (SHELL_DIR / rel).read_text(encoding="utf-8")
+            self.assertNotIn(forbidden, text, f"{rel} still runs eager startup probe: {forbidden}")
+        for rel in (
+            "services/input/ClipboardService.qml",
+            "services/shell/ApplicationService.qml",
+            "services/theme/TemplateService.qml",
+            "plugins/wallpaper/WallpaperService.qml",
+        ):
+            text = (SHELL_DIR / rel).read_text(encoding="utf-8")
+            self.assertIn("ShellStartupService.scheduleBackground(", text, f"{rel} must defer startup scan/probe")
+
+        motion = (SHELL_DIR / "commons" / "M3Motion.qml").read_text(encoding="utf-8")
+        self.assertIn("function deferReady(", motion)
+        self.assertIn("M3Motion.deferReady(root)", (SHELL_DIR / "ui" / "m3" / "StateLayer.qml").read_text(encoding="utf-8"))
+        self.assertIn("M3Motion.deferReady(root)", (SHELL_DIR / "ui" / "m3" / "Surface.qml").read_text(encoding="utf-8"))
+        symbol = (SHELL_DIR / "ui" / "MaterialSymbol.qml").read_text(encoding="utf-8")
+        self.assertNotIn("pixelSnap", symbol)
+        self.assertNotIn("Loader {", symbol)
+        styled_text = (SHELL_DIR / "ui" / "StyledText.qml").read_text(encoding="utf-8")
+        self.assertNotIn("Loader {", styled_text)
 
     def test_perf_static_audit_ceilings(self):
         audit_path = SHELL_DIR / "scripts" / "dev" / "inventory" / "perf_static_audit.py"
@@ -381,7 +422,8 @@ class PerformanceContractTest(unittest.TestCase):
             "timers": 195,
             "processes": 92,
             "fileViews": 53,
-            "effects": 101,
+            "loaders": 144,
+            "effects": 105,
         }
         for key, limit in ceilings.items():
             self.assertLessEqual(

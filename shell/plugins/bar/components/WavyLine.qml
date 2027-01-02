@@ -2,6 +2,7 @@ import QtQuick
 import qs.commons
 
 Canvas {
+    renderTarget: Canvas.Image
     id: root
 
     property real amplitudeMultiplier: 0.5

@@ -154,6 +154,30 @@ QtObject {
         return !win || (win.visible && win.visibility !== Window.Minimized);
     }
 
+    // Coalesce hundreds of per-primitive first-frame Qt.callLater closures into
+    // a single turn-level flush when heavy panels (Settings/Spotlight) mount.
+    property var _readyQueue: []
+    property bool _readyFlushScheduled: false
+
+    function deferReady(item): void {
+        if (!item)
+            return;
+        root._readyQueue.push(item);
+        if (root._readyFlushScheduled)
+            return;
+        root._readyFlushScheduled = true;
+        Qt.callLater(() => {
+            const batch = root._readyQueue;
+            root._readyQueue = [];
+            root._readyFlushScheduled = false;
+            for (let i = 0; i < batch.length; ++i) {
+                const target = batch[i];
+                if (target)
+                    target._ready = true;
+            }
+        });
+    }
+
     // From M3 transitions.md §3 ("Exit the screen"): Emphasized accelerate, short4 (200ms).
     // Zero overshoot so dismissing popups/drawers retract crisply back to origin.
     readonly property QtObject exitSpatial: QtObject {
