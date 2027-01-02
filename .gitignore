@@ -36,3 +36,8 @@ packaging/nyxuri-git/
 # makepkg 本地构建残留（镜像克隆与 fakeroot 拷贝）
 packaging/src/
 packaging/pkg/
+packaging/qs-rs-bin/*.log
+packaging/qs-rs-bin/*.pkg.tar.*
+packaging/qs-rs-bin/*.tar.gz
+packaging/qs-rs-bin/src/
+packaging/qs-rs-bin/pkg/
