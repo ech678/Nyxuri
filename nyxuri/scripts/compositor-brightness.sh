@@ -85,19 +85,23 @@ case "$connector" in
 esac
 
 if [ "$is_internal" = true ]; then
-    if [ "$noctalia_ok" = false ] && command -v brightnessctl >/dev/null 2>&1; then
+    if [ "$noctalia_ok" = false ]; then
+        if ! command -v brightnessctl >/dev/null 2>&1; then
+            printf 'error: brightnessctl not found; cannot adjust internal backlight\n' >&2
+            exit 1
+        fi
         step="${NYXURI_BRIGHTNESS_STEP:-5%}"
         if [ "$compositor" = "mango" ]; then
             if [ "$dir" = "up" ]; then
-                brightnessctl -q set "+${step}" 2>/dev/null || true
+                brightnessctl -q set "+${step}"
             else
-                brightnessctl -q -n 2 set "${step}-" 2>/dev/null || true
+                brightnessctl -q -n 2 set "${step}-"
             fi
         else
             if [ "$dir" = "up" ]; then
-                brightnessctl set "${step}+" >/dev/null 2>&1 || true
+                brightnessctl set "${step}+" >/dev/null
             else
-                brightnessctl set "${step}-" >/dev/null 2>&1 || true
+                brightnessctl set "${step}-" >/dev/null
             fi
         fi
     fi
@@ -119,20 +123,21 @@ if [ "$compositor" != "umbriel" ]; then
 fi
 
 if ! command -v ddcutil >/dev/null 2>&1; then
-    exit 0
+    printf 'error: ddcutil not found; cannot adjust external monitor brightness\n' >&2
+    exit 1
 fi
 
 ddc_step="${NYXURI_DDC_STEP:-10}"
 if [ "$dir" = "up" ]; then
     if [ "$compositor" = "mango" ]; then
-        ddcutil --noverify setvcp 10 "+${ddc_step}" 2>/dev/null || true
+        ddcutil --noverify setvcp 10 "+${ddc_step}"
     else
-        ddcutil setvcp 10 + "$ddc_step" >/dev/null 2>&1 || true
+        ddcutil setvcp 10 + "$ddc_step" >/dev/null
     fi
 else
     if [ "$compositor" = "mango" ]; then
-        ddcutil --noverify setvcp 10 "-${ddc_step}" 2>/dev/null || true
+        ddcutil --noverify setvcp 10 "-${ddc_step}"
     else
-        ddcutil setvcp 10 - "$ddc_step" >/dev/null 2>&1 || true
+        ddcutil setvcp 10 - "$ddc_step" >/dev/null
     fi
 fi

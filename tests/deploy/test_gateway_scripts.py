@@ -63,3 +63,33 @@ class TestScriptContracts(unittest.TestCase):
                 result = subprocess.run(["bash", str(script), "set-temp", value],
                                         capture_output=True, text=True, env=env)
                 self.assertEqual(result.returncode, 2, value)
+
+    def test_compositor_brightness_fails_loudly_when_tools_missing(self):
+        import shutil
+        script = self._central_scripts() / "compositor-brightness.sh"
+        if not shutil.which("bash"):
+            self.skipTest("bash unavailable")
+        with tempfile.TemporaryDirectory() as tmp:
+            empty_bin = Path(tmp) / "bin"
+            empty_bin.mkdir()
+            empty_bl = Path(tmp) / "backlight"
+            empty_bl.mkdir()
+            env = {
+                "HOME": tmp,
+                "PATH": str(empty_bin),
+                "NYXURI_BACKLIGHT_DIR": str(empty_bl),
+            }
+            ext = subprocess.run(
+                ["/bin/bash", str(script), "umbriel", "up"],
+                capture_output=True, text=True, env=env,
+            )
+            self.assertEqual(ext.returncode, 1)
+            self.assertIn("ddcutil not found", ext.stderr)
+
+            (empty_bl / "mock_bl").mkdir()
+            internal = subprocess.run(
+                ["/bin/bash", str(script), "umbriel", "up"],
+                capture_output=True, text=True, env=env,
+            )
+            self.assertEqual(internal.returncode, 1)
+            self.assertIn("brightnessctl not found", internal.stderr)

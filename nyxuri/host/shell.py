@@ -697,7 +697,7 @@ def ensure_compositor_gateway_scripts() -> None:
     central_dest_dir = env.config_dir / "nyxuri" / "scripts"
     central_dest_dir.mkdir(parents=True, exist_ok=True)
 
-    gateway_scripts = ("session-shell.sh", "shell-action.sh", "action-tools.sh")
+    gateway_scripts = ("session-shell.sh", "shell-action.sh", "action-tools.sh", "compositor-brightness.sh")
     for script_name in gateway_scripts:
         src = data_scripts_dir / script_name
         dest = central_dest_dir / script_name

@@ -145,10 +145,9 @@ class TestShellManagement(unittest.TestCase):
 
         # Central scripts must be deployed to ~/.config/nyxuri/scripts/
         central_dest = env.config_dir / "nyxuri" / "scripts"
-        self.assertTrue((central_dest / "session-shell.sh").is_file())
-        self.assertTrue((central_dest / "shell-action.sh").is_file())
-        self.assertTrue(os.access(central_dest / "session-shell.sh", os.X_OK))
-        self.assertTrue(os.access(central_dest / "shell-action.sh", os.X_OK))
+        for name in ("session-shell.sh", "shell-action.sh", "action-tools.sh", "compositor-brightness.sh"):
+            self.assertTrue((central_dest / name).is_file(), name)
+            self.assertTrue(os.access(central_dest / name, os.X_OK), name)
 
     @patch("nyxuri.host.shell.stop_all_shell_instances")
     @patch("nyxuri.host.shell.wait_shell_ready")

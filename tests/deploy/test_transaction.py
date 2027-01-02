@@ -979,7 +979,7 @@ class TestR03ActivationPipeline(unittest.TestCase):
 
             self.assertTrue(ok)
             scripts = ctx.home / ".config" / "nyxuri" / "scripts"
-            for name in ("session-shell.sh", "shell-action.sh"):
+            for name in ("session-shell.sh", "shell-action.sh", "compositor-brightness.sh"):
                 self.assertTrue(os.access(scripts / name, os.X_OK), name)
 
     def test_installer_deploys_gateway_scripts_when_a_plugin_fails(self):
@@ -997,7 +997,7 @@ class TestR03ActivationPipeline(unittest.TestCase):
 
             self.assertFalse(ok)
             scripts = ctx.home / ".config" / "nyxuri" / "scripts"
-            for name in ("session-shell.sh", "shell-action.sh"):
+            for name in ("session-shell.sh", "shell-action.sh", "compositor-brightness.sh"):
                 self.assertTrue(os.access(scripts / name, os.X_OK), name)
 
     def test_registry_and_vault_reject_unsafe_ids_r0_4(self):
