@@ -44,7 +44,7 @@ class TestCacheFingerprint(unittest.TestCase):
             binary = isolated.home / "qs"
             binary.write_text("#!/bin/sh\nexit 99\n")
             binary.chmod(0o755)
-            env = dict(os.environ, PATH=str(isolated.home) + os.pathsep + os.environ["PATH"])
+            env = dict(os.environ, QS_BIN=str(binary), PATH=str(isolated.home) + os.pathsep + os.environ["PATH"])
             command = ["bash", "-c", "set -euo pipefail\nSHELL_DIR=\"$1\"\n" + function + "\nqml_cache_fingerprint", "fingerprint", str(tree)]
             def fingerprint():
                 with patch("subprocess.run", wraps=subprocess.run) as run:
@@ -210,7 +210,7 @@ class TestShellManagement(unittest.TestCase):
         runner_path = os.path.join(shell_dir, "nyxuri-shell")
         with open(runner_path, "r", encoding="utf-8") as f:
             runner_txt = f.read()
-        self.assertIn('exec qs -p "${SHELL_DIR}"', runner_txt)
+        self.assertIn('exec "${QS_BIN}" -p "${SHELL_DIR}"', runner_txt)
         self.assertNotIn("NATIVE_PLUGIN_PATH", runner_txt)
         self.assertNotIn("native/fallback", runner_txt)
         self.assertNotIn("FALLBACK_QML_PATH", runner_txt)
@@ -610,10 +610,11 @@ class TestShellManagement(unittest.TestCase):
              patch("subprocess.run") as mock_sub:
             mock_sub.return_value = MagicMock(returncode=0, stdout="true")
             self.assertTrue(is_shell_locked("nyxuri-shell", shell_bin))
-            mock_sub.assert_called_once_with(
-                ["qs", "-p", shell_dir, "ipc", "call", "lock", "isLocked"],
-                timeout=1.0, capture_output=True, text=True, check=False,
-            )
+            mock_sub.assert_called_once()
+            args, kwargs = mock_sub.call_args
+            self.assertEqual(args[0][1:], ["-p", shell_dir, "ipc", "call", "lock", "isLocked"])
+            self.assertTrue(args[0][0].endswith(("qs", "qs-rs")), args[0][0])
+            self.assertEqual(kwargs, {"timeout": 1.0, "capture_output": True, "text": True, "check": False})
 
     def test_p3_lock_screen_ime_free_password_and_recovery_contracts(self):
         """Lock screen password input bypasses the input method entirely, and a

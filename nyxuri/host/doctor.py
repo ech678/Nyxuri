@@ -243,20 +243,23 @@ def _check_matugen(env: object) -> None:
 def _check_nyxuri_shell_deps(env: object) -> None:
     """Check core runtime packages required when nyxuri-shell is the active shell."""
     from nyxuri.host.shell import NYXURI_SHELL_REQUIRED_PACKAGES, missing_nyxuri_shell_packages
+    from nyxuri.host.shell_paths import is_qs_rs_bin, resolve_qs_bin
 
     if store.active_shell() != "nyxuri-shell":
         return
+    qs_bin = resolve_qs_bin()
+    runtime_label = ("qs-rs" if is_qs_rs_bin(qs_bin) else "quickshell") if qs_bin else "missing"
     missing = missing_nyxuri_shell_packages()
     if missing:
         joined = " ".join(missing)
         print(msg("doctor_err", text(
-            f"Nyxuri Shell 缺少运行依赖: {joined}（请运行 sudo pacman -S {joined}）",
-            f"Nyxuri Shell missing runtime dependencies: {joined} (run: sudo pacman -S {joined})",
+            f"Nyxuri Shell 缺少运行依赖: {joined}（运行时: {runtime_label}；请运行 sudo pacman -S {joined}）",
+            f"Nyxuri Shell missing runtime dependencies: {joined} (runtime: {runtime_label}; run: sudo pacman -S {joined})",
         )))
         return
     print(msg("doctor_ok", text(
-        f"Nyxuri Shell 核心运行依赖已就绪: {', '.join(NYXURI_SHELL_REQUIRED_PACKAGES)}",
-        f"Nyxuri Shell core runtime dependencies installed: {', '.join(NYXURI_SHELL_REQUIRED_PACKAGES)}",
+        f"Nyxuri Shell 核心运行依赖已就绪（运行时: {runtime_label}）: {', '.join(NYXURI_SHELL_REQUIRED_PACKAGES)}",
+        f"Nyxuri Shell core runtime dependencies installed (runtime: {runtime_label}): {', '.join(NYXURI_SHELL_REQUIRED_PACKAGES)}",
     )))
 
 
@@ -934,8 +937,15 @@ def _format_shell_bug_logs(
 
 def _collect_shell_bug_section(env: object) -> str:
     from nyxuri.host import shell as shell_bridge
+    from nyxuri.host.shell_paths import is_qs_rs_bin, resolve_qs_bin
 
     active = store.active_shell()
+    qs_bin = resolve_qs_bin()
+    runtime_line = (
+        f"{'qs-rs' if is_qs_rs_bin(qs_bin) else 'quickshell'} ({qs_bin})"
+        if qs_bin
+        else "missing"
+    )
     runtime = diagnostics = None
     diagnostics_reason = ""
     try:
@@ -952,11 +962,11 @@ def _collect_shell_bug_section(env: object) -> str:
                 diagnostics = shell_bridge.probe_nyxuri_shell_diagnostics(running_pid)
             except (OSError, ValueError, RuntimeError):
                 diagnostics = None
-        elif not shutil.which("qs"):
-            diagnostics_reason = "IPC did not respond (qs not found in PATH)"
+        elif not qs_bin:
+            diagnostics_reason = "IPC did not respond (qs-rs/qs not found)"
     startup = shell_bridge.read_startup_record()
     issue = shell_bridge.startup_record_issue(startup, active=active, running_name=running_name or None)
-    lines = ["## 10. Nyxuri Shell", "", f"- **Active Shell**: {active}", f"- **Running Instance**: {(running_name or 'none') + (f' (PID {running_pid})' if running_pid else '')}"]
+    lines = ["## 10. Nyxuri Shell", "", f"- **Active Shell**: {active}", f"- **Shell Runtime**: {runtime_line}", f"- **Running Instance**: {(running_name or 'none') + (f' (PID {running_pid})' if running_pid else '')}"]
     if isinstance(runtime, dict):
         lines.append(f"- **Startup Stage**: {runtime.get('stage', 'unknown')}")
         if str(runtime.get("failure_reason") or "").strip():

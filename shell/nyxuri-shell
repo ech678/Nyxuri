@@ -38,10 +38,64 @@ export NYXURI_ORIGINAL_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 export XDG_CACHE_HOME="${NYXURI_ORIGINAL_CACHE_HOME}/nyxuri-shell"
 rm -f "${SHELL_DIR}/.qmlls.ini"
 
+resolve_qs_bin() {
+    if [ -n "${QS_BIN:-}" ] && [ -x "${QS_BIN}" ]; then
+        printf '%s' "${QS_BIN}"
+        return 0
+    fi
+    if [ -x /opt/qs-rs/bin/qs ]; then
+        printf '%s' /opt/qs-rs/bin/qs
+        return 0
+    fi
+    local found=""
+    if found="$(command -v qs-rs 2>/dev/null)" && [ -n "${found}" ] && [ -x "${found}" ]; then
+        printf '%s' "${found}"
+        return 0
+    fi
+    if found="$(command -v qs 2>/dev/null)" && [ -n "${found}" ] && [ -x "${found}" ]; then
+        printf '%s' "${found}"
+        return 0
+    fi
+    return 1
+}
+
+is_qs_rs_bin() {
+    case "${1:-}" in
+        */qs-rs|qs-rs|*/qs-rs/*) return 0 ;;
+    esac
+    local real=""
+    real="$(readlink -f -- "${1:-}" 2>/dev/null || true)"
+    case "${real}" in
+        */qs-rs|qs-rs|*/qs-rs/*) return 0 ;;
+    esac
+    return 1
+}
+
+require_qs_bin() {
+    local resolved=""
+    resolved="$(resolve_qs_bin)" || {
+        printf 'Executable qs-rs/qs not found in PATH; install qs-rs-bin or quickshell, or set QS_BIN.\n' >&2
+        return 1
+    }
+    export QS_BIN="${resolved}"
+}
+
 qml_cache_fingerprint() {
-    local qs_bin qs_content qs_stat tree plugins_dir plugins_tree qs_id
-    qs_bin="$(command -v qs)" || return 1
-    qs_bin="$(readlink -f -- "${qs_bin}")" || return 1
+    local qs_bin="" qs_hash_target qs_content qs_stat tree plugins_dir plugins_tree qs_id
+    if [ -n "${QS_BIN:-}" ] && [ -x "${QS_BIN}" ]; then
+        qs_bin="${QS_BIN}"
+    elif [ -x /opt/qs-rs/bin/qs ]; then
+        qs_bin="/opt/qs-rs/bin/qs"
+    elif qs_bin="$(command -v qs-rs 2>/dev/null)" && [ -n "${qs_bin}" ] && [ -x "${qs_bin}" ]; then
+        :
+    else
+        qs_bin="$(command -v qs)" || return 1
+    fi
+    qs_hash_target="${qs_bin}"
+    if [ "${qs_bin}" = "/usr/bin/qs-rs" ] && [ -x /opt/qs-rs/bin/qs ]; then
+        qs_hash_target="/opt/qs-rs/bin/qs"
+    fi
+    qs_bin="$(readlink -f -- "${qs_hash_target}")" || return 1
     qs_content="$(sha256sum -- "${qs_bin}")" || return 1
     qs_stat="$(stat -L -c '%s:%i:%Y:%Z' -- "${qs_bin}")" || return 1
     tree="$(cd -- "${SHELL_DIR}" && find . -path './references' -prune -o -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir -o -name manifest.toml \) -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum --zero | sha256sum)" || return 1
@@ -97,6 +151,14 @@ prepare_qt_font_env() {
     <test target="pattern" name="prgname"><string>.quickshell-wrapped</string></test>
     <edit name="rgba" mode="assign"><const>none</const></edit>
   </match>
+  <match target="font">
+    <test target="pattern" name="prgname"><string>qs</string></test>
+    <edit name="rgba" mode="assign"><const>none</const></edit>
+  </match>
+  <match target="font">
+    <test target="pattern" name="prgname"><string>qs-rs</string></test>
+    <edit name="rgba" mode="assign"><const>none</const></edit>
+  </match>
 </fontconfig>
 EOF
             mv -f -- "${fc_tmp}" "${fc_file}"
@@ -106,7 +168,7 @@ EOF
 }
 
 prepare_memory_env() {
-    if [ -z "${MALLOC_CONF:-}" ]; then
+    if [ -z "${MALLOC_CONF:-}" ] && ! is_qs_rs_bin "${QS_BIN:-}"; then
         export MALLOC_CONF="background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:1000,narenas:2,tcache_max:4096,oversize_threshold:1048576,thp:never"
     fi
     if [ -z "${QS_DISABLE_CRASH_HANDLER:-}" ]; then
@@ -261,7 +323,10 @@ ipc_call() {
     direct_ipc "$@" || rc=$?
     case "$rc" in
         0) exit 0 ;;
-        10|11|12) exec qs -p "${SHELL_DIR}" ipc call "$@" ;;
+        10|11|12)
+            require_qs_bin || exit 1
+            exec "${QS_BIN}" -p "${SHELL_DIR}" ipc call "$@"
+            ;;
         *) exit "$rc" ;;
     esac
 }
@@ -292,8 +357,9 @@ if [ -n "$ACTION" ]; then
             if [ "$rc" -eq 0 ]; then
                 exit 0
             fi
+            require_qs_bin || exit 1
             if [ "$rc" -eq 10 ] || [ "$rc" -eq 11 ] || [ "$rc" -eq 12 ]; then
-                if qs -p "${SHELL_DIR}" ipc call lock open 2>/dev/null; then
+                if "${QS_BIN}" -p "${SHELL_DIR}" ipc call lock open 2>/dev/null; then
                     exit 0
                 fi
             fi
@@ -301,7 +367,7 @@ if [ -n "$ACTION" ]; then
             prepare_qt_font_env
             prepare_memory_env
             prepare_timezone_env
-            qs -p "${SHELL_DIR}" --no-duplicate >/dev/null 2>&1 &
+            "${QS_BIN}" -p "${SHELL_DIR}" --no-duplicate >/dev/null 2>&1 &
             poll=0
             while [ "$poll" -lt 30 ]; do
                 poll=$((poll + 1))
@@ -312,7 +378,7 @@ if [ -n "$ACTION" ]; then
                     exit 0
                 fi
                 if [ "$rc" -eq 11 ] || [ "$rc" -eq 12 ]; then
-                    if qs -p "${SHELL_DIR}" ipc call lock open 2>/dev/null; then
+                    if "${QS_BIN}" -p "${SHELL_DIR}" ipc call lock open 2>/dev/null; then
                         exit 0
                     fi
                 fi
@@ -335,7 +401,9 @@ if [ -n "$ACTION" ]; then
             rc=0
             NYXURI_IPC_TIMEOUT=2 direct_ipc super-key down >/dev/null 2>&1 || rc=$?
             if [ "$rc" -eq 10 ] || [ "$rc" -eq 11 ] || [ "$rc" -eq 12 ]; then
-                qs -p "${SHELL_DIR}" ipc call super-key down >/dev/null 2>&1 || true
+                if require_qs_bin 2>/dev/null; then
+                    "${QS_BIN}" -p "${SHELL_DIR}" ipc call super-key down >/dev/null 2>&1 || true
+                fi
             fi
             exit 0
             ;;
@@ -343,7 +411,9 @@ if [ -n "$ACTION" ]; then
             rc=0
             NYXURI_IPC_TIMEOUT=2 direct_ipc super-key up >/dev/null 2>&1 || rc=$?
             if [ "$rc" -eq 10 ] || [ "$rc" -eq 11 ] || [ "$rc" -eq 12 ]; then
-                qs -p "${SHELL_DIR}" ipc call super-key up >/dev/null 2>&1 || true
+                if require_qs_bin 2>/dev/null; then
+                    "${QS_BIN}" -p "${SHELL_DIR}" ipc call super-key up >/dev/null 2>&1 || true
+                fi
             fi
             exit 0
             ;;
@@ -364,16 +434,18 @@ if [ -n "$ACTION" ]; then
                 exit 1
             fi
             if [ "$rc" -eq 11 ] || [ "$rc" -eq 12 ]; then
-                if res=$(qs -p "${SHELL_DIR}" ipc call shell isReady 2>/dev/null); then
-                    if [ "$(printf '%s\n' "${res}" | tail -n1)" = "true" ]; then
-                        exit 0
+                if require_qs_bin 2>/dev/null; then
+                    if res=$("${QS_BIN}" -p "${SHELL_DIR}" ipc call shell isReady 2>/dev/null); then
+                        if [ "$(printf '%s\n' "${res}" | tail -n1)" = "true" ]; then
+                            exit 0
+                        fi
+                        exit 1
                     fi
-                    exit 1
-                fi
-                if qs -p "${SHELL_DIR}" ipc show >/dev/null 2>&1; then
-                    exit 0
-                else
-                    exit 1
+                    if "${QS_BIN}" -p "${SHELL_DIR}" ipc show >/dev/null 2>&1; then
+                        exit 0
+                    else
+                        exit 1
+                    fi
                 fi
             fi
             exit 1
@@ -389,7 +461,10 @@ if [ -n "$ACTION" ]; then
             exec nyxuri shell restart
             ;;
         stop)
-            exec qs kill -p "${SHELL_DIR}" >/dev/null 2>&1 || true
+            if require_qs_bin 2>/dev/null; then
+                exec "${QS_BIN}" kill -p "${SHELL_DIR}" >/dev/null 2>&1 || true
+            fi
+            exit 0
             ;;
         *)
             echo "Unknown action: ${ACTION}" >&2
@@ -398,9 +473,10 @@ if [ -n "$ACTION" ]; then
     esac
 fi
 
-# Default: start Nyxuri Shell via quickshell
+# Default: start Nyxuri Shell via qs-rs / quickshell
+require_qs_bin || exit 1
 prepare_qml_cache
 prepare_qt_font_env
 prepare_memory_env
 prepare_timezone_env
-exec qs -p "${SHELL_DIR}" --no-duplicate "$@"
+exec "${QS_BIN}" -p "${SHELL_DIR}" --no-duplicate "$@"

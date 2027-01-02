@@ -572,16 +572,20 @@ class TestT4ShellDiagnosticsAndFailureFeedback(unittest.TestCase):
 
     def test_missing_nyxuri_shell_packages_keeps_matugen_optional_and_honors_qs_bin(self):
         from nyxuri.host import shell as shell_switcher
+        from nyxuri.host import shell_paths
 
         fake_qs = self._ctx.home / "qs-rs"
         fake_qs.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
         fake_qs.chmod(0o755)
+        missing_opt = self._ctx.home / "no-such-opt" / "qs"
 
         class _StubProbe:
             def installed(self, name):
                 return name == "qt6-5compat"
 
         with patch("nyxuri.system.pkg.DependencyProbe", return_value=_StubProbe()), \
+             patch.object(shell_paths, "QS_RS_DEFAULT_BIN", missing_opt), \
+             patch("nyxuri.host.shell_paths.shutil.which", return_value="/usr/bin/qs"), \
              patch.dict(os.environ, {"QS_BIN": ""}):
             self.assertEqual(
                 shell_switcher.missing_nyxuri_shell_packages(),
@@ -593,6 +597,19 @@ class TestT4ShellDiagnosticsAndFailureFeedback(unittest.TestCase):
             )
 
         with patch("nyxuri.system.pkg.DependencyProbe", return_value=_StubProbe()), \
+             patch.object(shell_paths, "QS_RS_DEFAULT_BIN", missing_opt), \
+             patch.dict(os.environ, {"QS_BIN": str(fake_qs)}):
+            self.assertEqual(
+                shell_switcher.missing_nyxuri_shell_packages(),
+                ["ttf-material-symbols-variable"],
+            )
+
+        class _NoneInstalledProbe:
+            def installed(self, _name):
+                return False
+
+        with patch("nyxuri.system.pkg.DependencyProbe", return_value=_NoneInstalledProbe()), \
+             patch.object(shell_paths, "QS_RS_DEFAULT_BIN", missing_opt), \
              patch.dict(os.environ, {"QS_BIN": str(fake_qs)}):
             self.assertEqual(
                 shell_switcher.missing_nyxuri_shell_packages(),

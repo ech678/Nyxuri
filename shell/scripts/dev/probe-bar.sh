@@ -27,7 +27,28 @@ skip() {
     exit 2
 }
 
-command -v qs >/dev/null 2>&1 || skip "Quickshell qs is not installed"
+resolve_qs_bin() {
+    if [[ -n "${QS_BIN:-}" && -x "${QS_BIN}" ]]; then
+        printf '%s' "${QS_BIN}"
+        return 0
+    fi
+    if [[ -x /opt/qs-rs/bin/qs ]]; then
+        printf '%s' /opt/qs-rs/bin/qs
+        return 0
+    fi
+    if command -v qs-rs >/dev/null 2>&1; then
+        command -v qs-rs
+        return 0
+    fi
+    if command -v qs >/dev/null 2>&1; then
+        command -v qs
+        return 0
+    fi
+    return 1
+}
+
+QS_BIN="$(resolve_qs_bin)" || skip "qs-rs/qs is not installed"
+export QS_BIN
 command -v dbus-daemon >/dev/null 2>&1 || skip "dbus-daemon is not installed"
 command -v python3 >/dev/null 2>&1 || skip "python3 is not installed"
 python3 -c "import dbus, gi" >/dev/null 2>&1 || skip "python3 dbus/gi is required for the tray probe"
@@ -128,11 +149,11 @@ bus_pid=$(sed -n 2p "${tmp}/bus.txt")
     exit 3
 }
 
-setsid qs -p "${tmp}/shell" >"${tmp}/qs.log" 2>&1 &
+setsid "${QS_BIN}" -p "${tmp}/shell" >"${tmp}/qs.log" 2>&1 &
 qs_pid=$!
 
 ipc() {
-    qs -p "${tmp}/shell" ipc call bar-probe "$@" 2>/dev/null
+    "${QS_BIN}" -p "${tmp}/shell" ipc call bar-probe "$@" 2>/dev/null
 }
 
 ready=false

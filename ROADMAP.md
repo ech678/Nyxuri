@@ -14,9 +14,9 @@
 
 ### qs-rs 运行时切换（[delayed-decisions](llms-wiki/delayed-decisions.md)）
 - [x] 实机隔离跑通（bar/wallpaper/dock/IPC）
-- [ ] 补齐缺口（IdleInhibitor / parentWindow / TransformWatcher / ElapsedTimer / startSystemMove；剪枝后 `parentWindow` 站位 5→2）
-- [ ] 同步 `shell/plugins/umbriel/Driver.qml` 的 `supportsMinimize`（Umbriel 1.1.0 已支持）
-- [ ] 全量 Shell 探针回归后切换默认运行时
+- [x] 补齐缺口并打通统一解析链（`WindowCompat` 处理 `parentWindow`/`startSystemMove`、`IdleInhibitor` 惰性探测 + `systemd-inhibit` 兜底、`CompositorBlurRegion` 单次探测 `TransformWatcher`、`ElapsedTimer` 棘轮清零、`Quickshell.Widgets` 原生内置、`QS_BIN`→`/opt/qs-rs/bin/qs`→`qs-rs`→`qs`；离线 `qs-rs -p shell check` 真实 Shell 0 errors）
+- [x] 同步 `shell/plugins/umbriel/Driver.qml` 的 `supportsMinimize`（Umbriel 1.1.0 已支持）
+- [ ] 待 `qs-rs-bin` 上架 AUR + 实机 Shell 探针回归后切换默认运行时与依赖
 
 ### A6/A8 性能与 ServiceRef 收尾（[performance-plan](llms-wiki/shell/performance-plan.md)）
 - [x] `ServiceRef` 引用计数生命周期已覆盖 Cava/Updates/KeyboardIndicators/MemoryPressure；`NetworkSpeed.qml` 迁入 `ResourceUsageMonitor`（唯一多屏租约 + 可见性门控）

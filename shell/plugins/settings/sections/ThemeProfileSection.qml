@@ -216,7 +216,6 @@ ColumnLayout {
 
                 FilePickerWindow {
                     parentModal: root.parentModal
-                    parentWindow: root.parentModal
                     requiresParentWindow: true
                     dialogTitle: I18n.tr("Choose avatar", "AccountProfileHeader")
                     onAccepted: (path, isDirectory) => {

@@ -86,7 +86,7 @@ class PerformanceContractTest(unittest.TestCase):
             "*/zoneinfo/*",
             "/etc/timezone",
             'export TZ="$zone"',
-            'prepare_timezone_env\nexec qs -p "${SHELL_DIR}" --no-duplicate "$@"',
+            'prepare_timezone_env\nexec "${QS_BIN}" -p "${SHELL_DIR}" --no-duplicate "$@"',
         ):
             self.assertIn(token, launcher)
         self.assertNotIn("timedatectl", launcher)
@@ -197,7 +197,7 @@ class PerformanceContractTest(unittest.TestCase):
         launcher = LAUNCHER.read_text(encoding="utf-8")
         for token in (
             "prepare_memory_env() {",
-            'if [ -z "${MALLOC_CONF:-}" ]; then',
+            'if [ -z "${MALLOC_CONF:-}" ] && ! is_qs_rs_bin "${QS_BIN:-}"; then',
             'export MALLOC_CONF="background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:1000,narenas:2,tcache_max:4096,oversize_threshold:1048576,thp:never"',
         ):
             self.assertIn(token, launcher)

@@ -74,7 +74,6 @@ FloatingWindow {
     signal rejected
 
     visible: false
-    parentWindow: root.parentModal
     title: "nyxuri-file-picker"
     implicitWidth: 920
     implicitHeight: 600
@@ -87,9 +86,11 @@ FloatingWindow {
         if (targetScreen)
             screen = targetScreen;
     }
+    onParentModalChanged: WindowCompat.syncTransientParent(root, root.parentModal)
     onCurrentPathChanged: Qt.callLater(root.refreshBreadcrumbs)
     onVisibleChanged: {
         if (visible) {
+            WindowCompat.syncTransientParent(root, root.parentModal);
             Qt.callLater(fileGrid.refreshLayout);
             _activationAttempts = 0;
             activationRetry.restart();
@@ -109,6 +110,7 @@ FloatingWindow {
     }
     Component.onCompleted: {
         ShellStartupService.registerQmlResource("FilePickerWindow", "window", root);
+        Qt.callLater(() => WindowCompat.syncTransientParent(root, root.parentModal));
         currentPath = normalizePath(currentPath) || normalizePath(picturesDir) || "/";
         pathDraft = currentPath;
         refreshBreadcrumbs();
@@ -535,7 +537,7 @@ FloatingWindow {
                     acceptedButtons: Qt.LeftButton
                     onActiveChanged: {
                         if (active)
-                            root.startSystemMove();
+                            WindowCompat.startSystemMove(root);
                     }
                 }
             }

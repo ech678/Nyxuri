@@ -158,12 +158,37 @@ cleanup() {
 }
 trap cleanup EXIT
 
-for tool in sway qs dbus-daemon; do
+resolve_qs_bin() {
+    if [ -n "${QS_BIN:-}" ] && [ -x "${QS_BIN}" ]; then
+        printf '%s' "${QS_BIN}"
+        return 0
+    fi
+    if [ -x /opt/qs-rs/bin/qs ]; then
+        printf '%s' /opt/qs-rs/bin/qs
+        return 0
+    fi
+    if command -v qs-rs >/dev/null 2>&1; then
+        command -v qs-rs
+        return 0
+    fi
+    if command -v qs >/dev/null 2>&1; then
+        command -v qs
+        return 0
+    fi
+    return 1
+}
+
+for tool in sway dbus-daemon; do
     if ! command -v "$tool" >/dev/null 2>&1; then
         echo "skip: $tool not available" >&2
         exit 2
     fi
 done
+QS_BIN="$(resolve_qs_bin)" || {
+    echo "skip: qs-rs/qs not available" >&2
+    exit 2
+}
+export QS_BIN
 
 export HOME="$work/home"
 export XDG_CONFIG_HOME="$HOME/.config"
@@ -261,7 +286,7 @@ fi
 shell_pid=$!
 ready=0
 for _ in $(seq 1 240); do
-    if [ "$(qs -p "$shell_root" ipc call shell isReady 2>/dev/null | tail -1)" = "true" ]; then
+    if [ "$("$QS_BIN" -p "$shell_root" ipc call shell isReady 2>/dev/null | tail -1)" = "true" ]; then
         ready=1
         break
     fi
@@ -280,7 +305,7 @@ done
 sleep 3
 
 diagnostics_flat() {
-    qs -p "$shell_root" ipc call shell diagnostics 2>/dev/null | tr -d ' \n\t' | sed 's/\\n//g' || true
+    "$QS_BIN" -p "$shell_root" ipc call shell diagnostics 2>/dev/null | tr -d ' \n\t' | sed 's/\\n//g' || true
 }
 
 module_entry() {
@@ -334,7 +359,7 @@ if [ "$fixture_mode" = "0" ]; then
     done
 
     external_state enabled > "$XDG_STATE_HOME/nyxuri/state.json"
-    qs -p "$shell_root" ipc call unit reload >/dev/null 2>&1 || true
+    "$QS_BIN" -p "$shell_root" ipc call unit reload >/dev/null 2>&1 || true
     for id in "${plugin_ids[@]}"; do
         entry=""
         for _ in $(seq 1 80); do
@@ -357,12 +382,12 @@ if [ "$fixture_mode" = "0" ]; then
         page_route="${plugin_page_routes[$index]:-}"
         [ -n "$page_route" ] || continue
         id="${plugin_ids[$index]}"
-        open_result=$(qs -p "$shell_root" ipc call settings open "$page_route" 2>/dev/null | tail -1 || true)
+        open_result=$("$QS_BIN" -p "$shell_root" ipc call settings open "$page_route" 2>/dev/null | tail -1 || true)
         page_ok=0
         state=""
         if [ "$open_result" = "OK" ]; then
             for _ in $(seq 1 80); do
-                state=$(qs -p "$shell_root" ipc call control-center state 2>/dev/null | tr -d ' \n\t' || true)
+                state=$("$QS_BIN" -p "$shell_root" ipc call control-center state 2>/dev/null | tr -d ' \n\t' || true)
                 if grep -qF '"visible":true' <<< "$state" \
                     && grep -qF "\"route\":\"$page_route\"" <<< "$state"; then
                     page_ok=1
@@ -377,12 +402,12 @@ if [ "$fixture_mode" = "0" ]; then
             echo "FAIL: external plugin $id settings page did not open (open='${open_result:-}', state='${state:-}')" >&2
             fail=1
         fi
-        qs -p "$shell_root" ipc call settings close >/dev/null 2>&1 || true
+        "$QS_BIN" -p "$shell_root" ipc call settings close >/dev/null 2>&1 || true
         sleep 1
     done
 
     external_state disabled > "$XDG_STATE_HOME/nyxuri/state.json"
-    qs -p "$shell_root" ipc call unit reload >/dev/null 2>&1 || true
+    "$QS_BIN" -p "$shell_root" ipc call unit reload >/dev/null 2>&1 || true
     for id in "${plugin_ids[@]}"; do
         entry=""
         for _ in $(seq 1 80); do
@@ -424,7 +449,7 @@ else
     else
         echo "PASS: third-party sidebar panel inactive while disabled"
     fi
-    sidebar_disabled_open=$(qs -p "$shell_root" ipc call sidebar open probe-notes 2>/dev/null | tail -1 || true)
+    sidebar_disabled_open=$("$QS_BIN" -p "$shell_root" ipc call sidebar open probe-notes 2>/dev/null | tail -1 || true)
     if [ "$sidebar_disabled_open" = "INVALID_SIDE" ]; then
         echo "PASS: disabled third-party sidebar refuses open"
     else
@@ -433,7 +458,7 @@ else
     fi
 
     printf '{"plugins":{"probe-thirdparty":{"state":"enabled"},"probe.thirdparty":{"state":"enabled"},"probe.compositor":{"state":"enabled"},"probe.conflict":{"state":"enabled"},"probe.sidebar":{"state":"enabled"}}}' > "$XDG_STATE_HOME/nyxuri/state.json"
-    qs -p "$shell_root" ipc call unit reload >/dev/null 2>&1 || true
+    "$QS_BIN" -p "$shell_root" ipc call unit reload >/dev/null 2>&1 || true
     mounted=0
     for _ in $(seq 1 80); do
         if [ -f "$NYXURI_PROBE_MOUNT_MARKER" ] && grep -q "mounted" "$NYXURI_PROBE_MOUNT_MARKER"; then
@@ -454,10 +479,10 @@ else
     hot_version=""
     sed -i 's/PROBE_QML_V1/PROBE_QML_V2/' \
         "$plugins_home/probe-thirdparty/ProbeOverlayState.qml"
-    qs -p "$shell_root" ipc call plugin rescan >/dev/null 2>&1 || true
+    "$QS_BIN" -p "$shell_root" ipc call plugin rescan >/dev/null 2>&1 || true
     sleep 1
     for _ in $(seq 1 80); do
-        hot_version=$(qs -p "$shell_root" ipc call probe-thirdparty version 2>/dev/null | tail -1 || true)
+        hot_version=$("$QS_BIN" -p "$shell_root" ipc call probe-thirdparty version 2>/dev/null | tail -1 || true)
         if [ "$hot_version" = "PROBE_QML_V2" ]; then
             hot_reloaded=1
             break
@@ -519,26 +544,26 @@ else
         tail -30 "$work/shell.log" >&2 || true
         fail=1
     fi
-    sidebar_opened=$(qs -p "$shell_root" ipc call sidebar open probe-notes 2>/dev/null | tail -1 || true)
+    sidebar_opened=$("$QS_BIN" -p "$shell_root" ipc call sidebar open probe-notes 2>/dev/null | tail -1 || true)
     if [ "$sidebar_opened" = "PROBE.SIDEBAR.PANEL_OPEN" ]; then
         echo "PASS: third-party sidebar opens through manifest alias"
     else
         echo "FAIL: third-party sidebar open returned '$sidebar_opened'" >&2
         fail=1
     fi
-    sidebar_closed=$(qs -p "$shell_root" ipc call sidebar close probe.sidebar.panel 2>/dev/null | tail -1 || true)
+    sidebar_closed=$("$QS_BIN" -p "$shell_root" ipc call sidebar close probe.sidebar.panel 2>/dev/null | tail -1 || true)
     case "$sidebar_closed" in
         *_CLOSED) echo "PASS: third-party sidebar closes through sidebar IPC" ;;
         *) echo "FAIL: third-party sidebar close returned '$sidebar_closed'" >&2; fail=1 ;;
     esac
-    extra_opened=$(qs -p "$shell_root" ipc call sidebar open probe-extra 2>/dev/null | tail -1 || true)
+    extra_opened=$("$QS_BIN" -p "$shell_root" ipc call sidebar open probe-extra 2>/dev/null | tail -1 || true)
     if [ "$extra_opened" = "PROBE.SIDEBAR.EXTRA_OPEN" ]; then
         echo "PASS: second third-party sidebar panel opens through manifest alias"
     else
         echo "FAIL: second third-party sidebar open returned '$extra_opened'" >&2
         fail=1
     fi
-    extra_closed=$(qs -p "$shell_root" ipc call sidebar close probe.sidebar.extra 2>/dev/null | tail -1 || true)
+    extra_closed=$("$QS_BIN" -p "$shell_root" ipc call sidebar close probe.sidebar.extra 2>/dev/null | tail -1 || true)
     case "$extra_closed" in
         *_CLOSED) echo "PASS: second third-party sidebar panel closes through sidebar IPC" ;;
         *) echo "FAIL: second third-party sidebar close returned '$extra_closed'" >&2; fail=1 ;;
@@ -552,7 +577,7 @@ else
         echo "PASS: third-party host contract conflict rejected at runtime"
     fi
 
-    pong=$(qs -p "$shell_root" ipc call probe-thirdparty ping 2>/dev/null | tail -1 || true)
+    pong=$("$QS_BIN" -p "$shell_root" ipc call probe-thirdparty ping 2>/dev/null | tail -1 || true)
     if [ "$pong" = "pong" ]; then
         echo "PASS: third-party IPC target answers ping"
     else
@@ -560,7 +585,7 @@ else
         fail=1
     fi
 
-    defaults=$(qs -p "$shell_root" ipc call probe-thirdparty defaults 2>/dev/null | tail -1 || true)
+    defaults=$("$QS_BIN" -p "$shell_root" ipc call probe-thirdparty defaults 2>/dev/null | tail -1 || true)
     if [ "$defaults" = '[true,"first",1,"hello"]' ]; then
         echo "PASS: schema defaults resolved from manifest and derived types"
     else
@@ -570,7 +595,7 @@ else
 
     i18n_out=""
     for _ in $(seq 1 40); do
-        i18n_out=$(qs -p "$shell_root" ipc call probe-thirdparty i18n 2>/dev/null | tail -1 || true)
+        i18n_out=$("$QS_BIN" -p "$shell_root" ipc call probe-thirdparty i18n 2>/dev/null | tail -1 || true)
         if [ "$i18n_out" = '["ZH_PROBE_PING","ZH_PROBE_MARK","Conflict probe sentinel","zh_CN"]' ]; then
             break
         fi
@@ -585,7 +610,7 @@ else
 
     action_ids=""
     for _ in $(seq 1 40); do
-        action_ids=$(qs -p "$shell_root" ipc call probe-thirdparty actions 2>/dev/null | tail -1 || true)
+        action_ids=$("$QS_BIN" -p "$shell_root" ipc call probe-thirdparty actions 2>/dev/null | tail -1 || true)
         if grep -qF '"nyxuri:probe-thirdparty:mark"' <<< "$action_ids"; then
             break
         fi
@@ -594,7 +619,7 @@ else
     execute_result=""
     action_ok=0
     if grep -qF '"nyxuri:probe-thirdparty:mark"' <<< "$action_ids"; then
-        execute_result=$(qs -p "$shell_root" ipc call probe-thirdparty execute "nyxuri:probe-thirdparty:mark" 2>/dev/null | tail -1 || true)
+        execute_result=$("$QS_BIN" -p "$shell_root" ipc call probe-thirdparty execute "nyxuri:probe-thirdparty:mark" 2>/dev/null | tail -1 || true)
         if [ "$execute_result" = "ACCEPTED" ]; then
             for _ in $(seq 1 80); do
                 if [ -f "$NYXURI_PROBE_ACTION_MARKER" ] && grep -q "executed" "$NYXURI_PROBE_ACTION_MARKER"; then
@@ -612,7 +637,7 @@ else
         fail=1
     fi
 
-    bar_options=$(qs -p "$shell_root" ipc call probe-thirdparty barOptions 2>/dev/null | tail -1 || true)
+    bar_options=$("$QS_BIN" -p "$shell_root" ipc call probe-thirdparty barOptions 2>/dev/null | tail -1 || true)
     if grep -qF '[true,"file://' <<< "$bar_options" \
         && grep -qF 'ProbeBarOptions.qml"]' <<< "$bar_options"; then
         echo "PASS: third-party bar widget options registered in BarWidgetRegistry"
@@ -621,7 +646,7 @@ else
         fail=1
     fi
 
-    qs -p "$shell_root" ipc call settings open probe-thirdparty >/dev/null 2>&1 || true
+    "$QS_BIN" -p "$shell_root" ipc call settings open probe-thirdparty >/dev/null 2>&1 || true
     page=0
     for _ in $(seq 1 80); do
         if [ -f "$NYXURI_PROBE_PAGE_MARKER" ] && grep -q "page" "$NYXURI_PROBE_PAGE_MARKER"; then
@@ -639,13 +664,13 @@ else
 
     anchors_out=""
     for _ in $(seq 1 40); do
-        anchors_out=$(qs -p "$shell_root" ipc call probe-thirdparty anchors 2>/dev/null | tail -1 || true)
+        anchors_out=$("$QS_BIN" -p "$shell_root" ipc call probe-thirdparty anchors 2>/dev/null | tail -1 || true)
         if grep -qF '"probe-thirdparty.section.overlay"' <<< "$anchors_out"; then
             break
         fi
         sleep 0.25
     done
-    search_index=$(qs -p "$shell_root" ipc call probe-thirdparty searchIndex 2>/dev/null | tail -1 || true)
+    search_index=$("$QS_BIN" -p "$shell_root" ipc call probe-thirdparty searchIndex 2>/dev/null | tail -1 || true)
     if grep -qF '"probe-thirdparty.section.overlay"' <<< "$anchors_out" \
         && grep -qF '{"id":"probe-thirdparty.section.overlay","anchor":true}' <<< "$search_index"; then
         echo "PASS: third-party manifest anchor registered in SettingsSearch"
@@ -666,11 +691,11 @@ else
         echo "PASS: third-party foreign anchor refused by owner policy"
     fi
 
-    search_request=$(qs -p "$shell_root" ipc call probe-thirdparty searchAnchor "probe-thirdparty.section.overlay" 2>/dev/null | tail -1 || true)
+    search_request=$("$QS_BIN" -p "$shell_root" ipc call probe-thirdparty searchAnchor "probe-thirdparty.section.overlay" 2>/dev/null | tail -1 || true)
     search_ok=0
     search_state=""
     for _ in $(seq 1 80); do
-        search_state=$(qs -p "$shell_root" ipc call probe-thirdparty searchState 2>/dev/null | tail -1 || true)
+        search_state=$("$QS_BIN" -p "$shell_root" ipc call probe-thirdparty searchState 2>/dev/null | tail -1 || true)
         if grep -qF '"revealed":true' <<< "$search_state" \
             && grep -qF '"error":""' <<< "$search_state" \
             && grep -qF '"target":""' <<< "$search_state"; then
@@ -689,7 +714,7 @@ else
         fail=1
     fi
 
-    schema_open=$(qs -p "$shell_root" ipc call settings open probe-controls 2>/dev/null | tail -1 || true)
+    schema_open=$("$QS_BIN" -p "$shell_root" ipc call settings open probe-controls 2>/dev/null | tail -1 || true)
     if [ "$schema_open" = "OK" ]; then
         echo "PASS: third-party schema settings page opens"
     else
@@ -702,7 +727,7 @@ else
     fi
 
     printf '{"plugins":{"probe-thirdparty":{"state":"disabled"},"probe.thirdparty":{"state":"disabled"},"probe.compositor":{"state":"disabled"},"probe.conflict":{"state":"disabled"},"probe.sidebar":{"state":"disabled"}}}' > "$XDG_STATE_HOME/nyxuri/state.json"
-    qs -p "$shell_root" ipc call unit reload >/dev/null 2>&1 || true
+    "$QS_BIN" -p "$shell_root" ipc call unit reload >/dev/null 2>&1 || true
     unmounted=0
     for _ in $(seq 1 80); do
         if [ -f "$NYXURI_PROBE_MOUNT_MARKER" ] && grep -q "unmounted" "$NYXURI_PROBE_MOUNT_MARKER"; then
@@ -763,7 +788,7 @@ else
         echo "FAIL: third-party sidebar panel did not unmount" >&2
         fail=1
     fi
-    disabled_toggle=$(qs -p "$shell_root" ipc call sidebar toggle probe-notes 2>/dev/null | tail -1 || true)
+    disabled_toggle=$("$QS_BIN" -p "$shell_root" ipc call sidebar toggle probe-notes 2>/dev/null | tail -1 || true)
     if [ "$disabled_toggle" = "INVALID_SIDE" ]; then
         echo "PASS: disabled third-party sidebar refuses toggle"
     else

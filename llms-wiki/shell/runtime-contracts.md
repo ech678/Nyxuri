@@ -31,6 +31,15 @@ Shell 宿主（`shell/shell.qml`）保持极致精简，只承担：装配（`Sl
 3. **`IpcHandler` 导入模块**：`IpcHandler` 挂在 `Quickshell.Io` 模块下。单元根新增 handler 必须显式 `import Quickshell.Io`（仅 `import Quickshell` 会导致 `IpcHandler is not a type` 且目标静默消失）。
 4. **窗口与输入处理器属性差异**：`FloatingWindow` 无 `minimumWidth`/`minimumHeight`（正名为 `minimumSize`，误赋值导致单元 `compiled empty`）；`TapHandler` 无 `hovered`（hover 态一律用 `HoverHandler`）。`qmllint` 对含 `qs.*` VFS 导入的文件不做此类成员校验，Quickshell API 面改动必须实机验证。
 
+## `qs-rs` 运行时切换与兼容层
+
+- **统一解析顺序**（`nyxuri/host/shell_paths.py:resolve_qs_bin`、`shell/nyxuri-shell`、`shell/plugins/lock/lock-snapshot.sh`、`shell/scripts/dev/{probe-bar,probe-thirdparty,hot-reload}.sh`）：`QS_BIN` 环境变量 → `/opt/qs-rs/bin/qs`（`qs-rs-bin` AUR 包）→ `PATH` 中的 `qs-rs` → `PATH` 中的 `qs`。`nyxuri-shell` 启动时导出 `QS_BIN`，使 `lock-snapshot.sh` 与 `SystemIdentityService.qml` 继承同一运行时；检测到 `qs-rs` 时 `missing_nyxuri_shell_packages` 自动豁免 `quickshell` 与内置 `qt6-5compat`。
+- **双运行时 QML 兼容层**：
+  - `shell/commons/WindowCompat.qml`（封装纯 JS `lib/WindowCompat.js`，经 `qs.commons` 暴露）：`syncTransientParent(win, parentModal)` 上游写 `parentWindow`、`qs-rs` 写 `_backingWindow.transientParent`；`startSystemMove(win)` 上游调 `win.startSystemMove()`、`qs-rs` 调 `_backingWindow.startSystemMove()`。禁止声明式 `parentWindow:` 绑定与裸 `root.startSystemMove(`（`tests/shell/runtime/test_qs_rs_compat.py` 棘轮守门）。
+  - `IdleInhibitorService.qml`：首次抑制时惰性探测 `Quickshell.Wayland.IdleInhibitor`，缺失时不挂载空 `IdleInhibitorSurface`，改为在 `isInhibited && !CompositorDriver.fullscreenActive` 期间托管参数数组 `Process`（`systemd-inhibit --what=idle --who=nyxuri-shell ... sleep infinity`）。
+  - `CompositorBlurRegion.qml`：单次探测并缓存 `TransformWatcher` 可用性（`qs-rs` 的 `PendingRegion::watch()` 已沿父链监听几何/缩放/旋转/父节点变化）。
+- **离线全仓编译门禁**：`qs-rs -p shell check` 自动使用 `QT_QPA_PLATFORM=offscreen`（不创建 Wayland 窗口），可用于发版或升级运行时前校验全仓 `.qml`。
+
 ## 降级语义与 `qmldir` 规则
 
 - **降级语义**：能力全开、副作用明示。`off shell.lock` 后 idle 锁请求报失败横幅、无锁挂起直接执行；`off shell.wallpaper` 卸载壁纸视觉、合成器背景透出；基础域服务（通知接收、壁纸状态、主题管线输入）不随视觉单元卸载。第三方 `bar-widget` 插件禁用后条目保留在配置但不渲染（`BarWidgetRegistry.isAvailable`），卸载后 orphan 保留、重装恢复；无 compositor 规则命中时不挂任何驱动，bar/dock 等 UI 正常、compositor 设置/搜索隐藏、依赖合成器的模板不可用。

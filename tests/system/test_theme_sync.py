@@ -10,8 +10,13 @@ class TestThemeSync(unittest.TestCase):
     def setUp(self):
         self.ctx = TempEnv()
         self.ctx.__enter__()
+        runtime_dir = self.ctx.home / "runtime"
+        runtime_dir.mkdir(parents=True, exist_ok=True)
+        self.runtime_patcher = patch.dict(os.environ, {"XDG_RUNTIME_DIR": str(runtime_dir)})
+        self.runtime_patcher.start()
 
     def tearDown(self):
+        self.runtime_patcher.stop()
         self.ctx.__exit__()
 
     def test_sync_writes_both_gtk_settings_files(self):

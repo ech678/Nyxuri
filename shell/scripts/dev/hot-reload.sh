@@ -44,15 +44,37 @@ host_changed() {
     [ -n "$(find "$shell_dir" -path "$shell_dir/plugins" -prune -o -newer "$host_stamp" -print -quit 2>/dev/null)" ]
 }
 
-rescan_plugins() {
-    if [ "$dry_run" = "1" ]; then
-        echo "hot-reload: [dry-run] qs -p $shell_dir ipc call plugin rescan"
+resolve_qs_bin() {
+    if [ -n "${QS_BIN:-}" ] && [ -x "${QS_BIN}" ]; then
+        printf '%s' "${QS_BIN}"
+        return 0
+    fi
+    if [ -x /opt/qs-rs/bin/qs ]; then
+        printf '%s' /opt/qs-rs/bin/qs
+        return 0
+    fi
+    if command -v qs-rs >/dev/null 2>&1; then
+        command -v qs-rs
         return 0
     fi
     if command -v qs >/dev/null 2>&1; then
-        qs -p "$shell_dir" ipc call plugin rescan >/dev/null 2>&1 || echo "hot-reload: plugin rescan failed (is the shell running?)" >&2
+        command -v qs
+        return 0
+    fi
+    return 1
+}
+
+rescan_plugins() {
+    local qs_bin=""
+    qs_bin="$(resolve_qs_bin 2>/dev/null || true)"
+    if [ "$dry_run" = "1" ]; then
+        echo "hot-reload: [dry-run] ${qs_bin:-qs} -p $shell_dir ipc call plugin rescan"
+        return 0
+    fi
+    if [ -n "$qs_bin" ]; then
+        "$qs_bin" -p "$shell_dir" ipc call plugin rescan >/dev/null 2>&1 || echo "hot-reload: plugin rescan failed (is the shell running?)" >&2
     else
-        echo "hot-reload: qs not found; cannot trigger plugin rescan" >&2
+        echo "hot-reload: qs-rs/qs not found; cannot trigger plugin rescan" >&2
     fi
 }
 

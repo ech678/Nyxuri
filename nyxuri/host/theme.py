@@ -28,6 +28,7 @@ from nyxuri.system.compositors import detect_preferred_wm, get_compositor
 from nyxuri.system.shell_config import load_shell_config
 from nyxuri.state.store import active_shell
 from nyxuri.host import qsipc
+from nyxuri.host.shell_paths import resolve_qs_bin
 
 PROBE_TIMEOUT = 0.8
 GSETTINGS_TIMEOUT = 1.0
@@ -243,7 +244,7 @@ def nyxuri_shell_ipc(args: "list[str]", timeout: float = 1.5) -> "str | None":
         pass
     except (OSError, RuntimeError, ValueError):
         return None
-    qs_bin = shutil.which("qs")
+    qs_bin = resolve_qs_bin()
     if not qs_bin:
         return None
     res = timed_run([qs_bin, "-p", str(shell_dir), "ipc", "call", *args], timeout,

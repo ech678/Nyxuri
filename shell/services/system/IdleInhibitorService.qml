@@ -2,14 +2,15 @@
 // SPDX-License-Identifier: MIT
 //
 // Trimmed for Nyxuri: keeps multi-inhibitor tracking, optional timeout timer,
-// and native Wayland IdleInhibitor via IdleInhibitorSurface; trims out the
-// systemd-inhibit subprocess fallback (LIFE004) and syncs the manual toggle
-// with SessionState.idleInhibited.
+// and native Wayland IdleInhibitor via IdleInhibitorSurface; uses an argv-only
+// systemd-inhibit Process fallback when the runtime lacks native IdleInhibitor
+// (e.g. qs-rs), and syncs the manual toggle with SessionState.idleInhibited.
 
 pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import qs.commons.i18n
 import qs.services
@@ -23,7 +24,30 @@ Singleton {
     property var activeInhibitors: []
     property var timeout: null // in seconds
     property bool nativeInhibitorAvailable: true
+    property bool _nativeProbeDone: false
+    readonly property bool _fallbackActive: root._nativeProbeDone && !root.nativeInhibitorAvailable && root.isInhibited && !CompositorDriver.fullscreenActive
     readonly property bool surfaceLoaded: inhibitorSurfaceLoader.item !== null
+
+    function _ensureNativeProbe() {
+        if (root._nativeProbeDone)
+            return;
+        root._nativeProbeDone = true;
+        try {
+            const probe = Qt.createQmlObject(
+                'import QtQuick; import Quickshell.Wayland; IdleInhibitor { enabled: false }',
+                root,
+                "IdleInhibitorProbe"
+            );
+            if (probe) {
+                probe.destroy();
+                root.nativeInhibitorAvailable = true;
+                return;
+            }
+        } catch (e) {
+            console.info("IdleInhibitorService: native Wayland IdleInhibitor unavailable, using systemd-inhibit fallback");
+        }
+        root.nativeInhibitorAvailable = false;
+    }
 
     function addInhibitor(id, reason) {
         const key = String(id || "").trim();
@@ -55,6 +79,7 @@ Singleton {
         if (shouldInhibit === root.isInhibited)
             return;
         if (shouldInhibit) {
+            root._ensureNativeProbe();
             root.reason = newReason || root.reason;
             root.isInhibited = true;
             LogService.info("idle-inhibitor", "Started inhibition: " + root.reason);
@@ -150,7 +175,7 @@ Singleton {
 
     Loader {
         id: inhibitorSurfaceLoader
-        active: root.isInhibited && !CompositorDriver.fullscreenActive
+        active: root._nativeProbeDone && root.nativeInhibitorAvailable && root.isInhibited && !CompositorDriver.fullscreenActive
         sourceComponent: Item {
             id: inhibitorHost
             property var _inhibitor: null
@@ -187,6 +212,20 @@ Singleton {
         }
     }
 
+    Process {
+        id: systemdInhibitProcess
+        running: root._fallbackActive
+        command: [
+            "systemd-inhibit",
+            "--what=idle",
+            "--who=nyxuri-shell",
+            "--why=" + (root.reason || "Keep awake"),
+            "--mode=block",
+            "sleep",
+            "infinity"
+        ]
+    }
+
     Connections {
         target: SessionState
         function onIdleInhibitedChanged() {
@@ -203,6 +242,7 @@ Singleton {
 
     Component.onDestruction: {
         inhibitorTimeout.stop();
+        systemdInhibitProcess.running = false;
         root.activeInhibitors = [];
         root.isInhibited = false;
     }

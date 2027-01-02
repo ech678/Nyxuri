@@ -11,7 +11,19 @@ trap 'rm -rf -- "$snapshot_dir"' EXIT
 trap 'exit 1' HUP INT TERM
 export NYXURI_SNAPSHOT_OUTPUT="$output"
 export NYXURI_SNAPSHOT_PATH="$snapshot_dir/frame.bmp"
-timeout --kill-after=0.2s 1.5s quickshell --path "$script_dir/LockSnapshot.qml" >/dev/null
+qs_bin=""
+if [[ -n "${QS_BIN:-}" && -x "${QS_BIN}" ]]; then
+    qs_bin="${QS_BIN}"
+elif [[ -x /opt/qs-rs/bin/qs ]]; then
+    qs_bin=/opt/qs-rs/bin/qs
+elif command -v qs-rs >/dev/null 2>&1; then
+    qs_bin="$(command -v qs-rs)"
+elif command -v qs >/dev/null 2>&1; then
+    qs_bin="$(command -v qs)"
+else
+    qs_bin=quickshell
+fi
+timeout --kill-after=0.2s 1.5s "$qs_bin" --path "$script_dir/LockSnapshot.qml" >/dev/null
 [[ -s "$NYXURI_SNAPSHOT_PATH" ]]
 printf '%s\n' "$NYXURI_SNAPSHOT_PATH"
 IFS= read -r _release || true

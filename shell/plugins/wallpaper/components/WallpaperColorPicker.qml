@@ -21,6 +21,7 @@ Item {
     property bool requiresParentWindow: true
     property int sessionToken: 0
     property bool shouldBeVisible: false
+    onParentModalChanged: WindowCompat.syncTransientParent(window, root.parentModal)
     function showFor(target, output) {
         if (root.requiresParentWindow && !root.parentModal)
             return;
@@ -49,13 +50,14 @@ Item {
     }
     FloatingWindow {
         id: window
-        parentWindow: root.parentModal
         title: "nyxuri-control-center-color-picker"
         visible: root.shouldBeVisible
         color: "transparent"
         implicitWidth: 470
         implicitHeight: 650
         minimumSize: Qt.size(430, 610)
+        Component.onCompleted: Qt.callLater(() => WindowCompat.syncTransientParent(window, root.parentModal))
+        onVisibleChanged: if (visible) WindowCompat.syncTransientParent(window, root.parentModal)
         onClosed: root.close()
         Rectangle {
             id: background

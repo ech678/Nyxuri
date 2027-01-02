@@ -466,7 +466,7 @@ FloatingWindow {
                     acceptedButtons: Qt.LeftButton
                     onActiveChanged: {
                         if (active)
-                            root.startSystemMove();
+                            WindowCompat.startSystemMove(root);
                     }
                 }
             }
@@ -519,7 +519,7 @@ FloatingWindow {
                         acceptedButtons: Qt.LeftButton
                         onActiveChanged: {
                             if (active)
-                                root.startSystemMove();
+                                WindowCompat.startSystemMove(root);
                         }
                     }
                 }
@@ -577,7 +577,7 @@ FloatingWindow {
                             acceptedButtons: Qt.LeftButton
                             onActiveChanged: {
                                 if (active)
-                                    root.startSystemMove();
+                                    WindowCompat.startSystemMove(root);
                             }
                         }
 

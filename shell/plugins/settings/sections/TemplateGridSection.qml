@@ -806,7 +806,6 @@ ColumnLayout {
 
             FilePickerWindow {
                 parentModal: root.parentModal
-                parentWindow: root.parentModal
                 requiresParentWindow: true
                 selectionMode: FilePickerWindow.Files
                 nameFilters: ["*"]

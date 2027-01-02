@@ -7,6 +7,43 @@ from typing import Callable, Optional, Tuple
 
 from nyxuri.state.store import custom_shell_bin
 
+QS_RS_DEFAULT_BIN = Path("/opt/qs-rs/bin/qs")
+
+
+def is_qs_rs_bin(path: Optional[str]) -> bool:
+    """Return True when path refers to a qs-rs binary or bundled runtime."""
+    if not path:
+        return False
+    for candidate in (Path(path),):
+        if candidate.name == "qs-rs" or "qs-rs" in candidate.parts:
+            return True
+        try:
+            resolved = candidate.resolve()
+        except OSError:
+            continue
+        if resolved.name == "qs-rs" or "qs-rs" in resolved.parts:
+            return True
+    return False
+
+
+def resolve_qs_bin(
+    *,
+    which: Callable[[str], Optional[str]] = shutil.which,
+    qs_rs_bin: Optional[Path] = None,
+) -> Optional[str]:
+    """Resolve active runtime: QS_BIN -> /opt/qs-rs/bin/qs -> qs-rs -> qs."""
+    qs_override = os.environ.get("QS_BIN", "").strip()
+    if qs_override and os.path.isfile(qs_override) and os.access(qs_override, os.X_OK):
+        return qs_override
+    target_qs_rs = QS_RS_DEFAULT_BIN if qs_rs_bin is None else qs_rs_bin
+    if target_qs_rs.is_file() and os.access(target_qs_rs, os.X_OK):
+        return str(target_qs_rs)
+    for name in ("qs-rs", "qs"):
+        found = which(name)
+        if found and os.path.isfile(found) and os.access(found, os.X_OK):
+            return found
+    return None
+
 
 def find_default_custom_bin() -> str:
     """Discover default nyxuri-shell binary from repo or PATH."""
@@ -101,7 +138,7 @@ def _classify_shell_pid(pid: int, args: "list[str]", known_dirs: "set[Path]") ->
     cmd = " ".join(args)
     if any(bad in cmd for bad in ("nyxuri shell", "test_shell", "pytest", "shell_switcher")):
         return None
-    if prog in ("qs", "quickshell", "nyxuri-shell"):
+    if prog in ("qs", "qs-rs", "quickshell", "nyxuri-shell"):
         if any(sub in args for sub in ("ipc", "kill", "--stop", "--check-ready", "--status", "--stage")):
             return None
         if prog == "nyxuri-shell":
@@ -129,7 +166,7 @@ def probe_running_shells(
     my_pid = os.getpid()
     known_dirs = _known_shell_dirs(resolve_fn)
     candidate_pids = sorted(set(
-        find_fn("qs") + find_fn("quickshell") + find_fn("nyxuri-shell") + find_fn("noctalia")
+        find_fn("qs") + find_fn("qs-rs") + find_fn("quickshell") + find_fn("nyxuri-shell") + find_fn("noctalia")
     ))
     instances: "list[Tuple[str, int]]" = []
     for pid in candidate_pids:

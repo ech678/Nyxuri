@@ -23,6 +23,8 @@ Item {
     property bool surfaceReady: false
     property bool publishPending: false
     property bool destroying: false
+    property bool _transformWatcherChecked: false
+    property bool _transformWatcherSupported: true
     property var _regionObjects: []
     property var _subtractionRegionObjects: []
     property var _postSubtractionRegionObjects: []
@@ -259,19 +261,26 @@ Item {
     }
 
     function _createTransformWatcher(parent, itemA, itemB) {
+        if (root._transformWatcherChecked && !root._transformWatcherSupported)
+            return null;
         try {
             const w = Qt.createQmlObject(
                 'import QtQuick; import Quickshell; TransformWatcher {}',
                 parent,
                 "TransformWatcherDynamic"
             );
-            if (!w)
+            root._transformWatcherChecked = true;
+            if (!w) {
+                root._transformWatcherSupported = false;
                 return null;
+            }
             w.a = itemA;
             w.b = itemB;
             w.transformChanged.connect(() => root.publish());
             return w;
         } catch (e) {
+            root._transformWatcherChecked = true;
+            root._transformWatcherSupported = false;
             return null;
         }
     }

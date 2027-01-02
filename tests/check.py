@@ -9,8 +9,10 @@ Pure Python 3.11+ stdlib (zero pip dependencies). Run from repo root:
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -524,12 +526,63 @@ def handle_pre_tool(payload: dict) -> dict:
     return {}
 
 
+def _is_parallel_unittest_cmd(cmd: list[str]) -> bool:
+    return (
+        len(cmd) >= 11
+        and cmd[1:3] == ["-m", "unittest"]
+        and all(not arg.startswith("-") for arg in cmd[3:])
+    )
+
+
+def _run_parallel_unittest(
+    cmd: list[str],
+    repo_root: Path,
+    timeout: int,
+) -> tuple[bool, str]:
+    targets = cmd[3:]
+    workers = min(4, max(1, os.cpu_count() or 1), len(targets))
+    shards = [targets[i::workers] for i in range(workers)]
+    shard_cmds = [[cmd[0], "-m", "unittest", *shard] for shard in shards if shard]
+
+    def _run_one(shard_cmd: list[str]) -> tuple[bool, str]:
+        try:
+            proc = subprocess.run(
+                shard_cmd,
+                cwd=repo_root,
+                text=True,
+                capture_output=True,
+                timeout=timeout,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            return False, f"TIMEOUT ({timeout}s): {' '.join(cmd)}"
+        if proc.returncode != 0:
+            detail = (proc.stderr or proc.stdout or "").strip()
+            msg = f"FAILED ({proc.returncode}): {' '.join(shard_cmd)}"
+            if detail:
+                msg = f"{msg}\n{detail}"
+            return False, msg
+        return True, ""
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(shard_cmds)) as pool:
+        results = list(pool.map(_run_one, shard_cmds))
+    for ok, msg in results:
+        if not ok:
+            return False, msg
+    return True, ""
+
+
 def _run_command_list(
     commands: list[list[str]],
     repo_root: Path,
     timeout: int,
 ) -> tuple[bool, str]:
     for cmd in commands:
+        if _is_parallel_unittest_cmd(cmd):
+            ok, msg = _run_parallel_unittest(cmd, repo_root, timeout)
+            if not ok:
+                return False, msg
+            continue
         try:
             proc = subprocess.run(
                 cmd,

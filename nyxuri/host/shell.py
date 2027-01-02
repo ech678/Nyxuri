@@ -33,8 +33,10 @@ from nyxuri.host.shell_paths import (
     _shell_dir_from_bin,
     find_default_custom_bin,
     find_pids,
+    is_qs_rs_bin,
     probe_running_shells,
     resolve_custom_bin,
+    resolve_qs_bin,
     running_shell_dir,
     shell_ipc_dir,
 )
@@ -54,22 +56,23 @@ NYXURI_SHELL_PACKAGES = NYXURI_SHELL_REQUIRED_PACKAGES + NYXURI_SHELL_OPTIONAL_P
 
 
 def _has_qs_runtime() -> bool:
-    """Return True when qs (or a QS_BIN override such as qs-rs) is executable."""
-    qs_override = os.environ.get("QS_BIN", "").strip()
-    if qs_override and os.path.isfile(qs_override) and os.access(qs_override, os.X_OK):
-        return True
-    return shutil.which("qs") is not None
+    """Return True when qs-rs, qs, or a QS_BIN override is executable."""
+    return resolve_qs_bin() is not None
 
 
 def missing_nyxuri_shell_packages(*, include_optional: bool = False) -> list[str]:
     """Return missing runtime packages required by the experimental Nyxuri Shell."""
     probe = pkg.DependencyProbe()
     targets = NYXURI_SHELL_PACKAGES if include_optional else NYXURI_SHELL_REQUIRED_PACKAGES
+    qs_bin = resolve_qs_bin()
     qs_override = os.environ.get("QS_BIN", "").strip()
     has_qs_override = bool(qs_override and os.path.isfile(qs_override) and os.access(qs_override, os.X_OK))
+    using_qs_rs = is_qs_rs_bin(qs_bin)
     missing: list[str] = []
     for pkg_name in targets:
-        if pkg_name == "quickshell" and has_qs_override:
+        if pkg_name == "quickshell" and (has_qs_override or using_qs_rs):
+            continue
+        if pkg_name == "qt6-5compat" and using_qs_rs:
             continue
         if not probe.installed(pkg_name):
             missing.append(pkg_name)
@@ -105,7 +108,7 @@ def preflight_shell(target: str, bin_path: Optional[str] = None) -> Tuple[bool, 
     if not os.access(resolved, os.X_OK):
         return False, resolved, f"Nyxuri Shell binary is not executable: {resolved}"
     if os.path.basename(resolved) == "nyxuri-shell" and not _has_qs_runtime():
-        return False, resolved, "Executable 'qs' (quickshell) not found in PATH; install quickshell or set QS_BIN"
+        return False, resolved, "Executable 'qs-rs'/'qs' not found; install qs-rs-bin or quickshell, or set QS_BIN"
 
     return True, resolved, ""
 
@@ -437,13 +440,14 @@ def _ipc_call_direct(shell_dir: Path, args: "list[str]", timeout: float) -> Opti
     except qsipc.Failed:
         return None
     except qsipc.Unavailable as exc:
-        if "no live instance" in str(exc):
+        message = str(exc)
+        if "no live instance" in message or "No such file or directory" in message:
             return None
     except qsipc.Fallback:
         pass
     except (OSError, RuntimeError, ValueError):
         return None
-    qs_bin = shutil.which("qs")
+    qs_bin = resolve_qs_bin()
     if not qs_bin:
         return None
     try:
@@ -639,15 +643,17 @@ def is_shell_locked(shell_name: str, bin_path: str = "") -> bool:
                 pass
             else:
                 return value.strip().lower() in ("true", "1", "locked")
-            try:
-                res = run_cmd(
-                    ["qs", "-p", str(shell_dir), "ipc", "call", "lock", "isLocked"],
-                    timeout=1.0, capture_output=True, text=True, check=False,
-                )
-                if res.returncode == 0 and res.stdout.strip().lower() in ("true", "1", "locked"):
-                    return True
-            except (OSError, subprocess.SubprocessError):
-                pass
+            qs_bin = resolve_qs_bin()
+            if qs_bin:
+                try:
+                    res = run_cmd(
+                        [qs_bin, "-p", str(shell_dir), "ipc", "call", "lock", "isLocked"],
+                        timeout=1.0, capture_output=True, text=True, check=False,
+                    )
+                    if res.returncode == 0 and res.stdout.strip().lower() in ("true", "1", "locked"):
+                        return True
+                except (OSError, subprocess.SubprocessError):
+                    pass
     elif norm == "noctalia":
         try:
             res = run_cmd(

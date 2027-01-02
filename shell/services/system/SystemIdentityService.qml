@@ -132,10 +132,16 @@ Singleton {
         if (root._versionProbeStarted)
             return;
         root._versionProbeStarted = true;
-        root._versionHandle = CommandRunner.run(["quickshell", "--version"], {}, result => {
+        const runtimeBin = String(Quickshell.env("QS_BIN") || "").trim() || "quickshell";
+        root._versionHandle = CommandRunner.run([runtimeBin, "--version"], {}, result => {
             root._versionHandle = null;
-            if (result.exitCode === 0)
-                root.quickshellVersion = String(result.stdout).trim().split(/\s+/)[1] || "";
+            if (result.exitCode === 0) {
+                const raw = String(result.stdout || "").trim();
+                const qsRsMatch = raw.match(/distributed by\s+qs-rs\s+([^\s),]+)/i);
+                root.quickshellVersion = qsRsMatch
+                    ? ("qs-rs " + qsRsMatch[1])
+                    : (raw.split(/\s+/)[1] || "").replace(/,$/, "");
+            }
         });
     }
 

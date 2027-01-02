@@ -675,10 +675,11 @@ class TestShellHostIntegration(IsolatedCase):
                      patch("nyxuri.system.proc.subprocess.run") as run:
                     run.return_value = MagicMock(returncode=0, stdout="true\n")
                     self.assertTrue(is_shell_locked("nyxuri-shell", binary))
-                run.assert_called_once_with(
-                    ["qs", "-p", str(shell_dir), "ipc", "call", "lock", "isLocked"],
-                    timeout=1.0, capture_output=True, text=True, check=False,
-                )
+                run.assert_called_once()
+                args, kwargs = run.call_args
+                self.assertEqual(args[0][1:], ["-p", str(shell_dir), "ipc", "call", "lock", "isLocked"])
+                self.assertTrue(args[0][0].endswith(("qs", "qs-rs")), args[0][0])
+                self.assertEqual(kwargs, {"timeout": 1.0, "capture_output": True, "text": True, "check": False})
 
     def test_is_shell_locked_returns_false_when_both_paths_fail(self):
         from nyxuri.host.shell import is_shell_locked
@@ -705,7 +706,7 @@ class TestLauncherIntegration(IsolatedCase):
             "ipc call super-key down",
             "ipc call super-key up",
             "ipc call shell isReady",
-            'exec qs -p "${SHELL_DIR}" --no-duplicate "$@"',
+            'exec "${QS_BIN}" -p "${SHELL_DIR}" --no-duplicate "$@"',
             "check-ready)",
             "stage)",
             "status)",
@@ -714,7 +715,7 @@ class TestLauncherIntegration(IsolatedCase):
             self.assertIn(token, launcher)
         host = SHELL_HOST.read_text(encoding="utf-8")
         self.assertIn('qsipc.exchange(str(shell_dir), "lock", "isLocked", timeout=1.0)', host)
-        self.assertIn('["qs", "-p", str(shell_dir), "ipc", "call", "lock", "isLocked"]', host)
+        self.assertIn('[qs_bin, "-p", str(shell_dir), "ipc", "call", "lock", "isLocked"]', host)
 
     def test_direct_ipc_success_skips_qs_and_preserves_arguments(self):
         with LauncherHarness() as harness:
