@@ -6,8 +6,15 @@ from typing import Any, List, Optional, Tuple
 from textual.content import Content
 from textual.widgets import Static
 
+from nyxuri import ops
+from nyxuri.deploy import catalog
+from nyxuri.deploy.deploy import discover_config_items
+from nyxuri.host.uninstall import _build_uninstall_entries, uninstall_nyxuri
+from nyxuri.state import store
+from nyxuri.system import ask
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import display_width, truncate_display
+from nyxuri.tui.theme import plain
 from nyxuri.tui.widgets import SpineList
 
 
@@ -120,37 +127,86 @@ class SystemDiagMixin:
         self.run_worker(self._load_doctor_worker, thread=True, exit_on_error=False)
 
     def _load_doctor_worker(self) -> None:
-        from nyxuri.deploy import engine
-        from nyxuri.state import store
+        doc = ops.doctor_quick_snapshot()
+        sh_snap = doc["shell"] if isinstance(doc.get("shell"), dict) else {}
+        synced = int(doc.get("synced") or 0)
+        drifted = list(doc.get("drifted") or [])
+        ghosts = list(doc.get("ghosts") or [])
+        residues = list(doc.get("residues") or [])
+        core_missing = list(doc.get("core_missing") or [])
 
-        rows: List[Tuple[str, str, str]] = []
-        try:
-            audit = engine.audit_plugins()
-        except (OSError, ValueError, KeyError, TypeError, RuntimeError):
-            audit = {}
-        synced = sum(1 for v in audit.values() if v == "Synced")
-        drifted = [k for k, v in sorted(audit.items()) if v == "Drifted"]
-        ghosts = [k for k, v in sorted(audit.items()) if v == "Ghost"]
-        sum_parts: List[Any] = [(f"{synced} {msg('tui_ws_audit_synced')}", "$nyx-dim")]
+        sum_parts: List[Any] = []
+        has_issues = bool(
+            drifted or ghosts or residues or core_missing
+            or sh_snap.get("status") != "ok" or sh_snap.get("missing_shell_pkgs")
+        )
+        if synced > 0:
+            sum_parts.append((f"{synced} {msg('tui_ws_audit_synced')}", "$nyx-dim"))
+        elif not has_issues:
+            sum_parts.append((msg("tui_doc_all_ok"), "$success"))
+
+        def _sep() -> None:
+            if sum_parts:
+                sum_parts.append("   ")
+
         if drifted:
-            sum_parts.extend(["   ", (msg("tui_doc_summary_drifted", len(drifted)), "$warning")])
+            _sep()
+            sum_parts.append((msg("tui_doc_summary_drifted", len(drifted)), "$warning"))
         if ghosts:
-            sum_parts.extend(["   ", (msg("tui_doc_summary_ghost", len(ghosts)), "$warning")])
+            _sep()
+            sum_parts.append((msg("tui_doc_summary_ghost", len(ghosts)), "$warning"))
+        if residues:
+            _sep()
+            sum_parts.append((msg("tui_doc_summary_residue", len(residues)), "$warning"))
+        if has_issues:
+            _sep()
+            sum_parts.append((msg("tui_doc_fix_hint"), "$nyx-dim"))
         summary = Content.assemble(*sum_parts)
-        if drifted or ghosts:
-            for uid in drifted:
-                rows.append(("warn", uid, msg("tui_ws_audit_drifted")))
-            for uid in ghosts:
-                rows.append(("warn", uid, msg("tui_ws_audit_ghost")))
+
+        rows: List[Tuple[str, str, str, str]] = []
+        comp = str(doc.get("compositor") or "")
+        rows.append(
+            ("ok", msg("tui_doc_comp"), comp, "")
+            if comp
+            else ("warn", msg("tui_doc_comp"), msg("tui_doc_comp_none"), "full")
+        )
+
+        sh_name = str(sh_snap.get("active") or "nyxuri-shell")
+        sh_run = str(sh_snap.get("running_name") or "none")
+        sh_status = str(sh_snap.get("status") or "ok")
+        sh_det = f"{sh_name} ({plain(msg('running')).strip('[]') if sh_run == sh_name else sh_run})"
+        rows.append(("ok" if sh_status == "ok" else "warn", msg("tui_ov_shell"), sh_det, "shell"))
+
+        if sh_name == "nyxuri-shell":
+            rt = str(sh_snap.get("qs_runtime") or "missing")
+            if rt == "qs-rs":
+                rows.append(("ok", msg("tui_doc_shell_rt"), "qs-rs", "shell"))
+            elif rt == "quickshell":
+                rows.append(("warn", msg("tui_doc_shell_rt"), msg("tui_shell_modal_qs_fallback"), "install_qs"))
+            else:
+                rows.append(("warn", msg("tui_doc_shell_rt"), msg("tui_shell_modal_qs_missing"), "install_qs"))
+            sh_miss = list(sh_snap.get("missing_shell_pkgs") or [])
+            if sh_miss:
+                rows.append(("warn", msg("tui_doc_shell_deps"), ", ".join(sh_miss), "install_qs"))
+
+        if core_missing:
+            rows.append(("warn", msg("tui_doc_core_deps"), msg("tui_doc_missing_n", len(core_missing)), "deps"))
         else:
-            rows.append(("ok", msg("tui_doc_plugins"), f"{synced} {msg('tui_ws_audit_synced')}"))
-        rows.append(("ok", msg("tui_ov_shell"), store.active_shell()))
+            rows.append(("ok", msg("tui_doc_core_deps"), msg("tui_doc_all_ok"), ""))
+
+        for uid in drifted:
+            rows.append(("warn", uid, msg("tui_ws_audit_drifted"), "plugins"))
+        for uid in ghosts:
+            rows.append(("warn", uid, msg("tui_ws_audit_ghost"), "plugins"))
+        for uid in residues:
+            rows.append(("warn", uid, msg("tui_state_residue"), "plugins"))
+
         try:
             self.app.call_from_thread(self._apply_doctor, rows, summary)
         except RuntimeError:
             pass
 
-    def _apply_doctor(self, rows: List[Tuple[str, str, str]], summary: Optional[Content] = None) -> None:
+    def _apply_doctor(self, rows: List[Tuple[str, str, str, str]], summary: Optional[Content] = None) -> None:
         if not self.is_attached:
             return
         self._doc_loading = False
@@ -167,8 +223,8 @@ class SystemDiagMixin:
         self.query_one("#sys-doc-head", Static).update(self._doc_summary)
         cw = self._content_width()
         rendered: List[Content] = []
-        for k, lbl, det in self._doc_rows:
-            mark = ("✓ ", "$success") if k == "ok" else ("! ", "$warning")
+        for k, lbl, det, _act in self._doc_rows:
+            mark = ("✓ ", "$success") if k == "ok" else ("· ", "$warning")
             det_w = display_width(det)
             lbl_str = truncate_display(lbl, max(8, cw - 2 - det_w - 2))
             gap = max(2, cw - 2 - display_width(lbl_str) - det_w)
@@ -177,6 +233,42 @@ class SystemDiagMixin:
         lst.set_items(rendered, (), 0)
         if self._active_sub == "doctor" and self._pane_focus == "content":
             lst.focus()
+
+    def doctor_activate(self) -> None:
+        if self._busy or not self._doc_rows:
+            return
+        idx = self.query_one("#sys-doc-list", SpineList).highlighted
+        if idx is None or not (0 <= idx < len(self._doc_rows)):
+            self.doctor_full()
+            return
+        action = self._doc_rows[idx][3]
+        if action == "install_qs":
+            from nyxuri.tui.flows.install import _ensure_nyxuri_shell_deps_tui
+
+            def _fix_qs() -> None:
+                _ensure_nyxuri_shell_deps_tui(self.session)
+                self._doc_loaded = False
+                self.post_refresh(self._start_load_doctor)
+
+            self.run_bg(_fix_qs)
+        elif action == "shell":
+            from nyxuri.tui.flows.ops import shell
+
+            def _fix_shell() -> None:
+                shell(self.session)
+                self._doc_loaded = False
+                self.post_refresh(self._start_load_doctor)
+
+            self.run_bg(_fix_shell)
+        elif action == "deps":
+            self._switch_sub("deps", immediate=True)
+            self._focus_content()
+        elif action == "plugins":
+            ws = self.screen
+            if hasattr(ws, "switch_to"):
+                ws.switch_to("plugins", initial_tab="attention")
+        else:
+            self.doctor_full()
 
     def doctor_full(self) -> None:
         if self._busy:
@@ -194,15 +286,69 @@ class SystemDiagMixin:
 
     # --- 6. Uninstall ---------------------------------------------------------
 
+    def _collect_uninstall_targets(self) -> Tuple[List[str], List[str], List[Any]]:
+        items = discover_config_items()
+        enabled_hooked: List[str] = []
+        for uid in catalog.plugin_ids():
+            if (store.get_plugin(uid) or {}).get("state") != "enabled":
+                continue
+            try:
+                m = catalog.load_plugin(uid)
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+            if m.post_install or m.post_remove:
+                enabled_hooked.append(uid)
+        return items, enabled_hooked, _build_uninstall_entries(items, enabled_hooked)
+
     def run_uninstall(self, index: int) -> None:
         if self._busy or index not in (0, 1):
             return
 
         def _work() -> None:
-            from nyxuri.host import uninstall_nyxuri
-            from nyxuri.tui.flows.core import run_outcome_task
+            from nyxuri.tui.flows.core import Cancelled, run_outcome_task
 
-            run_outcome_task(self.session, msg("tui_uninstall_title"), uninstall_nyxuri, "" if index == 0 else "all")
+            _items, hooked, entries = self._collect_uninstall_targets()
+            if index == 1:
+                chosen_keys = [e.key for e in entries if not e.is_separator]
+                ctx = [msg("tui_uninstall_no_pkgs"), msg("tui_uninstall_no_archive_note")]
+            else:
+                chk = ask.CheckboxList("uninstall_title", entries)
+                picked = self.session.backend.checklist(chk)
+                if self.session.backend.cancelled:
+                    self.session.backend.cancelled = False
+                    raise Cancelled
+                if not picked:
+                    return
+                chosen_keys = list(picked)
+                ctx = [msg("tui_uninstall_no_pkgs"), msg("tui_uninstall_archive_note")]
+
+            need_sudo = any(
+                f"plugin:{uid}" in chosen_keys and (
+                    catalog.load_plugin(uid).requires_root or bool(catalog.load_plugin(uid).system_paths)
+                )
+                for uid in hooked
+            )
+            if need_sudo:
+                ctx.append(msg("tui_uninstall_sudo_note"))
+
+            if self.session.confirm(
+                [msg("tui_uninstall_confirm_body", len(chosen_keys))],
+                [msg("tui_choice_cancel"), msg("tui_uninstall_confirm_go")],
+                default=0,
+                context=ctx,
+            ) != 1:
+                return
+            if need_sudo and not self.session.backend.ensure_sudo():
+                return
+
+            run_outcome_task(
+                self.session,
+                msg("tui_uninstall_title"),
+                lambda: uninstall_nyxuri(
+                    "" if index == 0 else "all",
+                    selected_override=(set(chosen_keys), index == 0),
+                ),
+            )
             self.session.invalidate_workshop()
             if self.on_changed:
                 try:

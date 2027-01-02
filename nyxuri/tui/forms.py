@@ -7,9 +7,11 @@ from textual.containers import Horizontal, Vertical
 from textual.content import Content
 from textual.widgets import Input, OptionList, Static
 
+from nyxuri.system.compositors import COMPOSITORS, ordered_compositors
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import display_width, truncate_display
 from nyxuri.tui.screens import CANCEL
+from nyxuri.tui.theme import FORMS_LEFT_W, SPLIT_GAP, STAGE_W
 from nyxuri.tui.widgets import SpineList
 from nyxuri.tui.forms_model import FormsCacheMixin, _active_forms_map, _discover_form_apps
 
@@ -39,13 +41,13 @@ class FormsPane(FormsCacheMixin, Vertical):
         self._slot_active_cache: Dict[Tuple[str, str], str] = {}
         self._meta_cache: Dict[Tuple[str, str], object] = {}
         self._expanded_slots: Set[Tuple[str, str]] = set()
-        self._visible_apps: List[str] = list(self.apps)
+        self._visible_apps: List[str] = self._ordered_apps(list(self.apps))
         self._right_entries: List[dict] = []
         self._right_headers: List[int] = []
         self._right_spacers: List[int] = []
         self._active_pane: str = "items" if (initial_app and initial_app in self.apps) else "apps"
         self._current_app: Optional[str] = (
-            initial_app if initial_app in self.apps else (self.apps[0] if self.apps else None)
+            initial_app if initial_app in self.apps else (self._visible_apps[0] if self._visible_apps else None)
         )
         self._filtering = False
         self._filter_query = ""
@@ -58,8 +60,8 @@ class FormsPane(FormsCacheMixin, Vertical):
                 return max(24, w - 4)
             if w < 88:
                 return 24
-            return 28
-        return 28
+            return FORMS_LEFT_W - 2
+        return FORMS_LEFT_W - 2
 
     def _right_content_width(self) -> int:
         if self.is_attached and self.app.size.width:
@@ -68,17 +70,29 @@ class FormsPane(FormsCacheMixin, Vertical):
                 return max(26, w - 4)
             if w < 88:
                 return max(30, w - 4 - 26 - 4 - 2)
-            return 54
-        return 54
+            return STAGE_W - FORMS_LEFT_W - SPLIT_GAP - 2
+        return STAGE_W - FORMS_LEFT_W - SPLIT_GAP - 2
 
     def _left_head_text(self) -> str:
         if not self._visible_apps:
             return msg("tui_ws_group_apps")
         return f"{msg('tui_ws_group_apps')} {len(self._visible_apps)}"
 
+    def _has_options(self, app: str) -> bool:
+        return len(self._get_forms(app)) > 1 or bool(self._get_slots(app))
+
+    def _ordered_apps(self, apps: List[str]) -> List[str]:
+        comp_order = {c.id: idx for idx, c in enumerate(ordered_compositors())}
+        switchable = sorted(
+            (a for a in apps if self._has_options(a)),
+            key=lambda a: (0 if a in COMPOSITORS else 1, comp_order.get(a, 99), a),
+        )
+        single = sorted(a for a in apps if not self._has_options(a))
+        return switchable + single
+
     def _app_row(self, app: str) -> Content:
         active = self._active_map.get(app, "default")
-        has_options = len(self._get_forms(app)) > 1 or bool(self._get_slots(app))
+        has_options = self._has_options(app)
         total_w = self._left_content_width()
         if active and active != "default":
             tag = truncate_display(active, max(6, total_w - 8))
@@ -91,6 +105,9 @@ class FormsPane(FormsCacheMixin, Vertical):
 
 
     def compose(self) -> ComposeResult:
+        self._visible_apps = self._ordered_apps(self._visible_apps)
+        if self._current_app not in self._visible_apps:
+            self._current_app = self._visible_apps[0] if self._visible_apps else None
         app_rows = [self._app_row(a) for a in self._visible_apps]
         right_rows, right_headers, right_spacers = self._build_right(self._current_app)
         yield Static("", classes="optical-top")
@@ -219,7 +236,8 @@ class FormsPane(FormsCacheMixin, Vertical):
 
     def _rebuild_apps(self, focus_app: Optional[str] = None) -> None:
         needle = self._filter_query.strip().casefold()
-        self._visible_apps = [a for a in self.apps if not needle or needle in a.casefold()]
+        filtered = [a for a in self.apps if not needle or needle in a.casefold()]
+        self._visible_apps = self._ordered_apps(filtered)
         self.query_one("#forms-left-head", Static).update(self._left_head_text())
         apps_list = self.query_one("#forms-apps", SpineList)
         if not self._visible_apps:

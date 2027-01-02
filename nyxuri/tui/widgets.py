@@ -11,6 +11,7 @@ from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 
 from nyxuri.system.width import display_width
+from nyxuri.tui.theme import RAIL_ACTIVE, RAIL_IDLE
 
 
 from nyxuri.tui.progress_widgets import (
@@ -23,11 +24,46 @@ from nyxuri.tui.progress_widgets import (
     mark_text,
 )
 
+
+def _bold_default_spans(line: Content, style: str = "$foreground bold") -> Content:
+    """Apply bold foreground ONLY to unstyled primary spans, keeping dim/semantic spans crisp."""
+    plain_txt = line.plain
+    if not plain_txt:
+        return line
+    if not line.spans:
+        return Content.styled(plain_txt, style)
+    n = len(plain_txt)
+    covered = sorted((max(0, s.start), min(n, s.end), s.style) for s in line.spans if s.end > s.start)
+    parts: List[Any] = []
+    pos = 0
+    for start, end, sp_style in covered:
+        if start > pos:
+            parts.append((plain_txt[pos:start], style))
+        parts.append((plain_txt[start:end], sp_style))
+        pos = max(pos, end)
+    if pos < n:
+        parts.append((plain_txt[pos:n], style))
+    return Content.assemble(*parts)
+
+
+def _prefix_spine_lines(body: Content, rail: str, rail_style: str, *, bold_primary: bool = False) -> Content:
+    """Prepend a collinear vertical rail glyph to every line of a single- or multi-line row."""
+    lines = body.split("\n")
+    parts: List[Any] = []
+    for i, ln in enumerate(lines):
+        if i:
+            parts.append("\n")
+        parts.append((rail, rail_style))
+        parts.append(_bold_default_spans(ln) if bold_primary else ln)
+    return Content.assemble(*parts)
+
+
 class SpineList(OptionList):
-    """Borderless OptionList anchored by a quiet uniform vertical left spine (│).
+    """Borderless OptionList anchored by a quiet uniform vertical left spine (│ / ┃).
 
     Header rows and blank spacer rows carry no spine so sections breathe cleanly.
-    When the list loses focus, the active accent │ softens back to dim │.
+    Focused rows swap dim │ for collinear heavy accent ┃ and bold only the primary label.
+    Multi-line Content rows keep the vertical spine unbroken across every line.
     """
 
     def __init__(
@@ -98,11 +134,10 @@ class SpineList(OptionList):
             return self._rows[index]
         is_focused_active = self._is_active_focus or not self._dim_on_blur
         if focused and is_focused_active:
-            return Content.assemble(("│ ", "$accent"), self._rows[index])
+            return _prefix_spine_lines(self._rows[index], RAIL_ACTIVE, "$accent", bold_primary=True)
         if self._persist_active and index == self._active_index:
-            body = Content.styled(self._rows[index].plain, "$foreground bold") if not self._rows[index].spans else self._rows[index]
-            return Content.assemble(("│ ", "$nyx-dim"), body)
-        return Content.assemble(("│ ", "$nyx-dim"), self._rows[index])
+            return _prefix_spine_lines(self._rows[index], RAIL_IDLE, "$nyx-dim", bold_primary=True)
+        return _prefix_spine_lines(self._rows[index], RAIL_IDLE, "$nyx-dim", bold_primary=False)
 
     def set_active_index(self, index: Optional[int]) -> None:
         old = self._active_index
@@ -136,6 +171,11 @@ class SpineList(OptionList):
         self.add_options(self._build_options(focus))
         if focus is not None:
             self.highlighted = focus
+
+    def on_mount(self) -> None:
+        if self._dim_on_blur:
+            self._is_active_focus = self.has_focus
+            self._refresh_focus_row()
 
     def _refresh_focus_row(self) -> None:
         idx = self.highlighted
@@ -235,10 +275,10 @@ class FilterStrip(Horizontal):
     def _render_item(self, label: str, count: int, is_active: bool) -> Content:
         if count == 0:
             if is_active:
-                return Content.styled(label, "$foreground bold underline")
+                return Content.styled(label, "$foreground bold")
             return Content.styled(label, "$nyx-dim")
         if is_active:
-            return Content.assemble((f"{label} ", "$foreground bold underline"), (str(count), "$accent bold underline"))
+            return Content.assemble((f"{label} ", "$foreground bold"), (str(count), "$accent bold"))
         return Content.assemble((f"{label} ", "$nyx-dim"), (str(count), "$nyx-dim"))
 
     def compose(self) -> ComposeResult:
@@ -268,7 +308,7 @@ class FilterStrip(Horizontal):
 
 
 class ToastFooter(Horizontal):
-    """Quiet bottom bar: 180ms-gated spinner + 2.5s auto-fading toast left, faint hint right."""
+    """Optically centered bottom bar: quiet hint swaps in-place to 180ms spinner or 2.5s toast."""
 
     def __init__(self, hint: str = "?", **kwargs: Any) -> None:
         super().__init__(**kwargs)
@@ -302,6 +342,7 @@ class ToastFooter(Horizontal):
         self._stop_timers()
         self._spin_label = label
         if self.is_mounted:
+            self.remove_class("has-toast")
             self.query_one("#toast-text", Static).update("")
         self._spin_delay_timer = self.set_timer(0.18, self._start_spin)
 
@@ -316,12 +357,13 @@ class ToastFooter(Horizontal):
             return
         frame = SPINNER[self._frame % len(SPINNER)]
         self._frame += 1
+        self.add_class("has-toast")
         self.query_one("#toast-text", Static).update(
             Content.assemble((frame, "$accent"), " ", (self._spin_label, "$nyx-dim"))
         )
 
     def show_toast(self, kind: str, text: str, duration: float = 2.5) -> None:
-        """Display a quiet transient status message on the bottom left."""
+        """Display a quiet centered transient status message replacing the hint."""
         self._stop_timers()
         if not self.is_mounted:
             return
@@ -331,6 +373,7 @@ class ToastFooter(Horizontal):
             " ",
             (text, "$foreground" if kind in ("ok", "warn", "fail") else "$nyx-dim"),
         )
+        self.add_class("has-toast")
         self.query_one("#toast-text", Static).update(msg_content)
         if duration > 0:
             self._clear_timer = self.set_timer(duration, self.clear_toast)
@@ -338,6 +381,7 @@ class ToastFooter(Horizontal):
     def clear_toast(self) -> None:
         self._stop_timers()
         if self.is_mounted:
+            self.remove_class("has-toast")
             self.query_one("#toast-text", Static).update("")
 
     def cancel_inline(self) -> None:
@@ -350,4 +394,5 @@ class ToastFooter(Horizontal):
                 setattr(self, attr, None)
         self._spin_active = False
         if had_spinner and self._clear_timer is None and self.is_mounted:
+            self.remove_class("has-toast")
             self.query_one("#toast-text", Static).update("")

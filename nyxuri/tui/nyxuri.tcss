@@ -42,17 +42,22 @@ ModalScreen.-short {
 #welcome-stage {
     width: 72;
     max-width: 100%;
-    height: 1fr;
+    height: auto;
+    max-height: 100%;
     background: $background;
 }
 
+WelcomeScreen {
+    align: center middle;
+}
+
 .optical-top {
-    height: 4fr;
+    height: 1fr;
     min-height: 0;
 }
 
 .optical-bottom {
-    height: 5fr;
+    height: 1fr;
     min-height: 0;
 }
 
@@ -66,11 +71,11 @@ Screen.-short .optical-bottom {
 Wordmark {
     height: auto;
     width: 100%;
-    margin-bottom: 2;
+    margin-bottom: 1;
 }
 
 Screen.-tall Wordmark {
-    margin-bottom: 3;
+    margin-bottom: 1;
 }
 
 Screen.-short Wordmark {
@@ -160,6 +165,13 @@ OverviewPane {
     align: center top;
 }
 
+#overview-pulse {
+    width: 100%;
+    text-align: center;
+    color: $nyx-dim;
+    margin-bottom: 1;
+}
+
 #overview-list-center,
 #welcome-list-center {
     width: 100%;
@@ -168,7 +180,7 @@ OverviewPane {
 }
 
 #overview-list-wrap {
-    width: 46;
+    width: 40;
     max-width: 100%;
     height: auto;
     max-height: 1fr;
@@ -208,7 +220,7 @@ FilterStrip .filter-item {
 }
 
 Screen.-narrow FilterStrip .filter-item {
-    padding: 0 2 0 0;
+    padding: 0 1 0 0;
 }
 
 FilterStrip .filter-item:hover {
@@ -217,10 +229,10 @@ FilterStrip .filter-item:hover {
 
 FilterStrip .filter-item.is-active {
     color: $foreground;
-    text-style: bold underline;
+    text-style: bold;
 }
 
-/* --- SpineList (borderless OptionList with uniform │ left spine) --- */
+/* --- SpineList (borderless OptionList with uniform │ / ┃ left spine) --- */
 
 SpineList {
     height: auto;
@@ -231,11 +243,6 @@ SpineList {
     scrollbar-size: 0 0;
     text-wrap: nowrap;
     text-overflow: ellipsis;
-}
-
-#welcome-list,
-#overview-list {
-    scrollbar-size: 0 0;
 }
 
 SpineList:focus {
@@ -253,7 +260,7 @@ SpineList:focus > .option-list--option-highlighted {
 SpineList > .option-list--option-highlighted,
 SpineList:focus > .option-list--option-highlighted {
     color: $foreground;
-    text-style: bold;
+    text-style: none;
 }
 
 SpineList > .option-list--option-hover {
@@ -315,14 +322,14 @@ Screen.-short .pane-head {
     width: 1fr;
     height: 1fr;
     background: $background;
-    padding-left: 6;
+    padding-left: 12;
 }
 
 Screen.-compact .right-pane {
     padding-left: 4;
 }
 
-/* Plugins pane proportions (92 = 44 + 6 + 42) */
+/* Plugins pane proportions (92 = 28 + 12 + 52) */
 PluginsPane {
     width: 100%;
     height: 1fr;
@@ -334,8 +341,8 @@ PluginsPane {
 }
 
 #plugins-left {
-    width: 44;
-    min-width: 32;
+    width: 28;
+    min-width: 26;
     padding-right: 0;
 }
 
@@ -348,7 +355,8 @@ PluginsPane {
 #plugins-inspector {
     width: 1fr;
     height: 1fr;
-    padding-left: 6;
+    padding-left: 12;
+    padding-top: 1;
 }
 
 #plugins-inspector-body {
@@ -452,7 +460,7 @@ Screen.-narrow #plugins-compact-detail {
     display: block;
 }
 
-/* Forms pane proportions (92 = 30 + 6 + 56) */
+/* Forms pane proportions (92 = 30 + 12 + 50) */
 FormsPane {
     width: 100%;
     height: 1fr;
@@ -476,7 +484,7 @@ Screen.-compact #forms-left {
 }
 
 #forms-right {
-    padding-left: 6;
+    padding-left: 12;
 }
 
 Screen.-compact #forms-right {
@@ -509,7 +517,7 @@ Screen.-narrow #forms-right {
     padding-top: 0;
 }
 
-/* System pane proportions (92 = 18 + 6 + 68) */
+/* System pane proportions (92 = 18 + 12 + 62) */
 SystemPane {
     width: 100%;
     height: 1fr;
@@ -544,7 +552,7 @@ Screen.-compact #sys-rail {
 #sys-content {
     width: 1fr;
     height: 1fr;
-    padding-left: 6;
+    padding-left: 12;
 }
 
 Screen.-compact #sys-content {
@@ -760,54 +768,53 @@ Input:focus {
     display: block;
 }
 
-/* --- Welcome Screen (borderless, centered plush wordmark + left spine) --- */
+/* --- Welcome Screen (editorial launch poster: wordmark + README slogan + clean spine choices) --- */
 
-#welcome-env {
+#welcome-tagline {
+    width: 100%;
+    text-align: center;
+    color: $foreground;
+    margin-bottom: 0;
+}
+
+#welcome-yukkuri {
     width: 100%;
     text-align: center;
     color: $nyx-dim;
+    text-style: italic;
     margin-bottom: 2;
 }
 
-Screen.-tall #welcome-env {
-    margin-bottom: 3;
-}
-
-Screen.-short #welcome-env {
+WelcomeScreen Wordmark,
+WelcomeScreen.-tall Wordmark,
+WelcomeScreen.-medium Wordmark {
     margin-bottom: 1;
 }
 
-WelcomeScreen Wordmark {
+WelcomeScreen.-short Wordmark {
+    margin-bottom: 1;
+}
+
+Screen.-medium #welcome-yukkuri {
+    margin-bottom: 2;
+}
+
+Screen.-short #welcome-yukkuri {
     margin-bottom: 1;
 }
 
 #welcome-list-wrap {
-    width: 46;
-    max-width: 100%;
+    width: auto;
+    max-width: 32;
     height: auto;
 }
 
 #welcome-list {
-    width: 100%;
+    width: auto;
     height: auto;
 }
 
-#welcome-footer {
-    height: 1;
-    width: 100%;
-    margin-top: 1;
-}
-
-#welcome-footer-spacer {
-    width: 1fr;
-}
-
-#welcome-footer-hint {
-    width: auto;
-    color: $nyx-dim;
-}
-
-/* --- ToastFooter (bottom bar: transient toast left, quiet hint right) --- */
+/* --- ToastFooter (optically centered single-slot bar: hint <-> toast/spinner) --- */
 
 ToastFooter {
     height: 1;
@@ -817,18 +824,444 @@ ToastFooter {
 }
 
 #toast-text {
-    width: 1fr;
+    display: none;
+    width: 100%;
     height: 1;
+    text-align: center;
     text-wrap: nowrap;
     text-overflow: ellipsis;
 }
 
 #footer-hint {
-    width: auto;
+    display: block;
+    width: 100%;
     height: 1;
     color: $nyx-dim;
-    text-align: right;
+    text-align: center;
     text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+ToastFooter.has-toast #toast-text {
+    display: block;
+}
+
+ToastFooter.has-toast #footer-hint {
+    display: none;
+}
+
+/* --- ShellModal (live status + qs-rs runtime + actions) --- */
+
+#modal-column.is-shell-modal {
+    width: 64;
+    max-width: 100%;
+}
+
+#shell-status-block {
+    width: 100%;
+    height: auto;
+    margin-bottom: 1;
+}
+
+.shell-kv-key {
+    width: 9;
+    height: 1;
+    color: $nyx-dim;
+}
+
+.shell-issue-line {
+    display: none;
+    height: auto;
+    color: $warning;
+    margin-top: 1;
+}
+
+#shell-action-list {
+    width: 100%;
+    height: auto;
+    max-height: 12;
+}
+
+/* --- SetupWizardScreen (responsive split-stage editorial flow) --- */
+
+SetupWizardScreen {
+    align: center middle;
+    padding: 1 2;
+}
+
+#wiz-stage {
+    width: 56;
+    max-width: 100%;
+    height: auto;
+    max-height: 100%;
+    background: $background;
+}
+
+#wiz-stage.is-wide {
+    width: 88;
+}
+
+#wiz-stepper {
+    width: 100%;
+    height: 2;
+    margin-bottom: 2;
+}
+
+Screen.-short #wiz-stepper {
+    margin-bottom: 1;
+}
+
+.wiz-step {
+    width: auto;
+    height: 2;
+    margin-right: 4;
+    color: $nyx-dim;
+    text-wrap: nowrap;
+}
+
+#wiz-step-2 {
+    margin-right: 0;
+}
+
+.wiz-step:hover {
+    color: $foreground;
+}
+
+#wiz-compact-note {
+    display: none;
+    width: 100%;
+    height: 1;
+    color: $nyx-dim;
+    text-style: italic;
+    margin-bottom: 1;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+.wiz-loading {
+    width: 100%;
+    height: auto;
+    min-height: 4;
+    content-align: left middle;
+    color: $nyx-dim;
+    display: none;
+}
+
+#wiz-switcher {
+    width: 100%;
+    height: auto;
+}
+
+.wiz-panel {
+    width: 100%;
+    height: auto;
+    padding: 0;
+}
+
+Screen.-short .wiz-panel {
+    max-height: 18;
+}
+
+.wiz-split {
+    width: 100%;
+    height: auto;
+}
+
+.wiz-left {
+    width: 1fr;
+    height: auto;
+}
+
+#wiz-stage.is-wide .wiz-left {
+    width: 32;
+    min-width: 32;
+    max-width: 32;
+}
+
+.wiz-preview {
+    display: none;
+    width: 1fr;
+    height: auto;
+    padding-left: 10;
+    padding-top: 1;
+}
+
+#wiz-stage.is-wide .wiz-split {
+    min-height: 14;
+}
+
+#wiz-stage.is-wide .wiz-preview {
+    display: block;
+}
+
+.wiz-prev-head {
+    width: 100%;
+    height: 1;
+    margin-bottom: 1;
+}
+
+.wiz-prev-title {
+    width: 1fr;
+    height: 1;
+    color: $foreground;
+    text-style: bold;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+.wiz-prev-badge {
+    width: auto;
+    height: 1;
+    margin-left: 1;
+    text-wrap: nowrap;
+}
+
+.wiz-prev-desc {
+    width: 100%;
+    height: auto;
+    color: $nyx-dim;
+    margin-bottom: 1;
+    text-wrap: wrap;
+}
+
+.wiz-prev-kv {
+    width: 100%;
+    height: auto;
+}
+
+.wiz-prev-k {
+    width: 8;
+    height: 1;
+    color: $nyx-dim;
+}
+
+.wiz-prev-v {
+    width: 1fr;
+    height: auto;
+    color: $foreground;
+    text-wrap: wrap;
+}
+
+.wiz-prev-sec {
+    width: 100%;
+    height: 1;
+    color: $nyx-dim;
+    margin-top: 1;
+}
+
+.wiz-prev-plan {
+    width: 100%;
+    height: auto;
+    text-wrap: wrap;
+}
+
+#wiz-s1-list,
+#wiz-s2-list {
+    width: 100%;
+    height: auto;
+    max-height: 22;
+}
+
+Screen.-short #wiz-s1-list,
+Screen.-short #wiz-s2-list {
+    max-height: 16;
+}
+
+#wiz-s3-scroll {
+    width: 100%;
+    height: auto;
+    max-height: 20;
+    background: $background;
+    scrollbar-size: 0 0;
+}
+
+Screen.-short #wiz-s3-scroll {
+    max-height: 13;
+}
+
+#wiz-s3-layout {
+    layout: vertical;
+    width: 100%;
+    height: auto;
+}
+
+#wiz-s3-layout.is-wide {
+    layout: horizontal;
+}
+
+#wiz-s3-body {
+    width: 100%;
+    height: auto;
+}
+
+#wiz-s3-layout.is-wide #wiz-s3-body {
+    width: 40;
+    min-width: 36;
+}
+
+#wiz-s3-changes {
+    width: 100%;
+    height: auto;
+}
+
+#wiz-s3-layout.is-wide #wiz-s3-changes {
+    width: 1fr;
+    padding-left: 8;
+}
+
+.wiz-rev-sec {
+    width: 100%;
+    height: 1;
+    color: $nyx-dim;
+    margin-bottom: 1;
+}
+
+.wiz-rev-group {
+    width: 100%;
+    height: auto;
+    border-left: solid $nyx-dim;
+    padding-left: 1;
+}
+
+.wiz-rev-line {
+    width: 100%;
+    height: auto;
+}
+
+.wiz-rev-line.is-gap {
+    margin-top: 1;
+}
+
+.wiz-rev-key {
+    width: 9;
+    height: 1;
+    color: $nyx-dim;
+}
+
+.wiz-rev-pkg-hdr {
+    width: 100%;
+    height: 1;
+    text-wrap: nowrap;
+}
+
+.wiz-rev-pkg-item {
+    width: 100%;
+    height: auto;
+    text-wrap: wrap;
+}
+
+.wiz-rev-pkg-item.is-gap {
+    margin-top: 1;
+}
+
+.wiz-rev-val {
+    width: 1fr;
+    height: auto;
+    text-wrap: wrap;
+}
+
+.wiz-rev-note {
+    width: 100%;
+    height: auto;
+    color: $nyx-dim;
+}
+
+#wiz-s3-actions {
+    width: 100%;
+    height: 1;
+    align: left middle;
+    margin-top: 2;
+}
+
+Screen.-short #wiz-s3-actions {
+    margin-top: 1;
+}
+
+.wiz-btn {
+    width: auto;
+    height: 1;
+    padding: 0 2;
+    margin-right: 2;
+    background: $background;
+    color: $nyx-dim;
+}
+
+.wiz-btn:hover {
+    color: $foreground;
+}
+
+.wiz-btn.is-focused {
+    color: $accent;
+    text-style: bold reverse;
+}
+
+#sync-hint {
+    width: 100%;
+    height: 1;
+    text-align: center;
+    margin-top: 1;
+    color: $nyx-dim;
+}
+
+#sync-panes {
+    height: 1fr;
+    min-height: 0;
+    max-height: 100%;
+}
+
+#sync-title {
+    text-align: center;
+    color: $foreground;
+    text-style: bold;
+    margin-bottom: 1;
+}
+
+#sync-left {
+    width: 36;
+    min-width: 26;
+}
+
+#sync-list {
+    width: 100%;
+    height: auto;
+    max-height: 1fr;
+}
+
+#sync-policy-head {
+    margin-top: 2;
+    color: $nyx-dim;
+}
+
+#sync-policy {
+    width: 100%;
+    height: auto;
+}
+
+#sync-right {
+    width: 1fr;
+    height: 1fr;
+    padding-left: 6;
+}
+
+#sync-diff-log {
+    width: 100%;
+    height: 1fr;
+    background: $background;
+    scrollbar-size: 0 1;
+}
+
+Screen.-narrow #sync-panes {
+    layout: vertical;
+}
+
+Screen.-narrow #sync-left {
+    width: 100%;
+    height: 10;
+}
+
+Screen.-narrow #sync-right {
+    padding-left: 0;
+    margin-top: 1;
 }
 
 /* --- Modal Floating Cards (ONLY modals draw rounded borders) --- */
@@ -880,6 +1313,12 @@ ModalScreen.-narrow #box {
 
 /* --- Confirm horizontal choice bar --- */
 
+.confirm-question {
+    color: $foreground;
+    text-style: bold;
+    margin-bottom: 1;
+}
+
 #confirm-context {
     height: auto;
     max-height: 10;
@@ -906,13 +1345,24 @@ ModalScreen.-narrow #box {
 .confirm-choice {
     width: auto;
     height: 1;
-    padding-right: 4;
+    padding: 0 2;
+    margin-right: 2;
     color: $nyx-dim;
+    background: $background;
+}
+
+.confirm-choice:hover {
+    color: $foreground;
 }
 
 .confirm-choice.is-focused {
-    color: $foreground;
-    text-style: bold;
+    color: $accent;
+    text-style: bold reverse;
+}
+
+.confirm-choice.is-focused.is-danger {
+    color: $error;
+    text-style: bold reverse;
 }
 
 /* --- Checklist --- */
@@ -1051,7 +1501,7 @@ ModalScreen.-tall #check-list {
 }
 
 .step-block.is-running {
-    border-left: solid $accent;
+    border-left: heavy $accent;
 }
 
 .step-head {

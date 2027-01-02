@@ -342,95 +342,6 @@ def ensure_aur_helper(*, auto_confirm: Optional[bool] = None) -> Optional[str]:
     return None
 
 
-def _pacman_pkg_version(pkg_name: str, *, backend: PackageBackend | None = None) -> Optional[str]:
-    return (backend or _default_system_backend()).version(pkg_name)
-
-
-def _parse_major_minor(version: str) -> Optional[tuple[int, int]]:
-    clean_ver = re.sub(r'^[0-9]+:', '', version)
-    clean_ver = re.sub(r'-.*$', '', clean_ver)
-    clean_ver = re.sub(r'[^0-9.]', '', clean_ver)
-    parts = clean_ver.split(".")
-    try:
-        major = int(parts[0]) if parts and parts[0].isdigit() else 0
-        minor = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
-    except ValueError:
-        return None
-    return major, minor
-
-
-def _mpvpaper_state(backend: PackageBackend | None = None) -> str:
-    system = backend or _default_system_backend()
-    if not system.available():
-        return None
-    git_version = _pacman_pkg_version("mpvpaper-git", backend=backend)
-    if git_version is not None:
-        return (git_version, None, None)
-    if not shutil.which("mpvpaper"):
-        return (None, None, None)
-    version = _pacman_pkg_version("mpvpaper", backend=backend)
-    return (None, version, _parse_major_minor(version) if version else None)
-
-
-def probe_mpvpaper_leak(backend: PackageBackend | None = None) -> Optional[str]:
-    """Return installed mpvpaper version if < 1.9 (leak-affected), else None."""
-    state = _mpvpaper_state(backend)
-    if state is None:
-        return None
-    _, version, parsed = state
-    if not version:
-        return None
-    if parsed is None:
-        return None
-    major, minor = parsed
-    if major > 1 or (major == 1 and minor >= 9):
-        return None
-    return version
-
-
-def check_mpvpaper_leak(*, upgrade_choice: Optional[bool] = None, auto_aur: Optional[bool] = None,
-                        backend: PackageBackend | None = None) -> None:
-    """Check mpvpaper version for the OpenGL memory leak bug (< 1.9) and offer upgrade."""
-    state = _mpvpaper_state(backend)
-    if state is None:
-        return
-    git_ver, version, parsed = state
-    if git_ver is not None:
-        print(msg("mpvpaper_version_ok", f"git ({git_ver or 'unknown'})"))
-        return
-
-    if not version:
-        return
-
-    print(msg("checking_mpvpaper"))
-    if parsed is None:
-        return
-    major, minor = parsed
-
-    if major > 1 or (major == 1 and minor >= 9):
-        print(msg("mpvpaper_version_ok", version))
-    else:
-        print(msg("mpvpaper_leak_warn", version))
-        should_upgrade = (
-            upgrade_choice
-            if upgrade_choice is not None
-            else prompt_confirm("mpvpaper_upgrade_prompt", "n", context=[msg("mpvpaper_leak_warn", version)])
-        )
-        if should_upgrade:
-            mgr = aur_helper_usable()
-            if not mgr:
-                mgr = ensure_aur_helper(auto_confirm=auto_aur)
-            if mgr:
-                if install(["mpvpaper-git"], source="aur", manager=mgr, backend=backend):
-                    print(msg("mpvpaper_upgrade_done"))
-                else:
-                    print(msg("err_mpvpaper_git_failed"))
-            else:
-                print(msg("mpvpaper_upgrade_skip"))
-        else:
-            print(msg("mpvpaper_upgrade_skip"))
-
-
 def plugin_package_installer(
     plugin_id: str,
     missing: List[str],
@@ -470,7 +381,6 @@ def install_selected_deps(
     selected_deps: List[str],
     *,
     auto_aur: Optional[bool] = None,
-    upgrade_mpvpaper: Optional[bool] = None,
 ) -> bool:
     repo_pkgs = [name for name in selected_deps if name not in AUR_DEPS]
     aur_pkgs = [name for name in selected_deps if name in AUR_DEPS]
@@ -482,8 +392,6 @@ def install_selected_deps(
         else:
             print(msg("aur_skip", ", ".join(aur_pkgs)))
             ok = False
-    if "mpvpaper" in selected_deps:
-        check_mpvpaper_leak(upgrade_choice=upgrade_mpvpaper, auto_aur=auto_aur)
     return ok
 
 

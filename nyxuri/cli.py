@@ -528,6 +528,34 @@ def _cmd_test(sub_args: List[str]) -> int:
     return 0 if workflows.test_deploy() else 1
 
 
+def _cmd_preview(sub_args: List[str]) -> int:
+    """nyxuri preview [scene] [--scenario <name>] — lock-free zero-side-effect TUI preview."""
+    usage = f"{CLI_CMD} preview [scene] [--scenario <quickshell-fallback|qs-rs-ready|fresh-machine>]"
+    scene = ""
+    scenario = "quickshell-fallback"
+    rest = list(sub_args)
+    while rest:
+        cur = rest.pop(0)
+        if cur == "--scenario":
+            if not rest:
+                exit_usage(usage)
+            scenario = rest.pop(0)
+        elif not cur.startswith("-") and not scene:
+            scene = cur
+        else:
+            exit_usage(usage)
+    from nyxuri.tui import launch_preview
+
+    try:
+        rc, scenes = launch_preview(scene, scenario=scenario)
+    except ImportError as exc:
+        print(msg("tui_textual_missing", exc), file=sys.stderr)
+        return 1
+    if rc == 2:
+        print(msg("err_invalid_args", f"{CLI_CMD} preview [{'|'.join(scenes)}]"), file=sys.stderr)
+    return rc
+
+
 def _cmd_use(sub_args: List[str]) -> int:
     """nyxuri use <plugin> [list|<name>|save <name>|edit <name>|delete <name>|slots|slot <axis> <name>]
 
@@ -1236,7 +1264,7 @@ def _print_shell_status(snapshot: dict, tui_mode: bool) -> None:
         print(line)
 
 
-def _cmd_shell_set_or_switch(sub: str, sub_args: List[str], usage: str, exp_note: str, tui_mode: bool, yes: bool) -> int:
+def _cmd_shell_set_or_switch(sub: str, sub_args: List[str], usage: str, tui_mode: bool, yes: bool) -> int:
     if sub == "switch" and len(sub_args) == 1:
         target = "noctalia" if ops.shell_active() == "nyxuri-shell" else "nyxuri-shell"
         bin_path: str | None = None
@@ -1247,10 +1275,8 @@ def _cmd_shell_set_or_switch(sub: str, sub_args: List[str], usage: str, exp_note
         if target not in ("noctalia", "nyxuri-shell"):
             exit_usage(usage)
         bin_path = sub_args[2] if len(sub_args) > 2 else None
-    if target == "nyxuri-shell":
-        print(exp_note)
-        if not tui_mode and not _ensure_nyxuri_shell_deps_cli(yes):
-            return 1
+    if target == "nyxuri-shell" and not tui_mode and not _ensure_nyxuri_shell_deps_cli(yes):
+        return 1
     success, message = ops.shell_switch(target, bin_path)
     if success:
         suffix = f" ({bin_path})" if bin_path else ""
@@ -1277,11 +1303,10 @@ def _cmd_shell(sub_args: List[str]) -> int:
         else:
             cleaned_args.append(arg)
     sub = cleaned_args[0] if cleaned_args else "status"
-    usage = f"{CLI_CMD} shell [get|set <noctalia|nyxuri-shell> [bin_path]|switch [<noctalia|nyxuri-shell> [bin_path]]|restart|deps|status [--json]] [-y] [EXPERIMENTAL]"
+    usage = f"{CLI_CMD} shell [get|set <noctalia|nyxuri-shell> [bin_path]|switch [<noctalia|nyxuri-shell> [bin_path]]|restart|deps|status [--json]] [-y]"
     if json_mode and sub != "status":
         exit_usage(usage)
     tui_mode = not ask.owns_tty()
-    exp_note = text(ops.SHELL_EXPERIMENTAL_NOTE_ZH, ops.SHELL_EXPERIMENTAL_NOTE) if tui_mode else ops.SHELL_EXPERIMENTAL_NOTE
     if sub == "get":
         if len(cleaned_args) > 1:
             exit_usage(usage)
@@ -1295,8 +1320,6 @@ def _cmd_shell(sub_args: List[str]) -> int:
             payload = ops.shell_status_payload(snapshot)
             print(json.dumps(payload, ensure_ascii=False, indent=2))
             return int(payload.get("exit_code", 0))
-        if snapshot["active"] == "nyxuri-shell":
-            print(exp_note)
         _print_shell_status(snapshot, tui_mode)
         return int(snapshot.get("exit_code", 0))
     if sub == "deps":
@@ -1310,15 +1333,13 @@ def _cmd_shell(sub_args: List[str]) -> int:
         if len(cleaned_args) > 1:
             exit_usage(usage)
         running_name, _ = ops.shell_running()
-        if running_name == "nyxuri-shell":
-            print(exp_note)
         if not tui_mode and (running_name == "nyxuri-shell" or ops.shell_active() == "nyxuri-shell") and not _ensure_nyxuri_shell_deps_cli(yes):
             return 1
         success, message = ops.shell_restart()
         print(f"[{'✓' if success else '✗'}] {message}", file=sys.stdout if success else sys.stderr)
         return 0 if success else 1
     if sub in ("set", "switch"):
-        return _cmd_shell_set_or_switch(sub, cleaned_args, usage, exp_note, tui_mode, yes)
+        return _cmd_shell_set_or_switch(sub, cleaned_args, usage, tui_mode, yes)
     exit_usage(usage)
     return 2
 
@@ -1343,8 +1364,9 @@ COMMANDS = {
     "deps":      (_cmd_deps,      f"{CLI_CMD} deps [core]"),
     "bug":       (_cmd_bug,       f"{CLI_CMD} bug"),
     "test":      (_cmd_test,      f"{CLI_CMD} test"),
+    "preview":   (_cmd_preview,   f"{CLI_CMD} preview [scene] [--scenario <name>]"),
     "theme":     (_cmd_theme,     f"{CLI_CMD} theme [toggle|dark|light|sync|status [--json]]"),
-    "shell":     (_cmd_shell,     f"{CLI_CMD} shell [get|set <noctalia|nyxuri-shell> [bin_path]|switch [<noctalia|nyxuri-shell> [bin_path]]|restart|status [--json]] [EXPERIMENTAL]"),
+    "shell":     (_cmd_shell,     f"{CLI_CMD} shell [get|set <noctalia|nyxuri-shell> [bin_path]|switch [<noctalia|nyxuri-shell> [bin_path]]|restart|status [--json]]"),
     "tool":      (_cmd_tool,      f"{CLI_CMD} tool [--exec|--json] <action>"),
     "update":    (_cmd_update,    f"{CLI_CMD} update [<plugin> [-y] | --check [<plugin>] | --all [-y] | --force|--no-deploy] [--to <tag|commit>]"),
     "help":      (_cmd_help,      f"{CLI_CMD} help"),
@@ -1355,7 +1377,7 @@ def _is_lock_free_command(args: List[str]) -> bool:
     if not args:
         return False
     readonly = (
-        args[0] in ("pkg", "clean", "help", "tool")
+        args[0] in ("pkg", "clean", "help", "tool", "preview")
         or (args[0] == "theme" and len(args) >= 2 and args[1] == "status")
         or (args[0] == "shell" and len(args) >= 2 and args[1] in ("status", "get"))
         or (args[0] == "list" and "--json" in args[1:])

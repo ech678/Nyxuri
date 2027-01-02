@@ -750,7 +750,6 @@ class TestRealRepoManifests(unittest.TestCase):
         self.assertEqual(niri.category, "compositor")
         self.assertEqual(niri.compositor, {
             "outputs_cmd": ["niri", "msg", "outputs"],
-            "main": True,
             "start_cmd": "niri-session",
             "capabilities": ["super-key-a11y"],
         })
@@ -759,6 +758,8 @@ class TestRealRepoManifests(unittest.TestCase):
         self.assertEqual(umbriel.category, "compositor")
         self.assertEqual(umbriel.compositor, {
             "outputs_cmd": ["umbriel", "outputs", "--json"],
+            "main": True,
+            "start_cmd": "umbriel",
         })
         mango = manifest.load_manifest(self.env.plugins_src / "mango")
         self.assertEqual(mango.origin, "official")

@@ -20,12 +20,12 @@ from nyxuri.tui.theme import (
     make_hint,
     plain,
 )
-from nyxuri.tui.welcome import WelcomeScreen, welcome_probe_line
+from nyxuri.tui.welcome import WelcomeScreen
 
 __all__ = [
     "CANCEL", "TAIL_LINES", "THEME", "WORDMARK",
     "ChecklistScreen", "ChooseScreen", "ConfirmScreen", "KeymapScreen",
     "LoadingScreen", "PasswordPromptScreen", "TaskScreen",
     "TextPromptScreen", "WelcomeScreen", "Wordmark",
-    "hint_line", "make_hint", "plain", "welcome_probe_line",
+    "hint_line", "make_hint", "plain",
 ]

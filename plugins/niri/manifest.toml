@@ -12,13 +12,12 @@ schemaVersion = 1
 id = "niri"
 category = "compositor"
 kinds = ["config"]
-description = { zh = "主力平铺 Wayland 合成器（官方默认）", en = "Primary tiling Wayland compositor (official default)" }
+description = { zh = "平铺 Wayland 合成器（官方支持）", en = "Tiling Wayland compositor (officially supported)" }
 preserve = ["monitor.kdl", "effects.kdl", "effects_normal.kdl", "glow.kdl", "colors.kdl", "noctalia.kdl", "eyecare_temp", "layout.kdl"]
 chmod = ["scripts/*.sh", "scripts/*.py"]
 
 [compositor]
 outputs_cmd = ["niri", "msg", "outputs"]
-main = true
 start_cmd = "niri-session"
 capabilities = ["super-key-a11y"]
 

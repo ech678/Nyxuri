@@ -61,3 +61,11 @@ def run() -> int:
 
 def main() -> int:
     return run()
+
+
+def launch_preview(scene: str = "", scenario: str = "quickshell-fallback") -> tuple[int, list[str]]:
+    """Bootstrap textual and launch zero-side-effect preview mode."""
+    ensure_textual()
+    from nyxuri.tui.preview import list_scenes, run_preview
+
+    return run_preview(scene, scenario=scenario), list_scenes()

@@ -176,7 +176,11 @@ def _disable_hook_plugins(enabled_hooked: list[str], selected: set[str]) -> bool
     return True
 
 
-def uninstall_nyxuri(mode: str = "") -> bool:
+def uninstall_nyxuri(
+    mode: str = "",
+    *,
+    selected_override: tuple[set[str], bool] | None = None,
+) -> bool:
     env = get_env()
     items = discover_config_items()
     if mode in ("all", "--all"):
@@ -194,7 +198,11 @@ def uninstall_nyxuri(mode: str = "") -> bool:
             continue
         if m.post_install or m.post_remove:
             enabled_hooked.append(uid)
-    selection = _resolve_uninstall_selection(mode, _build_uninstall_entries(items, enabled_hooked))
+    selection = (
+        selected_override
+        if selected_override is not None
+        else _resolve_uninstall_selection(mode, _build_uninstall_entries(items, enabled_hooked))
+    )
     if selection is None:
         return False
     selected, archive_configs = selection

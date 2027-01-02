@@ -7,6 +7,8 @@ from textual.containers import Horizontal, Vertical
 from textual.content import Content
 from textual.widgets import Input, Static
 
+from nyxuri.deploy import catalog
+from nyxuri.system.compositors import COMPOSITORS, ordered_compositors
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import display_width, truncate_display
 from nyxuri.tui.repos_ui import (
@@ -18,6 +20,7 @@ from nyxuri.tui.repos_ui import (
     localized_desc,
     repo_row_content,
 )
+from nyxuri.tui.theme import GLYPH_OFF, GLYPH_ON, PLUGINS_LEFT_W
 from nyxuri.tui.widgets import FilterStrip, SpineList
 
 from nyxuri.tui.workshop_actions import PluginsActionsMixin
@@ -52,6 +55,7 @@ class PluginsPane(PluginsDetailMixin, PluginsActionsMixin, Vertical):
         self.on_hint = on_hint
         self.ids, self.recs, _ = snapshot(with_audit=False)
         self.origins: Dict[str, str] = self._load_origins(self.ids)
+        self._residues: set[str] = self._load_residues(self.ids)
         self._sources: Dict[str, Dict[str, Any]] = load_installed_sources()
         self._updates: Dict[str, Dict[str, Any]] = dict(self.cache.get("updates") or {})
         self.audit: Dict[str, str] = dict(self.cache.get("audit") or {})
@@ -72,19 +76,37 @@ class PluginsPane(PluginsDetailMixin, PluginsActionsMixin, Vertical):
         self._browse_entries: List[Dict[str, Any]] = []
         self._repo_items: List[Dict[str, Any]] = []
         self._forms_ok: Dict[str, bool] = {}
-        self._focus_uid: Optional[str] = focus if focus in self.ids else (self.ids[0] if self.ids else None)
+        ordered = self._grouped_ids(self.ids)
+        self._focus_uid: Optional[str] = focus if focus in self.ids else (ordered[0] if ordered else None)
         self._focus_browse_id: Optional[str] = None
         self._focus_repo_slug: Optional[str] = None
         self._busy = False
         self._warn_text = ""
         self._refresh_repo_data()
 
+    def _grouped_ids(self, ids: List[str]) -> List[str]:
+        comp_order = {c.id: idx for idx, c in enumerate(ordered_compositors())}
+        compositors = sorted(
+            (u for u in ids if u in comp_order or (u in COMPOSITORS and not self._is_shell(u))),
+            key=lambda u: (comp_order.get(u, 99), u),
+        )
+        comp_set = set(compositors)
+        residues = [u for u in ids if u in self._residues and u not in comp_set]
+        residue_set = set(residues)
+        apps = [u for u in ids if not self._is_shell(u) and self.origins.get(u) != "third-party" and u not in comp_set and u not in residue_set]
+        shell = [u for u in ids if self._is_shell(u) and u not in residue_set]
+        third = [u for u in ids if self.origins.get(u) == "third-party" and u not in residue_set]
+        return compositors + apps + shell + third + residues
+
     @staticmethod
     def _load_origins(ids: List[str]) -> Dict[str, str]:
-        from nyxuri.deploy import catalog
-
         known = set(catalog.plugin_ids())
         return {uid: catalog.plugin_origin(uid) if uid in known else "" for uid in ids}
+
+    @staticmethod
+    def _load_residues(ids: List[str]) -> set[str]:
+        known = set(catalog.plugin_ids())
+        return {uid for uid in ids if uid not in known}
 
     def _is_shell(self, uid: str) -> bool:
         return self.origins.get(uid) == "shell" or uid.startswith("shell.")
@@ -93,10 +115,10 @@ class PluginsPane(PluginsDetailMixin, PluginsActionsMixin, Vertical):
         if self.is_attached and self.app.size.width:
             w = self.app.size.width
             if w >= 88:
-                return 42
+                return PLUGINS_LEFT_W - 2
             pad = 2 if w < 60 else 4
             return max(28, min(92, w - pad) - 2)
-        return 42
+        return PLUGINS_LEFT_W - 2
 
     def _refresh_repo_data(self) -> None:
         self._repos, self._official_available = load_repos_snapshot()
@@ -151,25 +173,30 @@ class PluginsPane(PluginsDetailMixin, PluginsActionsMixin, Vertical):
         rec = self.recs.get(uid) or {}
         on = rec.get("state") == "enabled"
         audit = self.audit.get(uid, "")
-        mark = ("◉", "$success") if on else ("◯", "$nyx-dim")
+        mark_color = "$warning" if (on and audit == "Drifted") else ("$success" if on else "$nyx-dim")
+        mark = (GLYPH_ON, mark_color) if on else (GLYPH_OFF, "$nyx-dim")
         raw_name = uid.removeprefix("shell.") if self._is_shell(uid) else uid
         raw_form = (rec.get("form") or "").strip() if on else ""
         show_form = bool(raw_form and raw_form != "default")
 
         badge: Optional[Tuple[str, str]] = None
         upd = self._updates.get(uid) or {}
-        if audit == "Drifted":
-            badge = (f"! {msg('tui_ws_audit_drifted')}", "$warning")
+        if uid in self._residues:
+            badge = (msg("tui_state_residue"), "$warning")
+        elif audit == "Drifted":
+            badge = (msg("tui_ws_audit_drifted"), "$warning")
         elif audit == "Ghost":
-            badge = (f"! {msg('tui_ws_audit_ghost')}", "$warning")
+            badge = (msg("tui_ws_audit_ghost"), "$warning")
         elif upd.get("has_update"):
             badge = ("↑", "$accent")
 
         total_w = self._list_content_width()
+        badge_w = display_width(badge[0]) if badge is not None else 0
         right_parts: List[Any] = []
         right_w = 0
         if show_form:
-            form_txt = truncate_display(raw_form, 14)
+            form_budget = max(5, min(14, total_w - 2 - (badge_w + 2 if badge_w else 0) - 2 - 6))
+            form_txt = truncate_display(raw_form, form_budget)
             right_parts.append((form_txt, "$accent"))
             right_w += display_width(form_txt)
         if badge is not None:
@@ -177,10 +204,10 @@ class PluginsPane(PluginsDetailMixin, PluginsActionsMixin, Vertical):
                 right_parts.append("  ")
                 right_w += 2
             right_parts.append(badge)
-            right_w += display_width(badge[0])
+            right_w += badge_w
 
         if right_parts:
-            name_budget = max(8, total_w - 2 - right_w - 2)
+            name_budget = max(6, total_w - 2 - right_w - 2)
             name_str = truncate_display(raw_name, name_budget)
             gap = max(2, total_w - 2 - display_width(name_str) - right_w)
             return Content.assemble(mark, " ", name_str, " " * gap, *right_parts)
@@ -249,6 +276,14 @@ class PluginsPane(PluginsDetailMixin, PluginsActionsMixin, Vertical):
                 if uid is not None:
                     lst.set_row(idx, self._row_content(uid))
         self._emit_hint()
+
+    def focus_tab(self, tab: str) -> None:
+        if tab in PLUGIN_TABS:
+            self._active_tab = tab
+            self._filter_query = ""
+            if self.is_mounted:
+                self.query_one("#plugins-filter", FilterStrip).update_items(self._filter_items(), tab)
+                self._populate_list(self._focus_uid)
 
     def focus_primary(self, target_uid: Optional[str] = None) -> None:
         if target_uid and target_uid in self.ids:
@@ -364,10 +399,18 @@ class PluginsPane(PluginsDetailMixin, PluginsActionsMixin, Vertical):
             self.query_one("#plugins-empty", Static).update(msg("tui_attention_empty"))
         else:
             self.query_one("#plugins-empty", Static).update(msg("tui_ws_empty"))
-        apps = [u for u in filtered if not self._is_shell(u) and self.origins.get(u) != "third-party"]
-        shell = [u for u in filtered if self._is_shell(u)]
-        third = [u for u in filtered if self.origins.get(u) == "third-party"]
-        self._visible_ids = apps + shell + third
+        comp_order = {c.id: idx for idx, c in enumerate(ordered_compositors())}
+        compositors = sorted(
+            (u for u in filtered if u in comp_order or (u in COMPOSITORS and not self._is_shell(u))),
+            key=lambda u: (comp_order.get(u, 99), u),
+        )
+        comp_set = set(compositors)
+        residues = [u for u in filtered if u in self._residues and u not in comp_set]
+        residue_set = set(residues)
+        apps = [u for u in filtered if not self._is_shell(u) and self.origins.get(u) != "third-party" and u not in comp_set and u not in residue_set]
+        shell = [u for u in filtered if self._is_shell(u) and u not in residue_set]
+        third = [u for u in filtered if self.origins.get(u) == "third-party" and u not in residue_set]
+        self._visible_ids = compositors + apps + shell + third + residues
 
         left = self.query_one("#plugins-left")
         lst = self.query_one("#plugins-list", SpineList)
@@ -383,9 +426,11 @@ class PluginsPane(PluginsDetailMixin, PluginsActionsMixin, Vertical):
         spacers: List[int] = []
         row_uids: List[Optional[str]] = []
         for title, group in (
+            (msg("tui_ws_group_compositors"), compositors),
             (msg("tui_ws_group_apps"), apps),
             (msg("tui_ws_origin_shell"), shell),
             (msg("tui_ws_origin_third_party"), third),
+            (msg("tui_ws_group_residues"), residues),
         ):
             if not group:
                 continue
@@ -450,6 +495,7 @@ class PluginsPane(PluginsDetailMixin, PluginsActionsMixin, Vertical):
         self._warn_text = ""
         self.ids, self.recs, _ = snapshot(with_audit=False)
         self.origins = self._load_origins(self.ids)
+        self._residues = self._load_residues(self.ids)
         self._sources = load_installed_sources()
         self._updates = dict(self.cache.get("updates") or {})
         self._refresh_repo_data()

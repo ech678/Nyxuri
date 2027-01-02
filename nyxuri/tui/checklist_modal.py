@@ -71,7 +71,7 @@ class ChecklistScreen(_ListModal):
             label = plain(e.label)
             m = _TAG_RE.match(label)
             widths.append(display_width(m.group(1).strip() if m else label))
-        return min(max(widths, default=0) + 2, 52)
+        return min(max(widths, default=0) + 4, 54)
 
     def action_keys(self) -> None:
         rows = [
@@ -112,9 +112,11 @@ class ChecklistScreen(_ListModal):
         return Content.assemble(*parts)
 
     def _selected_count(self) -> int:
-        from nyxuri.system.ask import checked_keys
-
-        return len(checked_keys(self.entries))
+        return sum(
+            1
+            for e in self.entries
+            if not e.is_separator and e.checked and getattr(e, "count_in_summary", True)
+        )
 
     def _refresh_count(self) -> None:
         self.query_one("#box").border_subtitle = msg("tui_check_count", self._selected_count())
@@ -166,7 +168,10 @@ class ChecklistScreen(_ListModal):
 
     def on_mount(self) -> None:
         options = self.query_one(SpineList)
-        first = next((r for r, e in enumerate(self._row_entry) if e is not None), None)
+        first = next(
+            (r for r, e in enumerate(self._row_entry) if e is not None and self.entries[e].radio_group and self.entries[e].checked),
+            next((r for r, e in enumerate(self._row_entry) if e is not None), None),
+        )
         options.highlighted = first
         if first is not None and first <= 2:
             options.scroll_home(animate=False)

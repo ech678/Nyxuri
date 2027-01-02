@@ -121,7 +121,7 @@ class TestMangoAdaptation(unittest.TestCase):
 
         with patch("nyxuri.host.theme.timed_run", side_effect=fake_timed_run), \
              patch("nyxuri.host.theme.shutil.which", side_effect=fake_which), \
-             patch.dict("os.environ", {"XDG_CURRENT_DESKTOP": "mango"}):
+             patch.dict("os.environ", {"XDG_CURRENT_DESKTOP": "mango", "XDG_RUNTIME_DIR": str(self.ctx.home)}):
             sync("dark")
 
         self.assertIn(["mmsg", "dispatch", "reload_config"], calls)
@@ -179,7 +179,8 @@ class TestMangoAdaptation(unittest.TestCase):
         self.assertEqual(set(COMPOSITORS), blueprints)
         self.assertIn("niri", COMPOSITORS)
         self.assertIn("mango", COMPOSITORS)
-        self.assertEqual(MAIN_WM, "niri")
+        self.assertIn("umbriel", COMPOSITORS)
+        self.assertEqual(MAIN_WM, "umbriel")
         # Reload argv: parameter arrays, niri speaks niri msg, mango mmsg.
         self.assertEqual(COMPOSITORS["niri"].reload_argv,
                          ("niri", "msg", "action", "load-config-file"))
@@ -198,7 +199,10 @@ class TestMangoAdaptation(unittest.TestCase):
         self.assertNotIn("session-shell.sh", COMPOSITORS["mango"].essential_scripts)
         self.assertEqual(COMPOSITORS["niri"].outputs_cmd, ("niri", "msg", "outputs"))
         self.assertEqual(COMPOSITORS["niri"].start_cmd, "niri-session")
-        self.assertTrue(COMPOSITORS["niri"].main)
+        self.assertFalse(COMPOSITORS["niri"].main)
+        self.assertTrue(COMPOSITORS["umbriel"].main)
+        self.assertEqual(COMPOSITORS["umbriel"].start_cmd, "umbriel")
+        self.assertEqual(COMPOSITORS["umbriel"].support, "official")
         self.assertEqual(COMPOSITORS["umbriel"].outputs_cmd, ("umbriel", "outputs", "--json"))
         self.assertIsNone(COMPOSITORS["mango"].outputs_cmd)
         self.assertFalse(COMPOSITORS["mango"].main)
@@ -214,7 +218,7 @@ class TestMangoAdaptation(unittest.TestCase):
             # Portal routing: known session -> own conf, unknown -> main.
             self.assertEqual(portal_conf_name("mango"), "mango-portals.conf")
             self.assertEqual(portal_conf_name("niri"), "niri-portals.conf")
-            self.assertEqual(portal_conf_name("sway"), "niri-portals.conf")
+            self.assertEqual(portal_conf_name("sway"), "umbriel-portals.conf")
             self.assertEqual(session_wm("mango"), "mango")
             self.assertEqual(session_wm("gnome"), MAIN_WM)
         with patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": "mango"}):

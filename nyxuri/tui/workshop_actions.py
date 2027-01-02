@@ -183,6 +183,9 @@ class PluginsActionsMixin:
         if 0 <= event.option_index < len(self._row_uids):
             uid = self._row_uids[event.option_index]
             if uid is not None:
+                if uid in getattr(self, "_residues", ()):
+                    self._dispatch("clean_residue", uid)
+                    return
                 on = (self.recs.get(uid) or {}).get("state") == "enabled"
                 self._dispatch("off" if on else "on", uid)
 
@@ -226,6 +229,9 @@ class PluginsActionsMixin:
             return
         uid = self._selected_uid()
         if not uid:
+            return
+        if uid in getattr(self, "_residues", ()):
+            self._dispatch("clean_residue", uid)
             return
         on = (self.recs.get(uid) or {}).get("state") == "enabled"
         self._dispatch("off" if on else "on", uid)
@@ -279,6 +285,14 @@ class PluginsActionsMixin:
         uid = self._selected_uid()
         if not uid:
             return
+        if uid in getattr(self, "_residues", ()):
+            if verb == "remove_plugin":
+                self._dispatch("clean_residue", uid)
+            return
+        if verb == "sync_config":
+            if self.origins.get(uid) == "official":
+                self._dispatch("sync_config", uid)
+            return
         if verb == "use":
             if not self._supports_forms(uid):
                 self._warn_text = msg("tui_ws_no_forms", uid)
@@ -321,9 +335,9 @@ class PluginsActionsMixin:
             except RuntimeError:
                 pass
             return
-        focus_uid = payload if isinstance(payload, str) and verb in ("on", "off", "use", "doctor") else None
+        focus_uid = payload if isinstance(payload, str) and verb in ("on", "off", "use", "doctor", "sync_config") else None
         try:
-            self.app.call_from_thread(self.reload_in_place, focus_uid, re_audit=verb in ("on", "off", "add", "add_entry", "update_plugin", "update_all", "remove_plugin"))
+            self.app.call_from_thread(self.reload_in_place, focus_uid, re_audit=verb in ("on", "off", "add", "add_entry", "update_plugin", "update_all", "remove_plugin", "sync_config", "clean_residue"))
         except RuntimeError:
             pass
 

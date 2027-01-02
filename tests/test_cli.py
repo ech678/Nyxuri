@@ -819,14 +819,14 @@ class TestShellRestartDispatch(unittest.TestCase):
             code = _cmd_shell(list(argv))
         return code, out.getvalue(), err.getvalue()
 
-    def test_restart_reports_success_and_keeps_the_experimental_note(self):
+    def test_restart_reports_success_without_experimental_note(self):
         with patch("nyxuri.host.shell.probe_running_shell", return_value=("nyxuri-shell", 7)), \
              patch("nyxuri.ops.missing_shell_packages", return_value=[]), \
              patch("nyxuri.host.shell.restart_shell",
                    return_value=(True, "nyxuri-shell restarted (PID: 9)")):
             code, out, _err = self._run("restart")
         self.assertEqual(code, 0)
-        self.assertIn("[EXPERIMENTAL]", out)
+        self.assertNotIn("EXPERIMENTAL", out)
         self.assertIn("nyxuri-shell restarted (PID: 9)", out)
 
     def test_restart_failure_returns_1_on_stderr(self):

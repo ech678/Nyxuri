@@ -48,6 +48,7 @@
 | `uninstall [--all]` | 卸载（勾选式）；`--all` 跳过勾选直达全选（配置不归档） |
 | `bug` | 导出诊断报告 |
 | `test` | 开发者沙箱部署测试（`HOME=$(mktemp -d) python3 -m nyxuri test` 的落点；install.sh 已不透传参数） |
+| `preview [scene] [--scenario <name>]` | 免锁零副作用 TUI 开发者预览器（支持无参启动器及 `oobe`/`wizard[:1-3]`/`shell[:fallback\|ready\|error]`/`sync`/`overview`/`task`/`modals`，绝不写 `state.json`/`~/.config` 或调 `sudo`） |
 | `help` | 用法 |
 
 `update` 的重启（命令行与控制面板两条路径都算）一律 `os.execve` 回常驻启动器

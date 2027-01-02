@@ -8,6 +8,14 @@ from typing import Any, List, Optional, Tuple
 from textual.content import Content
 from textual.widgets import Input, Static
 
+from nyxuri import ops
+from nyxuri.host.shell import (
+    NYXURI_SHELL_AUR_PACKAGES,
+    NYXURI_SHELL_OPTIONAL_PACKAGES,
+    NYXURI_SHELL_REQUIRED_PACKAGES,
+    missing_nyxuri_shell_packages,
+)
+from nyxuri.system.env import CORE_DEPS
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import display_width, truncate_display
 from nyxuri.tui.widgets import SpineList
@@ -88,9 +96,16 @@ class SystemMaintMixin:
         if idx is None or not (0 <= idx < len(self._snaps)):
             head.update("")
             return
+        path = self._snaps[idx]
+        ts, note, count = _format_snap_row(path)
         home = str(get_env().home)
-        p = str(self._snaps[idx])
-        head.update("~" + p[len(home):] if p.startswith(home) else p)
+        p = str(path)
+        short_p = "~" + p[len(home):] if p.startswith(home) else p
+        bits = [msg("tui_snap_count", count)]
+        if note:
+            bits.append(note)
+        bits.append(short_p)
+        head.update("   ".join(bits))
 
     def _selected_snap_cli_index(self) -> Optional[str]:
         if not self._snaps:
@@ -171,21 +186,36 @@ class SystemMaintMixin:
     # --- 2. Core Dependencies -------------------------------------------------
 
     def _load_deps_worker(self) -> None:
-        from nyxuri.system.env import CORE_DEPS
         from nyxuri.system.pkg import check_all_deps
+
+        entries: List[Tuple[str, bool, bool, str, str]] = []
+        try:
+            missing_shell = set(missing_nyxuri_shell_packages(include_optional=True))
+        except (OSError, ValueError, RuntimeError):
+            missing_shell = set()
+        aur_set = set(NYXURI_SHELL_AUR_PACKAGES)
+        opt_set = set(NYXURI_SHELL_OPTIONAL_PACKAGES)
+        for name in (*NYXURI_SHELL_REQUIRED_PACKAGES, *NYXURI_SHELL_OPTIONAL_PACKAGES):
+            inst = name not in missing_shell
+            tag = msg("tui_deps_tag_aur") if name in aur_set else (msg("tui_deps_tag_opt") if name in opt_set else "")
+            entries.append((name, inst, (not inst and name not in opt_set), "shell", tag))
 
         try:
             status_map = check_all_deps()
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
             status_map = {}
-        entries = [(d, bool(status_map.get(d)), not bool(status_map.get(d))) for d in CORE_DEPS]
-        entries.sort(key=lambda e: e[1])
+        core_rows = [
+            (d, bool(status_map.get(d)), not bool(status_map.get(d)), "core", msg("tui_deps_tag_aur") if d == "mpvpaper" else "")
+            for d in CORE_DEPS
+        ]
+        core_rows.sort(key=lambda e: e[1])
+        entries.extend(core_rows)
         try:
             self.app.call_from_thread(self._apply_deps, entries)
         except RuntimeError:
             pass
 
-    def _apply_deps(self, entries: List[Tuple[str, bool, bool]]) -> None:
+    def _apply_deps(self, entries: List[Tuple[str, bool, bool, str, str]]) -> None:
         if not self.is_attached:
             return
         self._deps_loading = False
@@ -194,16 +224,25 @@ class SystemMaintMixin:
         self._render_deps()
 
     def _dep_row_content(self, idx: int, cw: int) -> Content:
-        name, installed, checked = self._deps_entries[idx]
+        name, installed, checked, _group, tag = self._deps_entries[idx]
+        tag_w = display_width(tag) if tag else 0
+        budget = max(8, cw - 2 - (tag_w + 2 if tag else 0))
+        name_str = truncate_display(name, budget)
+        parts: List[Any]
         if not installed:
             mark = ("◉ ", "$success") if checked else ("◯ ", "$nyx-dim")
-            return Content.assemble(mark, truncate_display(name, max(8, cw - 2)))
-        return Content.assemble(("✓ ", "$success"), (truncate_display(name, max(8, cw - 2)), "$nyx-dim"))
+            parts = [mark, name_str]
+        else:
+            parts = [("✓ ", "$success"), (name_str, "$nyx-dim")]
+        if tag:
+            gap = max(2, cw - 2 - display_width(name_str) - tag_w)
+            parts.extend([" " * gap, (tag, "$warning" if (not installed and tag == msg("tui_deps_tag_aur")) else "$nyx-dim")])
+        return Content.assemble(*parts)
 
     def _update_deps_head(self) -> None:
         head = self.query_one("#sys-deps-head", Static)
-        selected = sum(1 for _, inst, c in self._deps_entries if not inst and c)
-        missing = sum(1 for _, inst, _ in self._deps_entries if not inst)
+        selected = sum(1 for _n, inst, c, _g, _t in self._deps_entries if not inst and c)
+        missing = sum(1 for _n, inst, _c, _g, _t in self._deps_entries if not inst)
         head.update(msg("tui_deps_all_ok") if missing == 0 else msg("tui_deps_meta", missing, selected))
 
     def _render_deps(self) -> None:
@@ -220,30 +259,36 @@ class SystemMaintMixin:
         cur = lst.highlighted or 0
         cw = self._content_width()
         rows: List[Content] = []
+        headers: List[int] = []
         spacers: List[int] = []
         row_map: List[Optional[int]] = []
-        seen_missing = False
-        inserted_spacer = False
-        for idx, (_name, installed, _checked) in enumerate(self._deps_entries):
-            if not installed:
-                seen_missing = True
-            elif seen_missing and not inserted_spacer:
+        for group_key, title_key in (("shell", "tui_deps_sec_shell"), ("core", "tui_deps_sec_core")):
+            g_indices = [i for i, e in enumerate(self._deps_entries) if e[3] == group_key]
+            if not g_indices:
+                continue
+            if rows:
                 spacers.append(len(rows))
                 rows.append(Content(""))
                 row_map.append(None)
-                inserted_spacer = True
-            rows.append(self._dep_row_content(idx, cw))
-            row_map.append(idx)
+            headers.append(len(rows))
+            rows.append(Content.styled(msg(title_key), "$nyx-dim"))
+            row_map.append(None)
+            for idx in g_indices:
+                rows.append(self._dep_row_content(idx, cw))
+                row_map.append(idx)
         self._dep_row_map = row_map
-        lst.set_items(rows, (), min(cur, len(rows) - 1), spacers=spacers)
+        first_sel = next((r for r, i in enumerate(row_map) if i is not None), 0)
+        target = min(cur, len(rows) - 1) if (0 <= cur < len(row_map) and row_map[cur] is not None) else first_sel
+        lst.set_items(rows, headers, target, spacers=spacers)
         self._update_deps_head()
 
     def _install_selected_deps(self) -> None:
-        chosen = [name for name, inst, c in self._deps_entries if not inst and c]
+        shell_chosen = [n for n, inst, c, g, _t in self._deps_entries if not inst and c and g == "shell"]
+        core_chosen = [n for n, inst, c, g, _t in self._deps_entries if not inst and c and g == "core"]
         if self._busy:
             return
-        if not chosen:
-            missing = sum(1 for _, inst, _ in self._deps_entries if not inst)
+        if not shell_chosen and not core_chosen:
+            missing = sum(1 for _n, inst, _c, _g, _t in self._deps_entries if not inst)
             self._toast("ok" if missing == 0 else "warn", msg("tui_deps_all_ok" if missing == 0 else "tui_deps_none_selected"))
             return
 
@@ -251,7 +296,10 @@ class SystemMaintMixin:
             from nyxuri.system.pkg import install_selected_deps
             from nyxuri.tui.flows.core import run_outcome_task
 
-            run_outcome_task(self.session, msg("tui_step_deps"), install_selected_deps, chosen)
+            if shell_chosen:
+                run_outcome_task(self.session, msg("tui_deps_sec_shell"), ops.install_shell_packages, shell_chosen, automatic=True)
+            if core_chosen:
+                run_outcome_task(self.session, msg("tui_step_deps"), install_selected_deps, core_chosen)
             self._deps_loaded = False
             self.post_refresh(lambda: self._ensure_sub_loaded("deps"))
 

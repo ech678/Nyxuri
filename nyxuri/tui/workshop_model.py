@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 
+from nyxuri.deploy import catalog, engine
+from nyxuri.state import store
 from nyxuri.system.i18n import msg
 
 PLUGIN_TABS = ("all", "enabled", "attention", "browse", "repos")
@@ -21,6 +23,10 @@ class DetailInfo:
     audit: str
     search_blob: str
     forms: Tuple[str, ...] = ()
+    support: str = "official"
+    missing_pkgs: Tuple[str, ...] = ()
+    is_residue: bool = False
+    category: str = ""
 
 
 def snapshot(with_audit: bool = True) -> Tuple[List[str], Dict[str, dict], Dict[str, str]]:
@@ -59,9 +65,13 @@ def detail_info(uid: str, known_ids: Optional[set] = None, audit: str = "") -> D
     packages = ""
     depends = ""
     privilege = False
+    support = "official"
+    missing_pkgs: Tuple[str, ...] = ()
+    category = ""
     search_bits = [uid]
 
     ids = known_ids if known_ids is not None else set(catalog.plugin_ids())
+    is_residue = uid not in ids
     origin = catalog.plugin_origin(uid) if uid in ids else ""
     if origin:
         o_text, _ = _origin_label(origin)
@@ -73,6 +83,8 @@ def detail_info(uid: str, known_ids: Optional[set] = None, audit: str = "") -> D
         except (OSError, ValueError, KeyError, TypeError):
             m = None
         if m is not None:
+            support = str(getattr(m, "support", "official") or "official")
+            category = str(m.category or "")
             if m.label and m.label != uid:
                 search_bits.append(m.label)
             if m.category:
@@ -94,6 +106,10 @@ def detail_info(uid: str, known_ids: Optional[set] = None, audit: str = "") -> D
             packages = ", ".join(pkgs)
             depends = ", ".join(m.dependencies)
             privilege = bool(m.requires_root or m.system_paths)
+            try:
+                missing_pkgs = tuple(engine.missing_packages(m))
+            except (OSError, ValueError, KeyError, TypeError, RuntimeError):
+                missing_pkgs = ()
 
     return DetailInfo(
         uid=uid,
@@ -107,4 +123,8 @@ def detail_info(uid: str, known_ids: Optional[set] = None, audit: str = "") -> D
         audit=audit,
         search_blob=" ".join(search_bits).casefold(),
         forms=form_names,
+        support=support,
+        missing_pkgs=missing_pkgs,
+        is_residue=is_residue,
+        category=category,
     )

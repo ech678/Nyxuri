@@ -25,22 +25,14 @@ def _pkg_run(action: str, names: List[str]) -> int:
     return pkg.run(argv).returncode
 
 
-def _shell_exp_note() -> str:
-    return text(ops.SHELL_EXPERIMENTAL_NOTE_ZH, ops.SHELL_EXPERIMENTAL_NOTE)
-
-
 def _shell_status_task() -> int:
     snapshot = ops.shell_snapshot()
-    if snapshot["active"] == "nyxuri-shell":
-        print(_shell_exp_note())
     for line in ops.shell_status_lines(snapshot, tui_mode=True):
         print(line)
     return 0
 
 
 def _shell_switch_task(target: str, bin_path: Any = None) -> int:
-    if target == "nyxuri-shell":
-        print(_shell_exp_note())
     ok, message = ops.shell_switch(target, bin_path)
     if ok:
         print(text(f"已切换外壳到: {target}", f"Shell set to: {target}") + (f" ({bin_path})" if bin_path else ""))
@@ -51,9 +43,6 @@ def _shell_switch_task(target: str, bin_path: Any = None) -> int:
 
 
 def _shell_restart_task() -> int:
-    running_name, _ = ops.shell_running()
-    if running_name == "nyxuri-shell":
-        print(_shell_exp_note())
     ok, message = ops.shell_restart()
     if ok:
         print(f"[✓] {message}")
@@ -73,7 +62,52 @@ def _doctor_task() -> int:
     return 0
 
 
+def _dispatch_shell_action(s: Session, action: str) -> None:
+    if action == "install_qs":
+        _ensure_nyxuri_shell_deps_tui(s)
+        return
+    if action == "noctalia":
+        run_outcome_task(s, msg("tui_shell_noctalia"), _shell_switch_task, "noctalia", None)
+        return
+    if action == "restart":
+        run_outcome_task(s, msg("tui_shell_restart"), _shell_restart_task)
+        return
+    bin_path = None
+    if action == "custom_bin":
+        path = s.text(msg("tui_shell_bin_prompt"), allow_empty=False)
+        if not path:
+            return
+        bin_path = path
+    if not _ensure_nyxuri_shell_deps_tui(s):
+        return
+    if action == "nyxuri":
+        running_name, running_pid = ops.shell_running()
+        if running_name == "nyxuri-shell" and running_pid:
+            if s.confirm(
+                [text(
+                    f"Nyxuri Shell 已在运行 (PID: {running_pid})。是否重启刷新界面？",
+                    f"Nyxuri Shell is already running (PID: {running_pid}). Restart to refresh the UI?",
+                )],
+                [text("重启刷新", "Restart"), text("取消", "Cancel")],
+            ) != 0:
+                return
+            run_outcome_task(s, msg("tui_shell_restart"), _shell_restart_task)
+            return
+    task_label = msg("tui_shell_bin") if action == "custom_bin" else msg("tui_shell_modal_nyxuri")
+    run_outcome_task(s, task_label, _shell_switch_task, "nyxuri-shell", bin_path)
+
+
 def shell(s: Session) -> None:
+    """Open live Shell & qs-rs control modal and run the selected action."""
+    if hasattr(s, "ask"):
+        from nyxuri.tui.shell_modal import ShellModal
+
+        action = s.ask(ShellModal)
+        if not isinstance(action, str):
+            return
+        _dispatch_shell_action(s, action)
+        return
+    # Minimal fallback for headless FakeSession unit tests lacking push/ask.
     labels = [
         msg("tui_shell_status"),
         msg("tui_shell_noctalia"),
@@ -81,44 +115,19 @@ def shell(s: Session) -> None:
         msg("tui_shell_bin"),
         msg("tui_shell_restart"),
     ]
-    focus = 0
-    while True:
-        index = s.choose(msg("tui_shell_title"), labels, focus=focus, body=[msg("tui_shell_body")])
-        if index is None:
-            return
-        focus = index
-        bin_path = None
-        if index == 3:
-            path = s.text(msg("tui_shell_bin_prompt"), allow_empty=False)
-            if not path:
-                continue
-            bin_path = path
-        needs_nyxuri_deps = index in (2, 3) or (index == 4 and ops.shell_active() == "nyxuri-shell")
-        if needs_nyxuri_deps and not _ensure_nyxuri_shell_deps_tui(s):
-            continue
-        task_label = labels[index]
-        if index == 0:
-            run_outcome_task(s, task_label, _shell_status_task)
-        elif index == 1:
-            run_outcome_task(s, task_label, _shell_switch_task, "noctalia", None)
-        elif index == 2:
-            running_name, running_pid = ops.shell_running()
-            if running_name == "nyxuri-shell" and running_pid:
-                if s.confirm(
-                    [text(
-                        f"Nyxuri Shell 已在运行 (PID: {running_pid})。若桌面未显示或刚从息屏恢复，可重启刷新界面。",
-                        f"Nyxuri Shell is already running (PID: {running_pid}). Restart to refresh the UI?",
-                    )],
-                    [text("重启刷新", "Restart"), text("取消", "Cancel")],
-                ) != 0:
-                    continue
-                run_outcome_task(s, msg("tui_shell_restart"), _shell_restart_task)
-            else:
-                run_outcome_task(s, task_label, _shell_switch_task, "nyxuri-shell", None)
-        elif index == 3:
-            run_outcome_task(s, task_label, _shell_switch_task, "nyxuri-shell", bin_path)
-        else:
-            run_outcome_task(s, task_label, _shell_restart_task)
+    index = s.choose(msg("tui_shell_title"), labels, focus=0, body=[msg("tui_shell_body")])
+    if index is None:
+        return
+    if index == 0:
+        run_outcome_task(s, labels[0], _shell_status_task)
+    elif index == 1:
+        _dispatch_shell_action(s, "noctalia")
+    elif index == 2:
+        _dispatch_shell_action(s, "nyxuri")
+    elif index == 3:
+        _dispatch_shell_action(s, "custom_bin")
+    else:
+        _dispatch_shell_action(s, "restart")
 
 
 def doctor(s: Session) -> None:

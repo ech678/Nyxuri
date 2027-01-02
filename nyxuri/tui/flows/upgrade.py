@@ -7,7 +7,7 @@ from nyxuri.deploy.source_utils import git_output
 from nyxuri.system.i18n import msg
 from nyxuri.system.proc import run_cmd
 from nyxuri.tui.screens import TaskScreen
-from nyxuri.tui.flows.core import Cancelled, Session, _TaskReporter
+from nyxuri.tui.flows.core import Session, _TaskReporter
 
 
 def _head_rev(repo_dir: Any) -> str:
@@ -102,17 +102,7 @@ def _probe_self_update(env: Any) -> dict:
 def _handle_uptodate_self_update(s: Session, info: dict) -> None:
     data = s.loading(msg("tui_loading_update"), _collect_upgrade_state)
     if data["diffs"]:
-        names = ", ".join(uid for uid, _lines, _drifted in data["diffs"][:5])
-        if len(data["diffs"]) > 5:
-            names += "…"
-        choice = s.confirm(
-            [msg("tui_self_update_uptodate_diffs", len(data["diffs"]))],
-            [msg("tui_choice_sync_configs"), msg("tui_choice_cancel")],
-            default=0,
-            context=[msg("tui_self_update_uptodate"), names],
-        )
-        if choice == 0:
-            pending_upgrade(s, "")
+        sync_configs(s, precomputed=data)
         return
 
     def _uptodate(task: TaskScreen) -> bool:
@@ -254,90 +244,71 @@ def _collect_upgrade_state() -> dict:
     }
 
 
-def _show_upgrade_diffs(s: Session, precomputed: Optional[dict] = None) -> None:
+def sync_configs(s: Session, *, focus_uid: str = "", precomputed: Optional[dict] = None) -> bool:
+    """Open dual-pane ConfigSyncScreen with live colored diff preview and apply."""
+    from nyxuri.deploy.atomic import CarryPolicy
+    from nyxuri.host.workflows import _apply_upgrade_batch, _update_carry_policy
+    from nyxuri.system.pkg import install_selected_deps
+    from nyxuri.tui.sync_screen import ConfigSyncScreen
+
     data = precomputed if precomputed is not None else s.loading(msg("tui_loading_update"), _collect_upgrade_state)
-    diffs = data["diffs"]
+    diffs = list(data.get("diffs") or [])
+    if not diffs:
+        s.run_task(
+            msg("tui_sync_title"),
+            lambda task: (task.post_step_start("sync", msg("tui_sync_title")), task.post_step_finish("sync", "skip", msg("tui_sync_empty")), setattr(task, "has_summary", True), setattr(task, "hold_open", True), True)[-1],
+            hold_on_output=True,
+        )
+        return False
 
-    def _work(task: TaskScreen) -> Any:
-        if not diffs:
-            task.post_step_start("diff", msg("tui_step_diff"))
-            task.post_step_finish("diff", "skip", msg("tui_upgrade_no_diff"))
-        else:
-            task.post_phase(msg("tui_upgrade_diff_title"))
-            for item, lines, _ in diffs:
-                key = f"diff:{item}"
-                task.post_step_start(key, item)
-                for line in lines:
-                    task.post_step_line(key, line, dim=False)
-                task.post_step_finish(key, "warn", f"{len(lines)} lines")
-        task.has_summary = True
-        task.hold_open = True
-        return True
-
-    s.run_task(msg("tui_upgrade_diff_title"), _work, hold_on_output=True)
-
-
-def _select_upgrade_plugins(s: Session, data: dict) -> Optional[dict]:
-    from nyxuri.system.ask import CheckboxEntry, CheckboxList
-    from nyxuri.host.workflows import parse_master_selection
-
-    changed_ids = [uid for uid, _, _ in data["diffs"]]
-    changed_set = set(changed_ids)
-    enabled_set = set(data["enabled"])
-    audit = data["audit"]
-
-    entries: List[CheckboxEntry] = []
-    if changed_ids:
-        entries.append(CheckboxEntry("sep_changed", msg("tui_upgrade_group_changed"), is_separator=True))
-        for uid in changed_ids:
-            tag = msg("tui_upgrade_tag_drifted") if audit.get(uid) == "Drifted" else msg("tui_upgrade_tag_updated")
-            entries.append(CheckboxEntry(f"config_{uid}", f"{uid}  {tag}", checked=True))
-
-    others = [u for u in data["all_items"] if u not in changed_set]
-    if others:
-        entries.append(CheckboxEntry("sep_other", msg("tui_upgrade_group_other"), is_separator=True))
-        for uid in others:
-            checked = uid in enabled_set and not changed_ids
-            entries.append(CheckboxEntry(f"config_{uid}", uid, checked=checked))
-
-    entries.append(CheckboxEntry("sep_opt", msg("master_item_behavior"), is_separator=True))
-    entries.append(CheckboxEntry("behavior_backup", msg("master_item_backup"), checked=True))
-
-    chk = CheckboxList("tui_upgrade_select_title", entries)
-    chosen = s.backend.checklist(chk)
-    if s.backend.cancelled:
-        s.backend.cancelled = False
-        raise Cancelled
-    if not chosen:
-        return None
-    sel = parse_master_selection(chosen)
-    if not sel["configs"]:
-        return None
-
-    missing_deps = data["missing_deps"]
-    ctx = [msg("tui_preflight_title")]
-    preview = ", ".join(sel["configs"][:4]) + ("…" if len(sel["configs"]) > 4 else "")
-    ctx.append(msg("tui_preflight_configs", len(sel["configs"]), preview))
-    if sel["backup"]:
-        ctx.append(msg("tui_preflight_backup"))
+    missing_deps = list(data.get("missing_deps") or []) if not focus_uid else []
+    plan = s.ask(lambda: ConfigSyncScreen(diffs, focus_uid=focus_uid, missing_deps=missing_deps))
+    if not isinstance(plan, dict) or not plan.get("configs"):
+        return False
+    chosen = list(plan["configs"])
+    adopt = bool(plan.get("adopt"))
+    do_backup = bool(plan.get("backup", True))
+    mode_lbl = msg("tui_sync_mode_adopt" if adopt else "tui_sync_mode_safe")
+    ctx = [", ".join(chosen)]
     if missing_deps:
         ctx.append(msg("tui_upgrade_new_deps", ", ".join(missing_deps)))
-        ctx.append(msg("tui_preflight_sudo"))
-
     if s.confirm(
-        [msg("tui_preflight_body")],
-        [msg("tui_preflight_start"), msg("tui_choice_cancel")],
+        [msg("tui_sync_confirm", mode_lbl, len(chosen))],
+        [msg("tui_sync_btn_go"), msg("tui_choice_cancel")],
         default=0,
         context=ctx,
     ) != 0:
-        return None
+        return False
     if missing_deps and not s.backend.ensure_sudo():
-        return None
-    return sel
+        return False
+
+    policy = CarryPolicy(baselines={}, unknown=False, carried={}) if adopt else _update_carry_policy(chosen)
+
+    def _work(task: TaskScreen) -> Any:
+        ok = s._run_in_task(
+            task,
+            _apply_upgrade_batch,
+            chosen,
+            policy,
+            do_backup=do_backup,
+            do_wallpapers=False,
+            enable_theme=False,
+            reporter=_TaskReporter(task),
+            pass_items=True,
+        )
+        if missing_deps:
+            task.post_phase(msg("tui_phase_deps"))
+            s._run_in_task(task, install_selected_deps, missing_deps, auto_aur=True)
+        task.has_summary = True
+        task.hold_open = True
+        return ok
+
+    s.run_task(msg("tui_sync_title"), _work, hold_on_output=True)
+    s.invalidate_workshop()
+    return True
 
 
 def pending_upgrade(s: Session, flag: str) -> None:
-    from nyxuri.system.pkg import install_selected_deps
     from nyxuri.host.workflows import check_new_deps_post_update, offer_overwrite_upgrade
 
     if flag in ("--force", "--no-deploy"):
@@ -352,44 +323,4 @@ def pending_upgrade(s: Session, flag: str) -> None:
         s.invalidate_workshop()
         return
 
-    data = s.loading(msg("tui_loading_update"), _collect_upgrade_state)
-    changed_count = len(data["diffs"])
-    body = [
-        msg("tui_upgrade_body_changed", changed_count)
-        if changed_count
-        else msg("tui_upgrade_body_clean")
-    ]
-    while True:
-        choice = s.choose(
-            msg("tui_upgrade_ask_title"),
-            [msg("tui_upgrade_apply_opt"), msg("tui_upgrade_diff_opt"), msg("tui_upgrade_skip_opt")],
-            body=body,
-        )
-        if choice is None or choice == 2:
-            return
-        if choice == 1:
-            _show_upgrade_diffs(s, precomputed=data)
-            continue
-        selection = _select_upgrade_plugins(s, data)
-        if selection is None:
-            continue
-        missing_deps = data["missing_deps"]
-
-        def _work(task: TaskScreen) -> Any:
-            ok = s._run_in_task(
-                task,
-                offer_overwrite_upgrade,
-                "",
-                selection=selection,
-                reporter=_TaskReporter(task),
-            )
-            if missing_deps:
-                task.post_phase(msg("tui_phase_deps"))
-                s._run_in_task(task, install_selected_deps, missing_deps, auto_aur=True)
-            task.has_summary = True
-            task.hold_open = True
-            return ok
-
-        s.run_task(msg("tui_step_after_update"), _work, hold_on_output=True)
-        s.invalidate_workshop()
-        return
+    sync_configs(s)

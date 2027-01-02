@@ -8,6 +8,7 @@ from textual.containers import Vertical
 from textual.screen import Screen
 from textual.widgets import ContentSwitcher, Input
 
+from nyxuri.state import store
 from nyxuri.system.i18n import msg
 from nyxuri.tui.screens import CANCEL, KeymapScreen
 from nyxuri.tui.overview_pane import OverviewPane
@@ -39,7 +40,7 @@ WORKSPACE_VERBS = {
     "doctor": "system",
     "bug": "system",
 }
-NON_TUI_VERBS = frozenset({"help", "test", "enable", "disable", "tool"})
+NON_TUI_VERBS = frozenset({"help", "test", "preview", "enable", "disable", "tool"})
 
 
 
@@ -124,7 +125,8 @@ class WorkspaceScreen(Screen):
                 except (LookupError, RuntimeError, ValueError, AttributeError):
                     pass
             return msg("tui_foot_system")
-        return "?"
+        narrow = bool(self.is_attached and self.app.size.width and self.app.size.width < 60)
+        return msg("tui_foot_overview_narrow" if narrow else "tui_foot_overview")
 
     def _sync_footer_hint(self, text: Optional[str] = None) -> None:
         if self.is_attached:
@@ -186,7 +188,7 @@ class WorkspaceScreen(Screen):
         if self.is_attached:
             self.query_one("#toast-footer", ToastFooter).cancel_inline()
 
-    def switch_to(self, tab: str, *, focus_uid: Optional[str] = None, initial_app: Optional[str] = None, sub: Optional[str] = None) -> None:
+    def switch_to(self, tab: str, *, focus_uid: Optional[str] = None, initial_app: Optional[str] = None, sub: Optional[str] = None, initial_tab: Optional[str] = None) -> None:
         if tab not in TABS:
             return
         self.active_tab = tab
@@ -198,6 +200,8 @@ class WorkspaceScreen(Screen):
             pane.focus_primary()
         elif tab == "plugins":
             pane = self.query_one("#tab-plugins", PluginsPane)
+            if initial_tab:
+                pane.focus_tab(initial_tab)
             if self._plugins_stale:
                 self._plugins_stale = False
                 pane.reload_in_place(focus_uid, re_audit=False)
@@ -220,6 +224,44 @@ class WorkspaceScreen(Screen):
         self.query_one("#tab-forms", FormsPane).refresh_labels()
         self.query_one("#tab-system", SystemPane).refresh_labels()
 
+    def _plugin_extra_action(self, verb: str, uid: str) -> None:
+        from nyxuri.tui.flows.repos import (
+            add_repo,
+            edit_repo,
+            refresh_repos,
+            remove_repo,
+            restore_official_repo,
+        )
+
+        if verb == "repo_add":
+            add_repo(self.session)
+        elif verb == "repo_edit":
+            edit_repo(self.session, uid)
+        elif verb == "repo_remove":
+            remove_repo(self.session, uid)
+        elif verb == "repo_restore_official":
+            if restore_official_repo(self.session):
+                self.app.call_from_thread(self.notify_toast, "ok", msg("tui_repo_restored_official"))
+        elif verb == "repo_refresh":
+            refresh_repos(self.session, uid)
+        elif verb == "repo_refresh_all":
+            refresh_repos(self.session)
+        elif verb == "sync_config":
+            from nyxuri.tui.flows.upgrade import sync_configs
+
+            sync_configs(self.session, focus_uid=uid)
+            self.app.call_from_thread(self.query_one("#tab-overview", OverviewPane).refresh_async)
+        elif verb == "clean_residue":
+            if self.session.confirm(
+                [msg("tui_ws_residue_confirm", uid)],
+                [msg("tui_choice_cancel"), msg("tui_ws_act_clean_residue")],
+                default=0,
+            ) == 1:
+                store.forget_plugin(uid)
+                self.session.invalidate_workshop(clear_details=True)
+                self.app.call_from_thread(self.notify_toast, "ok", msg("tui_ws_residue_cleaned", uid))
+                self.app.call_from_thread(self.query_one("#tab-overview", OverviewPane).refresh_async)
+
     def plugin_action(self, verb: str, payload: Any) -> None:
         from nyxuri.tui.flows.install import try_quick_plugin_on
         from nyxuri.tui.flows.plugins import (
@@ -230,13 +272,6 @@ class WorkspaceScreen(Screen):
             remove_plugin,
             update_all_plugins,
             update_plugin,
-        )
-        from nyxuri.tui.flows.repos import (
-            add_repo,
-            edit_repo,
-            refresh_repos,
-            remove_repo,
-            restore_official_repo,
         )
 
         uid = payload if isinstance(payload, str) else ""
@@ -276,20 +311,8 @@ class WorkspaceScreen(Screen):
         elif verb == "remove_plugin":
             remove_plugin(self.session, uid=uid or None)
             self.app.call_from_thread(self.query_one("#tab-overview", OverviewPane).refresh_async)
-        elif verb == "repo_add":
-            add_repo(self.session)
-        elif verb == "repo_edit":
-            edit_repo(self.session, uid)
-        elif verb == "repo_remove":
-            remove_repo(self.session, uid)
-        elif verb == "repo_restore_official":
-            ok = restore_official_repo(self.session)
-            if ok:
-                self.app.call_from_thread(self.notify_toast, "ok", msg("tui_repo_restored_official"))
-        elif verb == "repo_refresh":
-            refresh_repos(self.session, uid)
-        elif verb == "repo_refresh_all":
-            refresh_repos(self.session)
+        else:
+            self._plugin_extra_action(verb, uid)
 
     def form_action(self, verb: str, app_name: str, target: Optional[str], value: Optional[str]) -> None:
         from nyxuri.tui.flows.forms import _form_action
@@ -427,6 +450,7 @@ class WorkspaceScreen(Screen):
                 "a": "add",
                 "i": "manual_add",
                 "e": "edit_repo",
+                "s": "sync_config",
                 "c": "check_updates",
                 "M": "update_all",
                 "U": "update_plugin",

@@ -15,7 +15,7 @@ SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 _MARK_STYLES = {
     "ok": ("✓", "green"),
     "fail": ("✗", "red"),
-    "warn": ("!", "yellow"),
+    "warn": ("·", "yellow"),
     "skip": ("·", "bright_black"),
 }
 
@@ -272,7 +272,7 @@ class PhaseBlock(Vertical):
 
     def compose(self) -> ComposeResult:
         with Horizontal(classes="phase-head"):
-            head = Text.assemble(("● ", "magenta"), (self.title_text, "bold"))
+            head = Text.assemble(("● ", "magenta"), self.title_text)
             head.overflow = "fold"
             yield Static(head, classes="phase-title")
             yield Static(self.meta_text, classes="phase-meta", markup=False)

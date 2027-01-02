@@ -60,10 +60,13 @@ class ConfirmScreen(ModalScreen):
         choices: List[str],
         default: int = 0,
         context: Sequence[str] = (),
+        *,
+        title: str = "",
     ) -> None:
         super().__init__()
         self.body = body
         self.choices = choices
+        self.title_text = title or msg("tui_confirm_title")
         self.default = max(0, min(default, len(choices) - 1)) if choices else 0
         self.selected = self.default
         self.context = [line.rstrip() for line in context if line is not None]
@@ -85,35 +88,38 @@ class ConfirmScreen(ModalScreen):
             Binding("pagedown", "scroll_context(1)", show=False),
         ])
 
-    def _render_choice(self, idx: int) -> Content:
-        label = self.choices[idx]
+    def _choice_classes(self, idx: int) -> str:
+        cls = "confirm-choice"
         if idx == self.selected:
-            return Content.assemble(("│ ", "$error" if (self._destructive and idx == 1) else "$accent"), (label, "$foreground bold"))
-        return Content.assemble("  ", (label, "$nyx-dim"))
+            cls += " is-focused"
+            if self._destructive and idx == 1:
+                cls += " is-danger"
+        return cls
 
     def _sync_choices(self) -> None:
         for i in range(len(self.choices)):
             w = self.query_one(f"#confirm-choice-{i}", Static)
-            w.set_class(i == self.selected, "is-focused")
-            w.update(self._render_choice(i))
+            is_foc = i == self.selected
+            w.set_class(is_foc, "is-focused")
+            w.set_class(is_foc and self._destructive and i == 1, "is-danger")
 
     def compose(self) -> ComposeResult:
         box_classes = "is-destructive" if self._destructive else ""
         with Vertical(id="modal-column", classes="is-dialog"):
             box = Vertical(id="box", classes=box_classes)
+            box.border_title = self.title_text
             with box:
+                for line in self.body:
+                    yield Static(line, classes="body confirm-question", markup=False)
                 if self.context:
                     if len(self.context) > 3:
                         yield RichLog(id="confirm-context", min_width=1, markup=False, highlight=False, wrap=True)
                     else:
                         for line in self.context:
                             yield Static(line, classes="confirm-context-line", markup=False)
-                for line in self.body:
-                    yield Static(line, classes="body", markup=False)
                 with Horizontal(id="confirm-actions"):
-                    for i in range(len(self.choices)):
-                        cls = "confirm-choice is-focused" if i == self.selected else "confirm-choice"
-                        yield Static(self._render_choice(i), id=f"confirm-choice-{i}", classes=cls)
+                    for i, label in enumerate(self.choices):
+                        yield Static(label, id=f"confirm-choice-{i}", classes=self._choice_classes(i), markup=False)
             yield make_hint(msg("tui_confirm_scroll_hint" if len(self.context) > 3 else "tui_confirm_hint"))
 
     def on_mount(self) -> None:

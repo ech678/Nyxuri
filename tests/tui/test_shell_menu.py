@@ -120,7 +120,7 @@ class ShellMenuContracts(unittest.TestCase):
             rc = flow_ops._shell_status_task()
         self.assertEqual(rc, 0)
         text = out.getvalue()
-        self.assertIn("EXPERIMENTAL", text)
+        self.assertNotIn("EXPERIMENTAL", text)
         self.assertIn("Nyxuri Shell Binary: /bin/sh", text)
 
     def test_shell_status_task_prints_shared_lines(self):
@@ -150,7 +150,7 @@ class ShellMenuContracts(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertEqual(
             out.getvalue().splitlines(),
-            [ops.SHELL_EXPERIMENTAL_NOTE, *ops.shell_status_lines(snapshot, tui_mode=True)],
+            ops.shell_status_lines(snapshot, tui_mode=True),
         )
 
     def test_shell_switch_task_uses_ops_service(self):
@@ -225,6 +225,7 @@ class ShellMenuPilotTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_look_desktop_shell_status_dispatch(self):
         from nyxuri.tui.app import NyxuriApp
+        from nyxuri.tui.shell_modal import ShellModal
         from nyxuri.tui.widgets import SpineList
 
         calls = []
@@ -233,9 +234,23 @@ class ShellMenuPilotTest(unittest.IsolatedAsyncioTestCase):
             calls.append((title, fn, args))
             return True
 
+        fake_snap = {
+            "active": "nyxuri-shell",
+            "running_name": "nyxuri-shell",
+            "running_pid": 4321,
+            "runtime": {"stage": "READY"},
+            "qs_bin": "/opt/qs-rs/bin/qs",
+            "qs_runtime": "qs-rs",
+            "missing_shell_pkgs": [],
+            "qs_rs_migration_needed": False,
+            "issues": [],
+            "status": "ok",
+        }
+
         with TempEnv():
             with patch.object(flow_ops, "run_outcome_task", side_effect=fake_task), \
-                 patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
+                 patch("nyxuri.ops.shell_snapshot", return_value=fake_snap), \
+                 patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "nyxuri-shell", "shell_running": True, "qs_runtime": "qs-rs", "missing_shell_pkgs": [], "qs_rs_migration_needed": False, "issues": []}):
                 app = NyxuriApp()
                 async with app.run_test(size=(100, 36)) as pilot:
                     await pilot.pause()
@@ -250,11 +265,12 @@ class ShellMenuPilotTest(unittest.IsolatedAsyncioTestCase):
                     highlighted = await self._highlight_containing(pilot, ov_list, ("Shell", "外壳"))
                     self.assertTrue(highlighted, "Shell entry not reachable")
                     await pilot.press("enter")
-                    self.assertTrue(await self._wait_for_screen(pilot, app, "ChooseScreen"))
+                    self.assertTrue(await self._wait_for_screen(pilot, app, "ShellModal"))
+                    self.assertIsInstance(app.screen, ShellModal)
 
-                    shell_menu = app.screen.query_one(SpineList)
-                    highlighted = await self._highlight_containing(pilot, shell_menu, ("Status", "查看状态"))
-                    self.assertTrue(highlighted, "Shell status entry not reachable")
+                    shell_menu = app.screen.query_one("#shell-action-list", SpineList)
+                    highlighted = await self._highlight_containing(pilot, shell_menu, ("Noctalia",))
+                    self.assertTrue(highlighted, "Noctalia switch entry not reachable")
                     await pilot.press("enter")
 
                     for _ in range(120):
@@ -264,8 +280,8 @@ class ShellMenuPilotTest(unittest.IsolatedAsyncioTestCase):
                             break
 
         self.assertTrue(calls, "shell action never dispatched")
-        self.assertIs(calls[0][1], flow_ops._shell_status_task)
-        self.assertEqual(calls[0][2], ())
+        self.assertIs(calls[0][1], flow_ops._shell_switch_task)
+        self.assertEqual(calls[0][2], ("noctalia", None))
 
 
 if __name__ == "__main__":

@@ -1109,36 +1109,6 @@ en = "{Colors.BOLD_RED}[!] paru bootstrap failed; skipped AUR packages. Install 
 zh = "{Colors.BOLD_YELLOW}[!] 已取消安装 paru，跳过 AUR 依赖{Colors.RESET}"
 en = "{Colors.BOLD_YELLOW}[!] Auto-install of paru cancelled; skipped AUR packages{Colors.RESET}"
 
-[checking_mpvpaper]
-zh = """\n{Colors.BOLD_BLUE}:: 检查 mpvpaper 版本…{Colors.RESET}"""
-en = """\n{Colors.BOLD_BLUE}:: Checking mpvpaper version…{Colors.RESET}"""
-
-[mpvpaper_version_ok]
-zh = "{Colors.BOLD_GREEN}[✓]{Colors.RESET} mpvpaper {0} >= 1.9，无已知内存泄漏"
-en = "{Colors.BOLD_GREEN}[✓]{Colors.RESET} mpvpaper {0} >= 1.9, no known memory leak"
-
-[mpvpaper_leak_warn]
-zh = """{Colors.BOLD_YELLOW}[!]{Colors.RESET} mpvpaper {0} 在默认硬解配置下存在 OpenGL 内存泄漏，建议升级至 1.9+ 或 mpvpaper-git
-   （参见：https://github.com/GhostNaN/mpvpaper/issues/127）"""
-en = """{Colors.BOLD_YELLOW}[!]{Colors.RESET} mpvpaper {0} has an OpenGL memory leak. Upgrade to 1.9+ or install mpvpaper-git
-   (See: https://github.com/GhostNaN/mpvpaper/issues/127)"""
-
-[mpvpaper_upgrade_done]
-zh = "{Colors.BOLD_GREEN}[✓] mpvpaper-git 已安装{Colors.RESET}"
-en = "{Colors.BOLD_GREEN}[✓] mpvpaper-git installed{Colors.RESET}"
-
-[mpvpaper_upgrade_skip]
-zh = "手动升级命令: paru -S mpvpaper-git 或 yay -S mpvpaper-git"
-en = "Manual upgrade: paru -S mpvpaper-git or yay -S mpvpaper-git"
-
-[mpvpaper_upgrade_prompt]
-zh = "是否立即安装 mpvpaper-git 修复版？ [y/N] "
-en = "Install mpvpaper-git fix now? [y/N] "
-
-[err_mpvpaper_git_failed]
-zh = "{Colors.BOLD_RED}[✗] mpvpaper-git 安装失败{Colors.RESET}"
-en = "{Colors.BOLD_RED}[✗] Failed to install mpvpaper-git{Colors.RESET}"
-
 [git_required]
 zh = "{Colors.BOLD_RED}[✗] 未找到 git。请先安装。{Colors.RESET}"
 en = "{Colors.BOLD_RED}[✗] git is missing. Please install it first.{Colors.RESET}"
@@ -1481,10 +1451,6 @@ en = "delete"
 zh = "形态"
 en = "form"
 
-[tui_bind_info]
-zh = "详情"
-en = "info"
-
 [tui_check_count]
 zh = "已选 {0}"
 en = "{0} selected"
@@ -1685,14 +1651,6 @@ en = "Set {0} slot {1} to {2}"
 zh = "整装部署"
 en = "Full install"
 
-[tui_install_full]
-zh = "全部：依赖 + 配置"
-en = "Everything: dependencies + configs"
-
-[tui_install_config]
-zh = "只部署配置"
-en = "Configs only"
-
 [tui_step_self_update]
 zh = "更新 Nyxuri"
 en = "Update Nyxuri"
@@ -1865,38 +1823,6 @@ en = "Scanning system components…"
 zh = "正在检查更新…"
 en = "Checking for updates…"
 
-[tui_preflight_title]
-zh = "确认部署清单"
-en = "Confirm installation"
-
-[tui_preflight_body]
-zh = "按以上清单开始部署？"
-en = "Proceed with this installation?"
-
-[tui_preflight_start]
-zh = "开始部署"
-en = "Start install"
-
-[tui_preflight_configs]
-zh = "配置插件：{0} 项（{1}）"
-en = "Plugins: {0} ({1})"
-
-[tui_preflight_wallpapers]
-zh = "壁纸包：下载并挂载视频壁纸"
-en = "Wallpapers: download & mount pack"
-
-[tui_preflight_deps]
-zh = "系统依赖：检查并安装缺失软件包"
-en = "Dependencies: check & install missing packages"
-
-[tui_preflight_backup]
-zh = "安全快照：写入前备份当前配置"
-en = "Snapshot: back up current configs first"
-
-[tui_preflight_sudo]
-zh = "权限验证：下一步将请求一次 sudo 密码"
-en = "Privileges: sudo password required next"
-
 [tui_phase_deps]
 zh = "系统依赖"
 en = "System dependencies"
@@ -2037,14 +1963,6 @@ en = "Installation complete"
 zh = "未重部署（选中插件均已启用）"
 en = "No configs redeployed (already enabled)"
 
-[tui_self_update_uptodate_diffs]
-zh = "仓库已是最新，但检测到 {0} 个已启用插件与本地模板存在差异。是否同步配置？"
-en = "Repository is up to date, but {0} enabled plugin(s) differ from templates. Sync configs now?"
-
-[tui_choice_sync_configs]
-zh = "同步配置"
-en = "Sync configs"
-
 [tui_summary_update_ok]
 zh = "更新部署完成"
 en = "Update complete"
@@ -2061,22 +1979,6 @@ en = "Start {0}   Check nyxuri doctor"
 zh = "还没有任何快照"
 en = "No snapshots found"
 
-[tui_upgrade_ask_title]
-zh = "更新后如何部署配置"
-en = "Deploy updated configs"
-
-[tui_upgrade_diff_title]
-zh = "配置差异预览"
-en = "Config diff"
-
-[tui_upgrade_no_diff]
-zh = "本地配置与最新模板没有差异"
-en = "No differences between live configs and templates"
-
-[tui_step_diff]
-zh = "配置差异"
-en = "Config diff"
-
 [tui_update_uptodate]
 zh = "{0} 已是最新"
 en = "{0} is already up to date"
@@ -2090,8 +1992,8 @@ zh = "应用更新"
 en = "Apply update"
 
 [tui_remove_confirm]
-zh = "移除第三方插件 {0}？（会先停用；非纯净 git 目录会备份到 trash）"
-en = "Remove third-party plugin {0}? (Disables first; non-pristine dirs are backed up)"
+zh = "移除插件 {0}？"
+en = "Remove plugin {0}?"
 
 [support_community]
 zh = "社区玩具"
@@ -2110,56 +2012,40 @@ zh = "space|勾选   ↵|确认   esc|返回"
 en = "space|toggle   ↵|confirm   esc|back"
 
 [tui_welcome_express]
-zh = "推荐安装"
+zh = "推荐"
 en = "Recommended"
 
 [tui_welcome_custom]
-zh = "自选组件"
+zh = "自选"
 en = "Custom"
 
 [tui_welcome_skip]
 zh = "跳过"
 en = "Skip"
 
-[tui_welcome_hint]
-zh = "L|EN   q|退出"
-en = "L|中文   q|quit"
+[tui_welcome_tagline]
+zh = "慢慢来，搭好属于你的干净日常。"
+en = "Take it easy, make it yours."
 
-[tui_welcome_done_title]
-zh = "准备就绪"
-en = "All set"
+[tui_welcome_yukkuri]
+zh = "ゆっくりしていってね！"
+en = "ゆっくりしていってね！"
 
-[tui_welcome_done_body]
-zh = "配置已就绪。"
-en = "Configs are ready."
+[tui_welcome_express_desc]
+zh = "{0} + nyxuri-shell"
+en = "{0} + nyxuri-shell"
 
-[tui_welcome_go_panel]
-zh = "进入面板"
-en = "Open panel"
+[tui_welcome_custom_desc]
+zh = "合成器、外壳、应用、壁纸"
+en = "Compositor, shell, apps"
 
-[tui_welcome_exit]
-zh = "退出"
-en = "Exit"
+[tui_welcome_skip_desc]
+zh = "先逛逛"
+en = "Open workspace"
 
-[tui_install_body]
-zh = "全部会同时装包；仅配置跳过 pacman。"
-en = "Full installs packages too; configs only skips pacman."
-
-[tui_preflight_aur]
-zh = "AUR 助手：将从官方源引导安装 paru"
-en = "AUR helper: will bootstrap paru from official repos"
-
-[tui_preflight_mpvpaper]
-zh = "检测到旧版 mpvpaper ({0})，是否一并升级 mpvpaper-git 修复内存泄漏？"
-en = "mpvpaper {0} has a known memory leak — upgrade to mpvpaper-git too?"
-
-[tui_preflight_mpvpaper_yes]
-zh = "一并升级 mpvpaper-git"
-en = "Include mpvpaper-git upgrade"
-
-[tui_preflight_skip_pkg]
-zh = "仅写配置：本次跳过系统与插件装包"
-en = "Configs only: skipping all package installs"
+[tui_confirm_title]
+zh = "确认"
+en = "Confirm"
 
 [tui_shell_body]
 zh = "Noctalia 为主力外壳；Nyxuri Shell 为实验版。"
@@ -2201,49 +2087,9 @@ en = "Note: local cache has uncommitted edits that pulling will reset."
 zh = "拉取以上更新并切换到新版本继续？"
 en = "Pull these updates and continue on the new version?"
 
-[tui_upgrade_body_changed]
-zh = "代码已更新，共有 {0} 个已启用插件的模板与本地存在差异。"
-en = "Code updated. {0} enabled plugin(s) differ from the new templates."
-
-[tui_upgrade_body_clean]
-zh = "代码已更新，已启用插件模板与本地完全一致。"
-en = "Code updated. All enabled plugin templates match local files."
-
-[tui_upgrade_apply_opt]
-zh = "同步有更新的插件…"
-en = "Sync updated plugins…"
-
-[tui_upgrade_diff_opt]
-zh = "查看彩色差异（仅已启用插件）"
-en = "View colored diff (enabled plugins)"
-
-[tui_upgrade_skip_opt]
-zh = "暂不同步，回到控制台"
-en = "Skip for now"
-
-[tui_upgrade_group_changed]
-zh = "已启用 模板有差异"
-en = "Enabled Changed"
-
-[tui_upgrade_group_other]
-zh = "── 其他可用插件 ──"
-en = "── Other plugins ──"
-
-[tui_upgrade_tag_drifted]
-zh = "[已启用 含本地改动]"
-en = "[enabled local edits kept]"
-
-[tui_upgrade_tag_updated]
-zh = "[已启用 模板有更新]"
-en = "[enabled updated]"
-
 [tui_upgrade_new_deps]
 zh = "本次更新引入新核心依赖：{0}（确认后一并安装）"
 en = "New core dependencies: {0} (installed together)"
-
-[tui_upgrade_select_title]
-zh = "选择要同步的插件"
-en = "Select plugins to sync"
 
 [tui_ws_no_forms]
 zh = "{0} 没有可切换的形态轴"
@@ -2274,32 +2120,32 @@ zh = "系统"
 en = "System"
 
 [tui_foot_plugins]
-zh = "/ 筛选   ?"
-en = "/ filter   ?"
+zh = "?"
+en = "?"
 
 [tui_foot_forms]
 zh = "s 另存   ?"
 en = "s save   ?"
 
 [tui_foot_forms_user]
-zh = "↵ 应用   e 编辑   x 删除   s 另存   ?"
-en = "↵ apply   e edit   x delete   s save   ?"
+zh = "↵ 应用   e 编辑   ?"
+en = "↵ apply   e edit   ?"
 
 [tui_foot_forms_slot]
-zh = "↵ 展开   s 另存   ?"
-en = "↵ expand   s save   ?"
+zh = "↵ 展开   ?"
+en = "↵ expand   ?"
 
 [tui_foot_forms_apply]
-zh = "↵ 应用   s 另存   ?"
-en = "↵ apply   s save   ?"
+zh = "↵ 应用   ?"
+en = "↵ apply   ?"
 
 [tui_foot_system]
-zh = "c 新建   r 回滚   x 删除   ?"
-en = "c new   r restore   x delete   ?"
+zh = "c 新建   r 回滚   ?"
+en = "c new   r restore   ?"
 
 [tui_foot_sys_snap]
-zh = "c 新建   r 回滚   x 删除   ?"
-en = "c new   r restore   x delete   ?"
+zh = "c 新建   r 回滚   ?"
+en = "c new   r restore   ?"
 
 [tui_foot_sys_snap_empty]
 zh = "c 新建   ?"
@@ -2310,16 +2156,16 @@ zh = "space 勾选   ↵ 安装   ?"
 en = "space toggle   ↵ install   ?"
 
 [tui_foot_sys_pkg]
-zh = "v 切换   / 搜索   i 详情   U 升级   ?"
-en = "v mode   / search   i info   U upgrade   ?"
+zh = "v 切换   / 搜索   ?"
+en = "v mode   / search   ?"
 
 [tui_foot_sys_clean]
-zh = "space 勾选   ↵ 清理   n 预览   r 刷新   ?"
-en = "space toggle   ↵ clean   n dry run   r refresh   ?"
+zh = "space 勾选   ↵ 清理   ?"
+en = "space toggle   ↵ clean   ?"
 
 [tui_foot_sys_doctor]
-zh = "r 复检   ↵/f 完整   b 报告   ?"
-en = "r recheck   ↵/f full   b report   ?"
+zh = "r 复检   ↵ 详情   ?"
+en = "r recheck   ↵ details   ?"
 
 [tui_foot_sys_uninstall]
 zh = "↵ 选择   ?"
@@ -2343,7 +2189,7 @@ en = "Update"
 
 [tui_ov_install]
 zh = "安装"
-en = "Install"
+en = "Setup"
 
 [tui_ov_doctor]
 zh = "诊断"
@@ -2368,14 +2214,6 @@ en = "checking"
 [tui_toast_on]
 zh = "{0} 已启用"
 en = "{0} on"
-
-[tui_env_nonarch]
-zh = "非 Arch"
-en = "non-Arch"
-
-[tui_env_existing]
-zh = "已有 {0}"
-en = "found {0}"
 
 [tui_flt_all]
 zh = "全部"
@@ -2420,14 +2258,6 @@ en = "on"
 [tui_ws_act_off]
 zh = "停用"
 en = "off"
-
-[tui_ws_act_update]
-zh = "更新"
-en = "update"
-
-[tui_ws_act_remove]
-zh = "移除"
-en = "remove"
 
 [tui_ws_not_third_party]
 zh = "仅第三方插件支持"
@@ -2496,10 +2326,6 @@ en = "Nothing to clean"
 [tui_clean_total]
 zh = "已选 {0}"
 en = "{0} selected"
-
-[tui_doc_plugins]
-zh = "插件"
-en = "Plugins"
 
 [tui_doc_summary_drifted]
 zh = "{0} 偏离"
@@ -2781,10 +2607,6 @@ en = "dirty"
 zh = "安装"
 en = "install"
 
-[tui_ws_act_check]
-zh = "检查"
-en = "check"
-
 [tui_ws_act_restore_official]
 zh = "恢复社区仓库"
 en = "restore community repo"
@@ -2898,12 +2720,12 @@ zh = "可选分支或标签（留空使用默认）"
 en = "Optional branch or tag (blank for default)"
 
 [tui_foot_browse]
-zh = "/ 筛选   i 手动   r 同步   ?"
-en = "/ filter   i manual   r sync   ?"
+zh = "r 同步   ?"
+en = "r sync   ?"
 
 [tui_foot_repos]
-zh = "space 启停   a 添加   e 编辑   x 移除   r 同步   R 全同步   / 筛选   ?"
-en = "space toggle   a add   e edit   x remove   r sync   R all   / filter   ?"
+zh = "space 启停   r 同步   ?"
+en = "space toggle   r sync   ?"
 
 [tui_km_browse]
 zh = "安装 / 手动 / 同步 / 恢复社区仓库"
@@ -2924,3 +2746,515 @@ en = "[!] Recovered interrupted deployment(s): {0} (log: {1})"
 [startup_recovery_failed]
 zh = "[✗] 检查中断部署失败: {0}（日志: {1}）"
 en = "[✗] Interrupted-swap recovery failed: {0} (log: {1})"
+
+[tui_state_enabled]
+zh = "已启用"
+en = "enabled"
+
+[tui_state_residue]
+zh = "残留"
+en = "orphan"
+
+[tui_phase_shell_deps]
+zh = "Shell 运行时 (qs-rs)"
+en = "Shell runtime (qs-rs)"
+
+[tui_foot_overview]
+zh = "?"
+en = "?"
+
+[tui_foot_overview_narrow]
+zh = "?"
+en = "?"
+
+[tui_ov_pulse]
+zh = "{0}   {1} 已启用"
+en = "{0}   {1} enabled"
+
+[tui_ov_pulse_idle]
+zh = "{0}"
+en = "{0}"
+
+[tui_ov_issues_drift]
+zh = "{0} 偏离"
+en = "{0} drifted"
+
+[tui_ov_issues_ghost]
+zh = "{0} 未纳管"
+en = "{0} untracked"
+
+[tui_ov_issues_residue]
+zh = "{0} 残留"
+en = "{0} orphan"
+
+[tui_ov_issues_summary]
+zh = "{0} 项待处理"
+en = "{0} to review"
+
+[tui_ov_issues_action]
+zh = "查看"
+en = "review"
+
+[tui_ov_qs_migrate]
+zh = "可切换至 qs-rs-bin"
+en = "Switch to qs-rs-bin"
+
+[tui_ov_qs_missing]
+zh = "缺少 qs-rs-bin"
+en = "Missing qs-rs-bin"
+
+[tui_ov_qs_action]
+zh = "安装"
+en = "install"
+
+[tui_ov_shell_issue]
+zh = "外壳启动失败"
+en = "Shell failed to start"
+
+[tui_ov_shell_check]
+zh = "查看"
+en = "view"
+
+[tui_shell_modal_cfg]
+zh = "配置"
+en = "Config"
+
+[tui_shell_modal_run]
+zh = "运行"
+en = "Live"
+
+[tui_shell_modal_rt]
+zh = "运行时"
+en = "Runtime"
+
+[tui_shell_modal_not_running]
+zh = "未运行"
+en = "not running"
+
+[tui_shell_modal_qs_fallback]
+zh = "quickshell (旧版)"
+en = "quickshell (legacy)"
+
+[tui_shell_modal_qs_missing]
+zh = "未安装"
+en = "missing"
+
+[tui_shell_modal_install_qs]
+zh = "安装 qs-rs-bin"
+en = "Install qs-rs-bin"
+
+[tui_shell_modal_nyxuri]
+zh = "Nyxuri Shell"
+en = "Nyxuri Shell"
+
+[tui_shell_modal_noctalia]
+zh = "Noctalia"
+en = "Noctalia"
+
+[tui_shell_modal_current]
+zh = "当前"
+en = "active"
+
+[tui_shell_modal_missing]
+zh = "未安装"
+en = "missing"
+
+[tui_shell_modal_hint]
+zh = "↵ 执行   esc 返回"
+en = "↵ run   esc back"
+
+[tui_wiz_step_core]
+zh = "核心"
+en = "Core"
+
+[tui_wiz_step_comps]
+zh = "组件"
+en = "Components"
+
+[tui_wiz_step_confirm]
+zh = "确认"
+en = "Review"
+
+[tui_wiz_sec_wm]
+zh = "合成器"
+en = "Compositor"
+
+[tui_wiz_sec_shell]
+zh = "外壳"
+en = "Shell"
+
+[tui_wiz_sec_mode]
+zh = "模式"
+en = "Mode"
+
+[tui_wiz_sec_core_apps]
+zh = "核心"
+en = "Core"
+
+[tui_wiz_sec_opt_apps]
+zh = "可选"
+en = "Optional"
+
+[tui_wiz_sec_opts]
+zh = "选项"
+en = "Options"
+
+[tui_wiz_mode_full]
+zh = "完整安装"
+en = "Full install"
+
+[tui_wiz_mode_config]
+zh = "仅写配置"
+en = "Configs only"
+
+[tui_wiz_opt_backup]
+zh = "备份"
+en = "Backup"
+
+[tui_wiz_state_dl]
+zh = "已下载"
+en = "cached"
+
+[tui_wiz_state_pkg_ok]
+zh = "已装"
+en = "installed"
+
+[tui_wiz_state_pkg_miss]
+zh = "缺包"
+en = "missing"
+
+[tui_wiz_shell_nyx_desc]
+zh = "内置外壳，qs-rs，壁纸取色"
+en = "Built-in qs-rs shell, wallpaper colors"
+
+[tui_wiz_shell_noc_desc]
+zh = "Noctalia V5 外壳"
+en = "Noctalia V5 shell"
+
+[tui_wiz_mode_full_desc]
+zh = "装包并写配置"
+en = "Packages and configs"
+
+[tui_wiz_mode_cfg_desc]
+zh = "只写配置"
+en = "Configs only"
+
+[tui_wiz_cur_plan]
+zh = "当前方案"
+en = "Current plan"
+
+[tui_wiz_tally]
+zh = "已选 {0} 项"
+en = "{0} selected"
+
+[tui_wiz_tally_aur]
+zh = "含 AUR"
+en = "AUR"
+
+[tui_wiz_tally_sudo]
+zh = "需 sudo"
+en = "sudo"
+
+[tui_wiz_scope_sec]
+zh = "清单"
+en = "Plan"
+
+[tui_wiz_changes_sec]
+zh = "待装"
+en = "Packages"
+
+[tui_wiz_preserve_lbl]
+zh = "保留"
+en = "keep"
+
+[tui_wiz_source_lbl]
+zh = "来源"
+en = "source"
+
+[tui_wiz_status_lbl]
+zh = "状态"
+en = "status"
+
+[tui_wiz_n_items]
+zh = "{0} 项"
+en = "{0} items"
+
+[tui_wiz_aur_note]
+zh = "自动引导 AUR 助手"
+en = "Bootstraps AUR helper"
+
+[tui_wiz_sudo_note]
+zh = "需要"
+en = "Required"
+
+[tui_wiz_checking]
+zh = "检查中…"
+en = "Checking…"
+
+[tui_wiz_rev_desktop]
+zh = "桌面"
+en = "Desktop"
+
+[tui_wiz_rev_plugins]
+zh = "组件"
+en = "Plugins"
+
+[tui_wiz_rev_pkgs_repo]
+zh = "官方包"
+en = "Repo"
+
+[tui_wiz_rev_pkgs_aur]
+zh = "AUR"
+en = "AUR"
+
+[tui_wiz_rev_pkgs_flatpak]
+zh = "Flatpak"
+en = "Flatpak"
+
+[tui_wiz_rev_pkgs_none]
+zh = "齐了"
+en = "None"
+
+[tui_wiz_rev_snap_on]
+zh = "开"
+en = "On"
+
+[tui_wiz_rev_snap_off]
+zh = "关"
+en = "Off"
+
+[tui_wiz_btn_start]
+zh = "开始"
+en = "Install"
+
+[tui_wiz_btn_back]
+zh = "返回"
+en = "Back"
+
+[tui_wiz_need_one]
+zh = "至少选一项"
+en = "Pick at least one"
+
+[tui_sync_title]
+zh = "配置同步"
+en = "Config sync"
+
+[tui_sync_empty]
+zh = "均与蓝图一致"
+en = "Up to date"
+
+[tui_sync_mode_safe]
+zh = "保留本地改动"
+en = "Keep local edits"
+
+[tui_sync_mode_adopt]
+zh = "覆盖托管文件"
+en = "Overwrite managed"
+
+[tui_sync_opt_backup]
+zh = "先建快照"
+en = "Snapshot first"
+
+[tui_sync_tag_update]
+zh = "有更新"
+en = "updated"
+
+[tui_sync_tag_drift]
+zh = "有改动"
+en = "edited"
+
+[tui_sync_diff_meta_named]
+zh = "{0}   {1} 处变更"
+en = "{0}   {1} line(s)"
+
+[tui_sync_hint]
+zh = "space 勾选   m 策略   ↵ 同步 {0}"
+en = "space toggle   m mode   ↵ sync {0}"
+
+[tui_sync_sec_plugins]
+zh = "插件"
+en = "Plugins"
+
+[tui_sync_sec_policy]
+zh = "策略"
+en = "Policy"
+
+[tui_sync_confirm]
+zh = "同步 {1} 项（{0}）？"
+en = "Sync {1} item(s) ({0})?"
+
+[tui_sync_btn_go]
+zh = "同步"
+en = "Sync"
+
+[tui_ws_group_compositors]
+zh = "合成器"
+en = "Compositors"
+
+[tui_ws_group_residues]
+zh = "残留"
+en = "Orphans"
+
+[tui_ws_detail_residue]
+zh = "已移除，仅剩状态记录（x 清理）"
+en = "Removed; state record left (x to clear)"
+
+[tui_ws_residue_cleaned]
+zh = "已清理：{0}"
+en = "Cleared: {0}"
+
+[tui_ws_act_clean_residue]
+zh = "清理"
+en = "clean"
+
+[tui_ws_act_sync]
+zh = "同步"
+en = "sync"
+
+[tui_ws_insp_missing]
+zh = "缺包"
+en = "miss"
+
+[tui_ws_residue_confirm]
+zh = "清理残留记录 {0}？（不动磁盘文件）"
+en = "Remove orphan record {0}? (Files stay untouched)"
+
+[tui_deps_sec_shell]
+zh = "Nyxuri Shell 运行时 (qs-rs)"
+en = "Nyxuri Shell runtime (qs-rs)"
+
+[tui_deps_sec_core]
+zh = "会话核心依赖"
+en = "Session core deps"
+
+[tui_deps_tag_aur]
+zh = "AUR"
+en = "AUR"
+
+[tui_deps_tag_opt]
+zh = "可选"
+en = "opt"
+
+[tui_doc_comp]
+zh = "合成器"
+en = "Compositor"
+
+[tui_doc_comp_none]
+zh = "未检测到支持的合成器"
+en = "no supported compositor"
+
+[tui_doc_shell_rt]
+zh = "Shell 运行时"
+en = "Shell runtime"
+
+[tui_doc_shell_deps]
+zh = "Shell 缺包"
+en = "Shell deps"
+
+[tui_doc_core_deps]
+zh = "核心依赖"
+en = "Core deps"
+
+[tui_doc_all_ok]
+zh = "就绪"
+en = "ok"
+
+[tui_doc_missing_n]
+zh = "缺 {0} 项"
+en = "{0} missing"
+
+[tui_doc_fix_hint]
+zh = "回车处理"
+en = "enter to fix"
+
+[tui_doc_summary_residue]
+zh = "{0} 残留"
+en = "{0} orphan"
+
+[tui_uninstall_no_pkgs]
+zh = "不卸载系统软件包"
+en = "System packages stay installed"
+
+[tui_uninstall_confirm_body]
+zh = "移除选中的 {0} 项？"
+en = "Remove {0} selected item(s)?"
+
+[tui_uninstall_confirm_go]
+zh = "卸载"
+en = "Uninstall"
+
+[tui_uninstall_archive_note]
+zh = "归档至 ~/.config/Nyxuri_archive_*"
+en = "Archived to ~/.config/Nyxuri_archive_*"
+
+[tui_uninstall_no_archive_note]
+zh = "不留归档，无法撤销"
+en = "No archive; cannot be undone"
+
+[tui_uninstall_sudo_note]
+zh = "需 sudo"
+en = "Requires sudo"
+
+[tui_prev_header]
+zh = "预览 · {0}"
+en = "preview · {0}"
+
+[tui_prev_hint]
+zh = "↵ 打开   S 场景   L 语言"
+en = "↵ open   S scene   L lang"
+
+[tui_prev_overview_hint]
+zh = "t 提示   L 语言   esc 返回"
+en = "t toast   L lang   esc back"
+
+[tui_prev_dry_run]
+zh = "预览：未写入磁盘"
+en = "Preview: nothing written"
+
+[tui_prev_dry_run_ok]
+zh = "模拟完成（未写入）"
+en = "Simulated (nothing written)"
+
+[tui_prev_scene_oobe]
+zh = "首次引导 OOBE"
+en = "OOBE Welcome"
+
+[tui_prev_scene_wiz1]
+zh = "部署向导 · 桌面核心"
+en = "Wizard · Core"
+
+[tui_prev_scene_wiz2]
+zh = "部署向导 · 组件与选项"
+en = "Wizard · Components"
+
+[tui_prev_scene_wiz3]
+zh = "部署向导 · 部署确认"
+en = "Wizard · Review"
+
+[tui_prev_scene_shell_fb]
+zh = "外壳浮层 · quickshell 回退"
+en = "ShellModal · quickshell fallback"
+
+[tui_prev_scene_shell_ok]
+zh = "外壳浮层 · qs-rs 就绪"
+en = "ShellModal · qs-rs ready"
+
+[tui_prev_scene_shell_err]
+zh = "外壳浮层 · 启动失败"
+en = "ShellModal · error"
+
+[tui_prev_scene_sync]
+zh = "配置同步 Diff 屏"
+en = "ConfigSyncScreen"
+
+[tui_prev_scene_overview]
+zh = "概览工作区"
+en = "Overview pane"
+
+[tui_prev_scene_task]
+zh = "任务流步骤树"
+en = "TaskScreen tree"
+
+[tui_prev_scene_modals]
+zh = "确认弹窗示例"
+en = "Modal dialog"

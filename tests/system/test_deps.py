@@ -1,4 +1,4 @@
-"""Behavior contracts for deps: package mapping via the transaction installer, mpvpaper detection via pacman -Qi."""
+"""Behavior contracts for deps: package mapping via the transaction installer."""
 
 
 import unittest
@@ -8,78 +8,6 @@ from tests.utils import TempEnv
 import contextlib
 import io
 
-
-
-class TestMpvpaperDetection(unittest.TestCase):
-    """mpvpaper version must be checked via pacman -Qi, not binary --version."""
-
-    def setUp(self):
-        self._ctx = TempEnv()
-        self._ctx.__enter__()
-
-    def tearDown(self):
-        self._ctx.__exit__()
-
-    def test_uses_pacman_qi_not_binary_version(self):
-        """check_mpvpaper_leak should use pacman -Qi, not mpvpaper --version."""
-        from nyxuri.system.pkg import check_mpvpaper_leak
-
-        captured_cmds = []
-
-        def fake_run(cmd, **kwargs):
-            captured_cmds.append(cmd)
-            mock = MagicMock()
-            if "pacman" in cmd and "-Qq" in cmd and "mpvpaper-git" in cmd:
-                mock.returncode = 1  # git version not installed
-            elif "pacman" in cmd and "-Qi" in cmd and "mpvpaper" in cmd:
-                mock.returncode = 0
-                mock.stdout = "Name      : mpvpaper\nVersion    : 1.8.2-3\n"
-            else:
-                mock.returncode = 0
-                mock.stdout = ""
-            return mock
-
-        with patch("shutil.which", side_effect=lambda x: f"/usr/bin/{x}" if x in ("pacman", "mpvpaper") else None):
-            with patch("subprocess.run", side_effect=fake_run):
-                with patch("nyxuri.system.pkg.prompt_confirm", return_value=False):
-                    with patch("builtins.print"):
-                        check_mpvpaper_leak()
-
-        # Should have called pacman -Qi mpvpaper (not mpvpaper --version)
-        pacman_qi_calls = [c for c in captured_cmds if "pacman" in c and "-Qi" in c]
-        self.assertTrue(len(pacman_qi_calls) > 0,
-                        "Should use pacman -Qi to check mpvpaper version")
-
-        # Should NOT have called mpvpaper --version
-        mpvpaper_version_calls = [c for c in captured_cmds if "mpvpaper" in c and "--version" in c]
-        self.assertEqual(len(mpvpaper_version_calls), 0,
-                         "Should not use 'mpvpaper --version' binary output")
-
-    def test_git_version_short_circuits(self):
-        """If mpvpaper-git is installed, should report OK and not check regular version."""
-        from nyxuri.system.pkg import check_mpvpaper_leak
-
-        captured_cmds = []
-
-        def fake_run(cmd, **kwargs):
-            captured_cmds.append(cmd)
-            mock = MagicMock()
-            if "pacman" in cmd and "-Qq" in cmd and "mpvpaper-git" in cmd:
-                mock.returncode = 0  # git version IS installed
-            else:
-                mock.returncode = 0
-                mock.stdout = ""
-            return mock
-
-        with patch("shutil.which", side_effect=lambda x: f"/usr/bin/{x}" if x in ("pacman",) else None):
-            with patch("subprocess.run", side_effect=fake_run):
-                with patch("builtins.print") as mock_print:
-                    check_mpvpaper_leak()
-
-        # Should not check regular mpvpaper version
-        pacman_qi_mpvpaper = [c for c in captured_cmds if "pacman" in c and "-Qi" in c and "mpvpaper" in c]
-        self.assertEqual(len(pacman_qi_mpvpaper), 0,
-                         "Should not check regular mpvpaper when git version is installed")
 
 
 class TestFlatpakApps(unittest.TestCase):

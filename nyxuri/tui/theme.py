@@ -1,4 +1,4 @@
-"""TUI theme tokens, wordmark, quiet hint helpers, and keymap overlay."""
+"""TUI theme tokens, wordmark, rail/glyph constants, hint helpers, and keymap overlay."""
 
 from dataclasses import replace
 import re
@@ -32,6 +32,26 @@ THEME = replace(
 CANCEL = "cancel"
 TAIL_LINES = 8
 
+# Shared collinear rail & status glyphs (all strictly single-width).
+RAIL_IDLE = "│ "
+RAIL_ACTIVE = "┃ "
+GLYPH_ON = "◉"
+GLYPH_OFF = "◯"
+
+# Shared horizontal canvas proportions matching nyxuri.tcss.
+# Internal label-to-tag gaps stay strictly tighter than cross-pane SPLIT_GAP.
+STAGE_W = 92
+PLUGINS_LEFT_W = 28
+FORMS_LEFT_W = 30
+SYS_RAIL_W = 18
+SPLIT_GAP = 12
+OVERVIEW_W = 38
+WELCOME_W = 28
+WIZARD_WIDE_W = 88
+WIZARD_LEFT_W = 32
+WIZARD_REVIEW_LEFT_W = 40
+WIZARD_COMPACT_W = 56
+
 _YES_NO = re.compile(r"\s*[\[(（][yY]/[nN][\])）]\s*[:：]?\s*$")
 def plain(text: str) -> str:
     """Line-mode catalog text -> clean TUI text: no ANSI, no ── rules, no ▸ / :: / [y/N]."""
@@ -48,6 +68,11 @@ WORDMARK = "\n".join((
     "█   █ ▀▄▄▄█  ▄▀▄  █   █ █    █",
     "▀   ▀ ▄▄▄▄▀ ▀   ▀ ▀▄▄▄▀ ▀    ▀",
 ))
+
+
+def pill(text: str, color: str = "$accent") -> Content:
+    """Solid auto-contrast ANSI pill using reverse video on the terminal's true bg."""
+    return Content.styled(f" {text} ", f"{color} bold reverse")
 
 
 def hint_line(text: str) -> Content:

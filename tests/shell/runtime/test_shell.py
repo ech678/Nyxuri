@@ -75,7 +75,7 @@ class TestShellManagement(unittest.TestCase):
         self.assertEqual(ret, 0)
         self.assertEqual(active_shell(), "nyxuri-shell")
         self.assertEqual(custom_shell_bin(), "/bin/sh")
-        self.assertIn("EXPERIMENTAL", f.getvalue())
+        self.assertNotIn("EXPERIMENTAL", f.getvalue())
 
     def test_cmd_shell_switch(self):
         # 1. Switch with explicit target
@@ -93,7 +93,7 @@ class TestShellManagement(unittest.TestCase):
                 ret = _cmd_shell(["switch"])
             self.assertEqual(ret, 0)
             mock_switch.assert_called_with("nyxuri-shell", None)
-            self.assertIn("EXPERIMENTAL", f.getvalue())
+            self.assertNotIn("EXPERIMENTAL", f.getvalue())
 
         # 3. Switch toggle: nyxuri-shell -> noctalia
         set_shell("nyxuri-shell", "/bin/sh")
@@ -112,7 +112,7 @@ class TestShellManagement(unittest.TestCase):
             ret = _cmd_shell(["status"])
         self.assertEqual(ret, 0)
         output = f.getvalue()
-        self.assertIn("EXPERIMENTAL", output)
+        self.assertNotIn("EXPERIMENTAL", output)
         self.assertIn("Active Shell: nyxuri-shell", output)
         self.assertIn("Nyxuri Shell Binary: /bin/sh", output)
         self.assertIn("Nyxuri Shell Status: Ready", output)

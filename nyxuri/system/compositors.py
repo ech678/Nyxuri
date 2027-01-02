@@ -27,6 +27,8 @@ class Compositor:
     main: bool = False
     start_cmd: str = ""
     capabilities: tuple[str, ...] = ()
+    support: str = "official"
+    optional: bool = False
 
 
 def _load_compositor_entry(entry: Path, data: dict) -> Compositor:
@@ -61,6 +63,8 @@ def _load_compositor_entry(entry: Path, data: dict) -> Compositor:
         main=compositor_decl.get("main") is True,
         start_cmd=raw_start if isinstance(raw_start, str) and raw_start.strip() else cid,
         capabilities=tuple(c for c in raw_caps if isinstance(c, str)) if isinstance(raw_caps, list) else (),
+        support=str(data.get("support") or "official"),
+        optional=data.get("optional") is True,
     )
 
 
@@ -157,6 +161,29 @@ class _CompositorsDict(dict):
 
 
 COMPOSITORS: dict[str, Compositor] = _CompositorsDict()
+
+
+_SUPPORT_RANK: dict[str, int] = {
+    "official": 0,
+    "experimental": 1,
+    "community": 2,
+}
+
+
+def compositor_sort_key(comp: Compositor) -> tuple[int, int, int, str]:
+    """Canonical ordering: main -> official -> experimental -> community -> required -> id."""
+    return (
+        0 if comp.main else 1,
+        _SUPPORT_RANK.get(comp.support, 3),
+        1 if comp.optional else 0,
+        comp.id,
+    )
+
+
+def ordered_compositors(comps: Iterable[Compositor] | None = None) -> list[Compositor]:
+    """Return compositors sorted by priority (e.g. umbriel -> niri -> mango)."""
+    items = list(COMPOSITORS.values() if comps is None else comps)
+    return sorted(items, key=compositor_sort_key)
 
 
 def _single_main(compositors: Iterable[Compositor]) -> Compositor | None:

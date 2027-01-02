@@ -72,11 +72,11 @@ class TestCompositorPluginArchitecture(unittest.TestCase):
     def test_compositor_engine_facts_declared_in_config_root_manifests(self):
         comps = discover_compositors()
         self.assertEqual(comps["niri"].outputs_cmd, ("niri", "msg", "outputs"))
-        self.assertTrue(comps["niri"].main)
+        self.assertFalse(comps["niri"].main)
         self.assertEqual(comps["niri"].start_cmd, "niri-session")
         self.assertEqual(comps["niri"].capabilities, ("super-key-a11y",))
         self.assertEqual(comps["umbriel"].outputs_cmd, ("umbriel", "outputs", "--json"))
-        self.assertFalse(comps["umbriel"].main)
+        self.assertTrue(comps["umbriel"].main)
         self.assertEqual(comps["umbriel"].start_cmd, "umbriel")
         self.assertEqual(comps["umbriel"].capabilities, ())
         self.assertIsNone(comps["mango"].outputs_cmd)

@@ -839,8 +839,6 @@ def _format_tool_versions(tools_to_check: set, version_results: dict) -> str:
             if not ver:
                 wp_fallback = run_cmd(["pacman", "-Q", "wireplumber"])
                 ver = wp_fallback.stdout.strip() if wp_fallback else "installed"
-        elif cmd == "mpvpaper":
-            ver = res.stdout.splitlines()[0] if res.stdout.strip() else "installed"
         else:
             ver = res.stdout.splitlines()[0] if res.stdout.strip() else (res.stderr.splitlines()[0] if res.stderr.strip() else "installed")
         tool_lines.append(f"{cmd}: {ver}")
@@ -994,7 +992,7 @@ def _probe_bug_report_commands(env: object, active_comp: object, outputs_cmd: Op
     version_cmds: dict[str, list[str]] = {}
     for cmd in tools_to_check:
         if shutil.which(cmd):
-            version_cmds[cmd] = ["wireplumber", "--version"] if cmd == "wpctl" else (["pacman", "-Q", "mpvpaper", "mpvpaper-git"] if cmd == "mpvpaper" else [cmd, "--version"])
+            version_cmds[cmd] = ["wireplumber", "--version"] if cmd == "wpctl" else [cmd, "--version"]
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         futures = {
             "lspci": pool.submit(run_cmd, ["lspci"]),

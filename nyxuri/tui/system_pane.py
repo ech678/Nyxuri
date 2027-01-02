@@ -10,6 +10,7 @@ from textual.widgets import ContentSwitcher, Input, OptionList, Static
 
 from nyxuri.system.i18n import msg
 from nyxuri.tui.screens import CANCEL
+from nyxuri.tui.theme import SPLIT_GAP, STAGE_W, SYS_RAIL_W
 from nyxuri.tui.widgets import SpineList
 from nyxuri.tui.system_diag import SystemDiagMixin
 from nyxuri.tui.system_maint import SystemMaintMixin
@@ -39,10 +40,10 @@ class SystemPane(SystemMaintMixin, SystemDiagMixin, Vertical):
         self._load_timer = None
         # Snapshot state
         self._snaps: List[Path] = []
-        # Deps state
+        # Deps state: (name, installed, checked, group, tag)
         self._deps_loaded = False
         self._deps_loading = False
-        self._deps_entries: List[Tuple[str, bool, bool]] = []  # (name, installed, checked)
+        self._deps_entries: List[Tuple[str, bool, bool, str, str]] = []
         self._dep_row_map: List[Optional[int]] = []
         # Pkg state
         self._pkg_mode = "search"  # "search" | "installed"
@@ -63,7 +64,7 @@ class SystemPane(SystemMaintMixin, SystemDiagMixin, Vertical):
         self._doc_loaded = False
         self._doc_loading = False
         self._doc_summary: Content = Content("")
-        self._doc_rows: List[Tuple[str, str, str]] = []  # (kind, label, detail)
+        self._doc_rows: List[Tuple[str, str, str, str]] = []  # (kind, label, detail, action)
         self._busy = False
 
     def _rail_rows(self) -> List[Content]:
@@ -173,8 +174,8 @@ class SystemPane(SystemMaintMixin, SystemDiagMixin, Vertical):
                 return max(28, w - 4)
             if w < 88:
                 return max(36, w - 4 - 14 - 4 - 2)
-            return 66
-        return 66
+            return STAGE_W - SYS_RAIL_W - SPLIT_GAP - 2
+        return STAGE_W - SYS_RAIL_W - SPLIT_GAP - 2
 
     def on_mount(self) -> None:
         self.query_one("#sys-nav", SpineList).set_active_index(self.SUBS.index(self._active_sub))
@@ -314,7 +315,7 @@ class SystemPane(SystemMaintMixin, SystemDiagMixin, Vertical):
         elif lid == "sys-clean-list":
             self.clean_run(dry=False)
         elif lid == "sys-doc-list":
-            self.doctor_full()
+            self.doctor_activate()
         elif lid == "sys-uninstall-list":
             self.run_uninstall(event.option_index)
 
@@ -331,10 +332,10 @@ class SystemPane(SystemMaintMixin, SystemDiagMixin, Vertical):
             idx = self._dep_row_map[row_idx]
             if idx is None or not (0 <= idx < len(self._deps_entries)):
                 return
-            n, inst, chk = self._deps_entries[idx]
-            if inst:
+            entry = self._deps_entries[idx]
+            if entry[1]:
                 return
-            self._deps_entries[idx] = (n, inst, not chk)
+            self._deps_entries[idx] = (entry[0], entry[1], not entry[2], entry[3], entry[4])
             self.query_one("#sys-deps-list", SpineList).set_row(row_idx, self._dep_row_content(idx, cw))
             self._update_deps_head()
         elif self._active_sub == "clean":
@@ -383,7 +384,7 @@ class SystemPane(SystemMaintMixin, SystemDiagMixin, Vertical):
                 return
             self.pkg_activate()
         elif self._active_sub == "doctor":
-            self.doctor_full()
+            self.doctor_activate()
         elif self._active_sub == "uninstall":
             idx = self.query_one("#sys-uninstall-list", SpineList).highlighted
             if idx is not None:

@@ -137,7 +137,7 @@ def browse_row_content(
     """Single-line pure-spine row for the Browse catalog view."""
     compatible = entry.get("compatible", True)
     if not compatible:
-        mark = ("!", "$warning")
+        mark = ("◯", "$warning")
     elif installed:
         mark = ("◉", "$success")
     else:

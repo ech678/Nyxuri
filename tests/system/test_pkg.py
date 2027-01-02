@@ -237,7 +237,7 @@ class TestPackageBackendInjection(unittest.TestCase):
     def test_dependency_probe_uses_injected_backends(self):
         from nyxuri.system.pkg import DependencyProbe
 
-        system = _FakeSystemBackend(packages={"fish"}, satisfied={"vim"}, versions={"mpvpaper": "1.8.0-1"})
+        system = _FakeSystemBackend(packages={"fish"}, satisfied={"vim"})
         flatpak = _FakeFlatpakBackend(apps={"com.example.App"})
         probe = DependencyProbe(system_backend=system, flatpak_backend=flatpak)
         with patch("shutil.which", return_value=None):
@@ -246,10 +246,6 @@ class TestPackageBackendInjection(unittest.TestCase):
             self.assertTrue(probe.installed("fish"))
             self.assertTrue(probe.installed("vim"))
             self.assertFalse(probe.installed("definitely-missing"))
-        from nyxuri.system.pkg import probe_mpvpaper_leak
-        with patch("nyxuri.system.pkg.shutil.which",
-                   side_effect=lambda name: "/usr/bin/mpvpaper" if name == "mpvpaper" else None):
-            self.assertEqual(probe_mpvpaper_leak(backend=system), "1.8.0-1")
 
     def test_plugin_package_installer_uses_injected_backends(self):
         from types import SimpleNamespace

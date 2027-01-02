@@ -2,20 +2,14 @@ import datetime
 import os
 from typing import Dict, List, Optional, Tuple
 
-from nyxuri.deploy import engine
+from nyxuri.deploy import catalog, engine
 from nyxuri.host import shell as shell_bridge
+from nyxuri.host import shell_paths
 from nyxuri.state.store import active_shell, custom_shell_bin
 from nyxuri.system import pkg
+from nyxuri.system.compositors import COMPOSITORS
 from nyxuri.system.env import ANSI_ESCAPE_RE, Colors
 from nyxuri.system.i18n import msg, text
-
-SHELL_EXPERIMENTAL_NOTE_ZH = (
-    "[实验性] Nyxuri Shell 仍在积极开发中，界面与功能尚未定型，暂不建议作为主力日常使用。"
-)
-SHELL_EXPERIMENTAL_NOTE = (
-    "[EXPERIMENTAL] Nyxuri Shell is under active development: expect bugs and an "
-    "unfinished look. Not recommended for daily use yet."
-)
 
 
 def audit_lines(
@@ -90,6 +84,15 @@ def shell_status_lines(snapshot: Dict[str, object], *, tui_mode: bool = False) -
     if current == "nyxuri-shell" or cbin:
         lines.append(f"{_lbl('Nyxuri Shell 程序', 'Nyxuri Shell Binary')}: {cbin or effective_bin or _lbl('<未设置>', '<unset>')}")
         lines.append(f"{_lbl('Nyxuri Shell 状态', 'Nyxuri Shell Status')}: {_lbl('就绪', 'Ready') if snapshot['bin_ready'] else _lbl('不可执行（将回退到 Noctalia）', 'Not executable (will fallback to Noctalia)')}")
+        qs_runtime = str(snapshot.get("qs_runtime") or "")
+        qs_bin = str(snapshot.get("qs_bin") or "")
+        if qs_runtime == "qs-rs":
+            lines.append(f"{_lbl('运行时', 'Runtime')}: qs-rs ({qs_bin})")
+        elif qs_runtime == "quickshell":
+            note = _lbl("回退模式，建议安装 qs-rs-bin", "fallback mode; install qs-rs-bin")
+            lines.append(f"{_lbl('运行时', 'Runtime')}: quickshell ({note})")
+        elif qs_runtime == "missing":
+            lines.append(f"{_lbl('运行时', 'Runtime')}: {_lbl('未安装 qs-rs-bin / quickshell', 'missing qs-rs-bin / quickshell')}")
     if isinstance(runtime, dict):
         lines.append(f"{_lbl('启动阶段', 'Startup Stage')}: {runtime.get('stage', 'unknown')}")
         if str(runtime.get("failure_reason") or "").strip():
@@ -175,14 +178,51 @@ def shell_snapshot() -> Dict[str, object]:
         log_tail = shell_bridge.read_shell_log_tail("nyxuri-shell", max_lines=5) or []
     services, hosts, failed_plugins, diagnostics_errors = _parse_diagnostics_snapshot(diagnostics)
     assessment = shell_bridge.assess_shell_state(current, running_name, running_pid, runtime, ipc_resolved=ipc_resolved, startup_record=startup, diagnostics=diagnostics)
+    qs_bin = shell_paths.resolve_qs_bin() or ""
+    qs_runtime = ("qs-rs" if shell_paths.is_qs_rs_bin(qs_bin) else "quickshell") if qs_bin else "missing"
+    missing_shell_pkgs = shell_bridge.missing_nyxuri_shell_packages()
     return {
         "active": current, "custom_bin": cbin, "effective_bin": effective_bin,
         "bin_ready": bool(effective_bin and os.path.isfile(effective_bin) and os.access(effective_bin, os.X_OK)),
         "running_name": running_name, "running_pid": running_pid, "runtime": runtime,
+        "qs_bin": qs_bin, "qs_runtime": qs_runtime,
+        "missing_shell_pkgs": missing_shell_pkgs,
+        "qs_rs_migration_needed": current == "nyxuri-shell" and qs_runtime == "quickshell",
         "ipc_resolved": ipc_resolved, "diagnostics": diagnostics, "services": services, "hosts": hosts,
         "failed_plugins": failed_plugins, "diagnostics_errors": diagnostics_errors,
         "startup": startup, "issues": assessment["issues"], "status": assessment["status"],
         "exit_code": assessment["exit_code"], "log_path": log_path, "log_tail": log_tail,
+    }
+
+
+def doctor_quick_snapshot() -> Dict[str, object]:
+    """Fast structured health snapshot shared by TUI Overview and System Doctor."""
+    xdg = os.environ.get("XDG_CURRENT_DESKTOP", "").strip()
+    xdg_low = xdg.lower()
+    matched_wm = next((c.id for c in COMPOSITORS.values() if c.id == xdg_low or c.id in xdg_low), "")
+    snap = shell_snapshot()
+    try:
+        audit = engine.audit_plugins()
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError):
+        audit = {}
+    known = set(catalog.plugin_ids())
+    synced = sum(1 for v in audit.values() if v == engine.STATE_SYNCED)
+    drifted = sorted(k for k, v in audit.items() if v == engine.STATE_DRIFTED)
+    ghosts = sorted(k for k, v in audit.items() if v == engine.STATE_GHOST and k in known)
+    residues = sorted(k for k, v in audit.items() if v == engine.STATE_GHOST and k not in known)
+    try:
+        core_missing = pkg.get_missing_deps()
+    except (OSError, ValueError, RuntimeError):
+        core_missing = []
+    return {
+        "xdg_desktop": xdg,
+        "compositor": matched_wm,
+        "shell": snap,
+        "synced": synced,
+        "drifted": drifted,
+        "ghosts": ghosts,
+        "residues": residues,
+        "core_missing": core_missing,
     }
 
 

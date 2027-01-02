@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from nyxuri.system.compositors import COMPOSITORS, detect_preferred_wm, get_compositor
+from nyxuri.system.compositors import COMPOSITORS, detect_preferred_wm, get_compositor, ordered_compositors
 from nyxuri.system.env import get_env, log_msg
 from nyxuri.system.proc import run_cmd
 from nyxuri.system.steps import describe_steps, steps_succeeded
@@ -28,11 +28,20 @@ from nyxuri.deploy.deploy import (
     wallpapers_pack_present,
 )
 from nyxuri.system.pkg import (
+    AUR_DEPS,
     DependencyProbe,
+    aur_helper_usable,
+    ensure_aur_helper,
     get_missing_deps,
+    install as pkg_install,
     install_selected_deps,
+    preferred_manager,
 )
 from nyxuri.host.plugin_packages import plugin_package_installer
+from nyxuri.host.shell import (
+    NYXURI_SHELL_AUR_PACKAGES,
+    missing_nyxuri_shell_packages,
+)
 from nyxuri.host.backup import backup_configs
 from nyxuri.state import store
 from nyxuri.deploy import atomic, catalog, engine
@@ -143,7 +152,9 @@ def _build_wm_entries(
 ) -> List[CheckboxEntry]:
     entries = [CheckboxEntry(key="sep_wm", label=msg("master_item_wm_section"), is_separator=True)]
     desktop_env = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
-    for wm in wm_items:
+    order = {c.id: idx for idx, c in enumerate(ordered_compositors())}
+    sorted_wms = sorted(wm_items, key=lambda wm: (order.get(wm, 99), wm))
+    for wm in sorted_wms:
         m = manifests.get(wm)
         label = msg("master_item_config", wm) + (_support_suffix(m) if m is not None else "")
         is_running = (wm in desktop_env or desktop_env in wm) if desktop_env else False
@@ -165,18 +176,27 @@ def _build_app_entries(
 ) -> List[CheckboxEntry]:
     entries = [CheckboxEntry(key="sep_apps", label=msg("master_item_apps_section"), is_separator=True)]
     optional_set = set(discover_optional_apps())
+    plugins_state = store.all_plugins()
     for item in app_items:
         m = manifests.get(item)
         label = msg("master_item_config", item) + (_support_suffix(m) if m is not None else "")
-        checked = True
-        if item in optional_set and m is not None:
+        enabled = (plugins_state.get(item) or {}).get("state") == "enabled"
+        probe = item
+        if m is not None:
             probe = m.packages_repo[0] if m.packages_repo else (m.packages_aur[0] if m.packages_aur else item)
-            is_inst = probe_installed(probe)  # type: ignore[operator]
-            label = f"{label}  {msg('installed') if is_inst else msg('missing')}"
-            checked = bool(is_inst)
+        is_inst = bool(probe_installed(probe))  # type: ignore[operator]
+        if enabled:
+            state_txt = msg("tui_state_enabled")
+            checked = True
+        elif item in optional_set:
+            state_txt = msg("installed") if is_inst else msg("missing")
+            checked = is_inst
+        else:
+            state_txt = msg("installed") if is_inst else msg("missing")
+            checked = True
         entries.append(CheckboxEntry(
             key=f"config_{item}",
-            label=label,
+            label=f"{label}  {state_txt}",
             checked=checked,
             note=m.summary() if m is not None else "",
         ))
@@ -211,6 +231,7 @@ def build_master_component_entries(is_update: bool = False, mode: str = "full") 
         label=msg("master_item_backup"),
         checked=True,
         note=msg("master_note_backup"),
+        count_in_summary=False,
     ))
     return entries
 
@@ -498,7 +519,6 @@ def _install_deps_step(
     cur_step: int,
     steps: int,
     auto_aur: Optional[bool],
-    upgrade_mpvpaper: Optional[bool],
 ) -> bool:
     if reporter is None:
         print(msg("install_step_deps", f"{cur_step}/{steps}"))
@@ -510,7 +530,7 @@ def _install_deps_step(
     if not missing:
         reporter.step_finish("deps", "ok", msg("tui_step_deps_ready"))  # type: ignore[attr-defined]
         return True
-    ok_deps = install_selected_deps(missing, auto_aur=auto_aur, upgrade_mpvpaper=upgrade_mpvpaper)
+    ok_deps = install_selected_deps(missing, auto_aur=auto_aur)
     reporter.step_finish(  # type: ignore[attr-defined]
         "deps",
         "ok" if ok_deps else "fail",
@@ -551,6 +571,34 @@ def _run_install_plugins(
     return failed_items, skipped_items, wallpaper_ok
 
 
+def _install_shell_deps_step(reporter: object, shell_target: str, skip_packages: bool) -> bool:
+    if shell_target != "nyxuri-shell" or skip_packages:
+        return True
+    missing = missing_nyxuri_shell_packages()
+    if not missing:
+        return True
+    if reporter is not None:
+        reporter.phase(msg("tui_phase_shell_deps"))  # type: ignore[attr-defined]
+        reporter.step_start("shell-deps", ", ".join(missing))  # type: ignore[attr-defined]
+    aur_set = set(NYXURI_SHELL_AUR_PACKAGES)
+    repo_pkgs = [p for p in missing if p not in aur_set]
+    aur_pkgs = [p for p in missing if p in aur_set]
+    ok = True
+    if repo_pkgs:
+        mgr = preferred_manager()
+        if not pkg_install(repo_pkgs, source="repo", manager=mgr, automatic=True):
+            aur_mgr = aur_helper_usable()
+            ok = bool(aur_mgr and aur_mgr != "pacman" and pkg_install(repo_pkgs, source="aur", manager=aur_mgr, automatic=True))
+    if aur_pkgs:
+        aur_mgr = aur_helper_usable()
+        if not aur_mgr or aur_mgr == "pacman":
+            aur_mgr = ensure_aur_helper(auto_confirm=True)
+        ok = bool(aur_mgr and aur_mgr != "pacman" and pkg_install(aur_pkgs, source="aur", manager=aur_mgr, automatic=True)) and ok
+    if reporter is not None:
+        reporter.step_finish("shell-deps", "ok" if ok else "fail", msg("tui_step_deps_installed", len(missing)) if ok else msg("tui_step_deps_failed"))  # type: ignore[attr-defined]
+    return ok
+
+
 def install_configs_workflow(
     mode: str = "full",
     *,
@@ -558,7 +606,7 @@ def install_configs_workflow(
     reporter: object = None,
     skip_packages: bool = False,
     auto_aur: Optional[bool] = None,
-    upgrade_mpvpaper: Optional[bool] = None,
+    shell_target: Optional[str] = None,
 ) -> bool:
     """Full execution pipeline for dotfiles, dependencies, wallpapers, and hooks."""
     if mode == "full" and not shutil.which("pacman"):
@@ -575,8 +623,10 @@ def install_configs_workflow(
     cur_step = 0
     if mode == "full" and not skip_packages:
         cur_step += 1
-        if not _install_deps_step(reporter, cur_step, steps, auto_aur, upgrade_mpvpaper):
+        if not _install_deps_step(reporter, cur_step, steps, auto_aur):
             return False
+    if shell_target == "nyxuri-shell" and not _install_shell_deps_step(reporter, shell_target, skip_packages):
+        return False
     cur_step += 1
     if do_backup:
         if reporter is not None:
@@ -606,6 +656,8 @@ def install_configs_workflow(
     )
     if not failed_items and plugins_to_enable:
         store.mark_onboarded()
+    if not failed_items and shell_target in ("nyxuri-shell", "noctalia"):
+        store.set_shell(shell_target)
     sync_gateway_scripts()
     if reporter is not None:
         hook_diags: List[str] = []

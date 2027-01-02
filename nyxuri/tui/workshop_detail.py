@@ -39,49 +39,32 @@ class PluginsDetailMixin:
         if self._active_tab == "browse":
             entry = self._selected_entry()
             if narrow:
-                return f"space {msg('tui_ws_act_install')}   ?" if entry else msg("tui_foot_browse")
-            parts: List[str] = []
+                return f"space {msg('tui_ws_act_install')}   ?" if entry else "?"
             if entry and entry.get("compatible", True) and not is_entry_installed(entry, self._sources):
-                parts.append(f"space {msg('tui_ws_act_install')}")
-            if self._official_available:
-                parts.append(f"o {msg('tui_ws_act_restore_official')}")
-            parts.append(msg("tui_foot_browse"))
-            return "   ".join(parts)
+                return f"space {msg('tui_ws_act_install')}   {msg('tui_foot_browse')}"
+            return msg("tui_foot_browse")
         if self._active_tab == "repos":
             repo = self._selected_repo()
-            if narrow:
-                if not repo:
-                    return f"a {msg('tui_ws_act_install')}   ?"
-                return f"space {msg('tui_ws_act_off' if repo.get('enabled') else 'tui_ws_act_on')}   ?"
-            if not repo:
-                parts = [f"a {msg('tui_ws_act_install')}"]
-                if self._official_available:
-                    parts.append(f"o {msg('tui_ws_act_restore_official')}")
-                parts.append("?")
-                return "   ".join(parts)
-            parts = [msg("tui_foot_repos")]
-            if self._official_available:
-                parts.insert(0, f"o {msg('tui_ws_act_restore_official')}")
-            return "   ".join(parts)
+            if narrow or not repo:
+                return "?" if not repo else f"space {msg('tui_ws_act_off' if repo.get('enabled') else 'tui_ws_act_on')}   ?"
+            return msg("tui_foot_repos")
 
         uid = self._selected_uid()
         if not uid:
             return msg("tui_foot_plugins")
+        if uid in getattr(self, "_residues", ()):
+            return f"x {msg('tui_ws_act_clean_residue')}   ?"
         rec = self.recs.get(uid) or {}
         on = rec.get("state") == "enabled"
         toggle_verb = msg("tui_ws_act_off" if on else "tui_ws_act_on")
         if narrow:
             return f"space {toggle_verb}   ?"
         parts = [f"space {toggle_verb}"]
-        if self._can_use_forms(uid):
+        if self.audit.get(uid) == "Drifted" and self.origins.get(uid) == "official":
+            parts.append(f"s {msg('tui_ws_act_sync')}")
+        elif self._can_use_forms(uid):
             parts.append(f"u {msg('tui_bind_form')}")
-        parts.append(f"d {msg('tui_bind_info')}")
-        if self.origins.get(uid) == "third-party":
-            parts.append(f"U {msg('tui_ws_act_update')}")
-            parts.append(f"x {msg('tui_ws_act_remove')}")
-        if any(o == "third-party" for o in self.origins.values()):
-            parts.append(f"c {msg('tui_ws_act_check')}")
-        parts.append(msg("tui_foot_plugins"))
+        parts.append("?")
         return "   ".join(parts)
 
     def _emit_hint(self) -> None:
@@ -128,7 +111,7 @@ class PluginsDetailMixin:
         elif entry.get("official"):
             badge_parts.extend([(msg("tui_repo_official"), "$accent"), "  "])
         if not compatible:
-            badge_parts.append((f"! {msg('tui_browse_incompatible')}", "$warning"))
+            badge_parts.append((msg("tui_browse_incompatible"), "$warning"))
         elif installed:
             badge_parts.extend([("◉ ", "$success"), (msg("tui_browse_installed"), "$foreground")])
         else:
@@ -155,7 +138,7 @@ class PluginsDetailMixin:
         if not compatible and entry.get("error"):
             self._set_insp_row(
                 "insp-row-state", "insp-state",
-                Content.styled(f"! {entry['error']}", "$warning"),
+                Content.styled(str(entry["error"]), "$warning"),
                 True, key_id="insp-key-state", key_text=msg("tui_insp_state"),
             )
         elif name != pid:
@@ -222,7 +205,7 @@ class PluginsDetailMixin:
         upd = self._updates.get(uid) or {}
         if upd:
             if upd.get("error"):
-                u_val: Any = Content.styled(f"! {upd['error']}", "$warning")
+                u_val: Any = Content.styled(str(upd["error"]), "$warning")
             elif upd.get("local_only"):
                 u_val = Content.styled(msg("tui_repo_local_only"), "$nyx-dim")
             elif upd.get("has_update"):
@@ -234,10 +217,14 @@ class PluginsDetailMixin:
         show_state = False
         if self._warn_text:
             state_val, show_state = Content.styled(self._warn_text, "$warning"), True
+        elif info.is_residue:
+            state_val, show_state = Content.styled(msg("tui_ws_detail_residue"), "$warning"), True
         elif info.audit == "Drifted":
-            state_val, show_state = Content.styled(f"! {msg('tui_ws_detail_drifted')}", "$warning"), True
+            state_val, show_state = Content.styled(msg("tui_ws_detail_drifted"), "$warning"), True
         elif info.audit == "Ghost":
-            state_val, show_state = Content.styled(f"! {msg('tui_ws_detail_ghost')}", "$warning"), True
+            state_val, show_state = Content.styled(msg("tui_ws_detail_ghost"), "$warning"), True
+        elif info.missing_pkgs:
+            state_val, show_state = Content.styled(f"{msg('tui_ws_insp_missing')}: {', '.join(info.missing_pkgs)}", "$warning"), True
         elif info.privilege:
             state_val, show_state = Content.styled(msg("tui_detail_privilege"), "$nyx-dim"), True
         self._set_insp_row("insp-row-state", "insp-state", state_val, show_state, key_id="insp-key-state", key_text=msg("tui_insp_state"))
@@ -263,8 +250,17 @@ class PluginsDetailMixin:
         on = rec.get("state") == "enabled"
         form = rec.get("form") or "default"
         title_w.update(uid)
-        badge_parts: List[Any] = [(msg("tui_ws_origin_third_party"), "$accent"), "  "] if info.origin == "third-party" else []
-        badge_parts.extend([("◉ ", "$success") if on else ("◯ ", "$nyx-dim"), (msg("tui_ws_act_on" if on else "tui_ws_act_off"), "$foreground" if on else "$nyx-dim")])
+        badge_parts: List[Any] = []
+        if info.is_residue:
+            badge_parts.append((msg("tui_state_residue"), "$warning"))
+        else:
+            if info.support == "community":
+                badge_parts.extend([(msg("support_community"), "$warning"), "  "])
+            elif info.support == "experimental":
+                badge_parts.extend([(msg("support_experimental"), "$warning"), "  "])
+            if info.origin == "third-party":
+                badge_parts.extend([(msg("tui_ws_origin_third_party"), "$accent"), "  "])
+            badge_parts.extend([("◉ ", "$success") if on else ("◯ ", "$nyx-dim"), (msg("tui_ws_act_on" if on else "tui_ws_act_off"), "$foreground" if on else "$nyx-dim")])
         badge_w.update(Content.assemble(*badge_parts))
         summary_w.update(info.summary)
         summary_w.display = bool(info.summary)
@@ -288,6 +284,6 @@ class PluginsDetailMixin:
         if self._warn_text:
             compact_bits.insert(0, self._warn_text)
         elif info.audit in ("Drifted", "Ghost"):
-            compact_bits.insert(0, f"! {msg('tui_ws_audit_drifted' if info.audit == 'Drifted' else 'tui_ws_audit_ghost')}")
+            compact_bits.insert(0, msg("tui_ws_audit_drifted" if info.audit == "Drifted" else "tui_ws_audit_ghost"))
         compact_w.update("   ".join(b for b in compact_bits if b))
         self._emit_hint()
