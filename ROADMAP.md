@@ -11,12 +11,6 @@
 - [x] 浮窗与 Layer 面板解耦：浮窗永远 `1.0` 纯 M3 实底归合成器 `window_rule`；Layer 面板默认 `0.82` + 零 FBO 空心外阴影 `OuterShadowEffect` 全表面齐平（含 `StyledPopup` / `ShortcutMap` / `BluetoothPairingPrompt`）
 - [ ] 实机暗/浅双模式过目验收后归档（QuickSettings / Dashboard / Spotlight / Clipboard / Dock / 通知 / 设置窗）
 
-### qs-rs 运行时切换（[delayed-decisions](llms-wiki/delayed-decisions.md)）
-- [x] 实机隔离跑通（bar/wallpaper/dock/IPC）
-- [x] 补齐缺口并打通统一解析链（`WindowCompat` 处理 `parentWindow`/`startSystemMove`、`IdleInhibitor` 惰性探测 + `systemd-inhibit` 兜底、`CompositorBlurRegion` 单次探测 `TransformWatcher`、`ElapsedTimer` 棘轮清零、`Quickshell.Widgets` 原生内置、`QS_BIN`→`/opt/qs-rs/bin/qs`→`qs-rs`→`qs`；离线 `qs-rs -p shell check` 真实 Shell 0 errors）
-- [x] 同步 `shell/plugins/umbriel/Driver.qml` 的 `supportsMinimize`（Umbriel 1.1.0 已支持）
-- [ ] 待 `qs-rs-bin` 上架 AUR + 实机 Shell 探针回归后切换默认运行时与依赖
-
 ### A6/A8 性能与 ServiceRef 收尾（[performance-plan](llms-wiki/shell/performance-plan.md)）
 - [x] `ServiceRef` 引用计数生命周期已覆盖 Cava/Updates/KeyboardIndicators/MemoryPressure；`NetworkSpeed.qml` 迁入 `ResourceUsageMonitor`（唯一多屏租约 + 可见性门控）
 - [x] `MemoryPressureService`（V4 `(deleted)` memfd 监测）经 `ServiceRef` 按 `samplingEnabled` 门控接入 `ShellDiagnosticsService` + `ShellDiagnostics.js` 白名单；`LyricsService` 已内置 O(log N) 二分 `LyricsMath.activeLineIndex` 与单次 `boundaryTimer`
@@ -32,6 +26,7 @@
 - [ ] **QS Android 16/17 重做**：对比方案 A（真无框纯悬浮）与方案 B（无描边纯面）定默认；核对粗滑块末端图标/右键锁定、双目标同心形变、编辑拖拽/弧柄缩放与下方独立媒体岛
 - [ ] **多合成器 & 电源插件**：Niri/Umbriel 按会话自动激活；电源空闲、全屏渐隐与防休眠
 - [ ] **T4 可控与透明**：启动失败反馈、`doctor`/`shell status` 诊断、插件崩溃熔断
+- [ ] **qs-rs 默认运行时收口**：实机跑 `probe-bar.sh --session` / `probe-thirdparty.sh` 回归，并同步 `packaging/PKGBUILD` 到 AUR `nyxuri-git`（[delayed-decisions](llms-wiki/delayed-decisions.md)）
 
 ## 待办队列
 

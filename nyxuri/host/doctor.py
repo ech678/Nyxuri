@@ -253,8 +253,8 @@ def _check_nyxuri_shell_deps(env: object) -> None:
     if missing:
         joined = " ".join(missing)
         print(msg("doctor_err", text(
-            f"Nyxuri Shell 缺少运行依赖: {joined}（运行时: {runtime_label}；请运行 sudo pacman -S {joined}）",
-            f"Nyxuri Shell missing runtime dependencies: {joined} (runtime: {runtime_label}; run: sudo pacman -S {joined})",
+            f"Nyxuri Shell 缺少运行依赖: {joined}（运行时: {runtime_label}；请运行 nyxuri shell deps 安装）",
+            f"Nyxuri Shell missing runtime dependencies: {joined} (runtime: {runtime_label}; run: nyxuri shell deps)",
         )))
         return
     print(msg("doctor_ok", text(

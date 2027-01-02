@@ -11,6 +11,7 @@ import unittest
 import zlib
 from pathlib import Path
 
+from nyxuri.host.shell_paths import resolve_qs_bin
 from tests.utils import SHELL_DIR
 
 GENERATOR = SHELL_DIR / "scripts/theme/generate-matugen-colors.sh"
@@ -630,9 +631,13 @@ class PaletteReuseHarness:
         }
 
     def start(self):
+        qs_bin = resolve_qs_bin()
+        if not qs_bin:
+            raise RuntimeError("qs-rs / quickshell binary not available")
+        self.qs_bin = qs_bin
         self._log_file = open(self.log_path, "w+", encoding="utf-8")
         self.proc = subprocess.Popen(
-            ["qs", "-p", str(self.shell), "--no-duplicate"],
+            [self.qs_bin, "-p", str(self.shell), "--no-duplicate"],
             env=self.env,
             stdout=self._log_file,
             stderr=subprocess.STDOUT,
@@ -671,7 +676,7 @@ class PaletteReuseHarness:
 
     def call(self, method, *args):
         return subprocess.run(
-            ["qs", "-p", str(self.shell), "ipc", "call", "pal", method, *args],
+            [getattr(self, "qs_bin", None) or resolve_qs_bin() or "qs", "-p", str(self.shell), "ipc", "call", "pal", method, *args],
             env=self.env,
             capture_output=True,
             text=True,
@@ -714,7 +719,7 @@ class PaletteReuseHarness:
         return not state["generating"] and not state["verifyActive"] and not state["verifyPending"]
 
 
-@unittest.skipUnless(shutil.which("qs"), "quickshell qs not available")
+@unittest.skipUnless(resolve_qs_bin(), "qs-rs / quickshell not available")
 class PaletteReuseRuntime(unittest.TestCase):
     def test_mode_switch_reuses_in_process_and_verifies_image_signature(self):
         with tempfile.TemporaryDirectory() as tmp:

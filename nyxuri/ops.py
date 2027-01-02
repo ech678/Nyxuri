@@ -244,10 +244,26 @@ def missing_shell_packages(*, include_optional: bool = False) -> List[str]:
 
 
 def install_shell_packages(missing: List[str], *, automatic: bool = True) -> bool:
-    mgr = pkg.preferred_manager()
-    if pkg.install(missing, source="repo", manager=mgr, automatic=automatic):
+    if not missing:
         return True
-    aur_mgr = pkg.aur_helper_usable()
-    if aur_mgr and aur_mgr != "pacman":
-        return pkg.install(missing, source="aur", manager=aur_mgr, automatic=automatic)
-    return False
+    aur_set = set(shell_bridge.NYXURI_SHELL_AUR_PACKAGES)
+    repo_pkgs = [p for p in missing if p not in aur_set]
+    aur_pkgs = [p for p in missing if p in aur_set]
+    ok = True
+    if repo_pkgs:
+        mgr = pkg.preferred_manager()
+        if not pkg.install(repo_pkgs, source="repo", manager=mgr, automatic=automatic):
+            aur_mgr = pkg.aur_helper_usable()
+            if aur_mgr and aur_mgr != "pacman":
+                ok = pkg.install(repo_pkgs, source="aur", manager=aur_mgr, automatic=automatic)
+            else:
+                ok = False
+    if aur_pkgs:
+        aur_mgr = pkg.aur_helper_usable()
+        if not aur_mgr or aur_mgr == "pacman":
+            aur_mgr = pkg.ensure_aur_helper(auto_confirm=True if automatic else None)
+        if aur_mgr and aur_mgr != "pacman":
+            ok = pkg.install(aur_pkgs, source="aur", manager=aur_mgr, automatic=automatic) and ok
+        else:
+            ok = False
+    return bool(ok)

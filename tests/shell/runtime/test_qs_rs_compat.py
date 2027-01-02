@@ -213,6 +213,27 @@ class TestQsRsRuntimeResolution(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout.strip(), str(stub))
 
+    def test_resolve_qs_bin_respects_patched_shutil_which(self):
+        from nyxuri.host import shell_paths
+
+        missing_opt = self.ctx.home / "missing-opt" / "qs"
+        fake_qs_rs = self.make_exec(self.ctx.home / "patched" / "qs-rs")
+        with patch.object(shell_paths, "QS_RS_DEFAULT_BIN", missing_opt), \
+             patch("nyxuri.host.shell_paths.shutil.which", side_effect=lambda name: str(fake_qs_rs) if name == "qs-rs" else None), \
+             patch.dict(os.environ, {"QS_BIN": ""}):
+            self.assertEqual(shell_paths.resolve_qs_bin(), str(fake_qs_rs))
+
+    def test_shell_services_recognize_qs_rs_runtime(self):
+        updates_src = (SHELL_DIR / "services" / "system" / "UpdatesService.qml").read_text(encoding="utf-8")
+        self.assertIn('"qs-rs-bin"', updates_src)
+        self.assertIn('"qs-rs"', updates_src)
+
+        registry_src = (SHELL_DIR / "services" / "PluginRegistry.qml").read_text(encoding="utf-8")
+        self.assertIn("quickshell|qs|qs-rs)", registry_src)
+
+        identity_src = (SHELL_DIR / "services" / "system" / "SystemIdentityService.qml").read_text(encoding="utf-8")
+        self.assertIn('["/opt/qs-rs/bin/qs", "qs-rs", "quickshell"]', identity_src)
+
 
 if __name__ == "__main__":
     unittest.main()

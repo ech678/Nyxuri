@@ -1,5 +1,7 @@
 # packaging/qs-rs-bin — AUR 上架与追版手册
 
+> 已上架 AUR：[`qs-rs-bin`](https://aur.archlinux.org/packages/qs-rs-bin)（`Provides: qs-rs`，维护者 Yulliil）。
+
 预编译 [snowarch/qs-rs](https://github.com/snowarch/qs-rs)（自带 Qt 6.12.1、`layer-shell-qt`、`Kirigami`、`KSyntaxHighlighting`、`Qt5Compat` 等，不含可选的 `webengine` 包）。最终安装包约 56 MiB，解包后约 192 MiB。
 
 ## 设计要点

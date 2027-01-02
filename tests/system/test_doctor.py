@@ -118,5 +118,43 @@ class TestDoctorCompositorDeps(unittest.TestCase):
         self.assertNotIn("FauxWM", self._run("disabled"))
 
 
+class TestDoctorShellDeps(unittest.TestCase):
+    def setUp(self):
+        self.ctx = TempEnv()
+        self.ctx.__enter__()
+
+    def tearDown(self):
+        self.ctx.__exit__()
+
+    def test_missing_qs_rs_recommends_nyxuri_shell_deps_not_pacman(self):
+        from nyxuri.host.doctor import _check_nyxuri_shell_deps
+        from nyxuri.state.store import set_shell
+
+        set_shell("nyxuri-shell")
+        buf = io.StringIO()
+        with patch("nyxuri.host.shell_paths.resolve_qs_bin", return_value=None), \
+             patch("nyxuri.host.shell.missing_nyxuri_shell_packages", return_value=["qs-rs-bin", "ttf-material-symbols-variable"]), \
+             contextlib.redirect_stdout(buf):
+            _check_nyxuri_shell_deps(self.ctx.env)
+        out = buf.getvalue()
+        self.assertIn("qs-rs-bin", out)
+        self.assertIn("nyxuri shell deps", out)
+        self.assertNotIn("sudo pacman -S", out)
+
+    def test_satisfied_shell_deps_reports_qs_rs_runtime(self):
+        from nyxuri.host.doctor import _check_nyxuri_shell_deps
+        from nyxuri.state.store import set_shell
+
+        set_shell("nyxuri-shell")
+        buf = io.StringIO()
+        with patch("nyxuri.host.shell_paths.resolve_qs_bin", return_value="/opt/qs-rs/bin/qs"), \
+             patch("nyxuri.host.shell.missing_nyxuri_shell_packages", return_value=[]), \
+             contextlib.redirect_stdout(buf):
+            _check_nyxuri_shell_deps(self.ctx.env)
+        out = buf.getvalue()
+        self.assertIn("qs-rs", out)
+        self.assertIn("qs-rs-bin", out)
+
+
 if __name__ == "__main__":
     unittest.main()

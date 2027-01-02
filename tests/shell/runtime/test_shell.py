@@ -537,7 +537,7 @@ class TestT4ShellDiagnosticsAndFailureFeedback(unittest.TestCase):
         from nyxuri.cli import _cmd_shell
 
         with patch("nyxuri.system.ask.owns_tty", return_value=True), \
-             patch("nyxuri.host.shell.missing_nyxuri_shell_packages", return_value=["quickshell", "qt6-5compat"]), \
+             patch("nyxuri.host.shell.missing_nyxuri_shell_packages", return_value=["qs-rs-bin", "ttf-material-symbols-variable"]), \
              patch("nyxuri.cli.prompt_confirm", return_value=False) as mock_confirm, \
              patch("nyxuri.system.pkg.install") as mock_install:
             rc = _cmd_shell(["deps"])
@@ -546,13 +546,18 @@ class TestT4ShellDiagnosticsAndFailureFeedback(unittest.TestCase):
             mock_install.assert_not_called()
 
         with patch("nyxuri.system.ask.owns_tty", return_value=True), \
-             patch("nyxuri.host.shell.missing_nyxuri_shell_packages", return_value=["quickshell", "qt6-5compat"]), \
+             patch("nyxuri.host.shell.missing_nyxuri_shell_packages", return_value=["qs-rs-bin", "ttf-material-symbols-variable"]), \
              patch("nyxuri.system.pkg.preferred_manager", return_value="pacman"), \
+             patch("nyxuri.system.pkg.aur_helper_usable", return_value="paru"), \
              patch("nyxuri.system.pkg.install", return_value=True) as mock_install:
             rc = _cmd_shell(["deps", "-y"])
             self.assertEqual(rc, 0)
-            mock_install.assert_called_once_with(
-                ["quickshell", "qt6-5compat"], source="repo", manager="pacman", automatic=True
+            self.assertEqual(mock_install.call_count, 2)
+            mock_install.assert_any_call(
+                ["ttf-material-symbols-variable"], source="repo", manager="pacman", automatic=True
+            )
+            mock_install.assert_any_call(
+                ["qs-rs-bin"], source="aur", manager="paru", automatic=True
             )
 
     def test_cli_shell_switch_installs_missing_deps(self):
@@ -577,28 +582,46 @@ class TestT4ShellDiagnosticsAndFailureFeedback(unittest.TestCase):
         fake_qs = self._ctx.home / "qs-rs"
         fake_qs.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
         fake_qs.chmod(0o755)
-        missing_opt = self._ctx.home / "no-such-opt" / "qs"
+        fake_upstream_qs = fake_qs.parent / "qs"
+        fake_upstream_qs.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        fake_upstream_qs.chmod(0o755)
+        missing_opt = fake_qs.parent / "no-such-opt" / "qs"
 
-        class _StubProbe:
+        class _UpstreamOnlyProbe:
             def installed(self, name):
-                return name == "qt6-5compat"
+                # Active migration prompt: upstream quickshell alone still flags qs-rs-bin.
+                return name == "quickshell"
 
-        with patch("nyxuri.system.pkg.DependencyProbe", return_value=_StubProbe()), \
+        with patch("nyxuri.system.pkg.DependencyProbe", return_value=_UpstreamOnlyProbe()), \
              patch.object(shell_paths, "QS_RS_DEFAULT_BIN", missing_opt), \
-             patch("nyxuri.host.shell_paths.shutil.which", return_value="/usr/bin/qs"), \
+             patch("nyxuri.host.shell_paths.shutil.which", side_effect=lambda n: str(fake_upstream_qs) if n == "qs" else None), \
              patch.dict(os.environ, {"QS_BIN": ""}):
             self.assertEqual(
                 shell_switcher.missing_nyxuri_shell_packages(),
-                ["quickshell", "ttf-material-symbols-variable"],
+                ["qs-rs-bin", "ttf-material-symbols-variable"],
             )
             self.assertEqual(
                 shell_switcher.missing_nyxuri_shell_packages(include_optional=True),
-                ["quickshell", "ttf-material-symbols-variable", "matugen"],
+                ["qs-rs-bin", "ttf-material-symbols-variable", "matugen"],
             )
 
-        with patch("nyxuri.system.pkg.DependencyProbe", return_value=_StubProbe()), \
+        with patch("nyxuri.system.pkg.DependencyProbe", return_value=_UpstreamOnlyProbe()), \
              patch.object(shell_paths, "QS_RS_DEFAULT_BIN", missing_opt), \
-             patch.dict(os.environ, {"QS_BIN": str(fake_qs)}):
+             patch("nyxuri.host.shell_paths.shutil.which", side_effect=lambda n: str(fake_upstream_qs) if n == "qs" else None), \
+             patch.dict(os.environ, {"QS_BIN": str(fake_upstream_qs)}):
+            self.assertEqual(
+                shell_switcher.missing_nyxuri_shell_packages(),
+                ["ttf-material-symbols-variable"],
+            )
+
+        class _QsRsProvidesProbe:
+            def installed(self, name):
+                return name == "qs-rs"
+
+        with patch("nyxuri.system.pkg.DependencyProbe", return_value=_QsRsProvidesProbe()), \
+             patch.object(shell_paths, "QS_RS_DEFAULT_BIN", missing_opt), \
+             patch("nyxuri.host.shell_paths.shutil.which", return_value=None), \
+             patch.dict(os.environ, {"QS_BIN": ""}):
             self.assertEqual(
                 shell_switcher.missing_nyxuri_shell_packages(),
                 ["ttf-material-symbols-variable"],
@@ -610,6 +633,7 @@ class TestT4ShellDiagnosticsAndFailureFeedback(unittest.TestCase):
 
         with patch("nyxuri.system.pkg.DependencyProbe", return_value=_NoneInstalledProbe()), \
              patch.object(shell_paths, "QS_RS_DEFAULT_BIN", missing_opt), \
+             patch("nyxuri.host.shell_paths.shutil.which", return_value=None), \
              patch.dict(os.environ, {"QS_BIN": str(fake_qs)}):
             self.assertEqual(
                 shell_switcher.missing_nyxuri_shell_packages(),
@@ -625,6 +649,33 @@ class TestT4ShellDiagnosticsAndFailureFeedback(unittest.TestCase):
             self.assertTrue(install_shell_packages(["ttf-material-symbols-variable"], automatic=True))
         self.assertEqual(mock_install.call_args_list[0].kwargs["source"], "repo")
         self.assertEqual(mock_install.call_args_list[1].kwargs["source"], "aur")
+
+    def test_install_shell_packages_splits_repo_and_aur_and_bootstraps_helper(self):
+        from nyxuri.ops import install_shell_packages
+
+        # CachyOS / shelly scenario: repo package uses source='repo', qs-rs-bin uses source='aur'.
+        with patch("nyxuri.system.pkg.preferred_manager", return_value="shelly"), \
+             patch("nyxuri.system.pkg.aur_helper_usable", return_value="shelly"), \
+             patch("nyxuri.system.pkg.install", return_value=True) as mock_install:
+            self.assertTrue(install_shell_packages(["qs-rs-bin", "ttf-material-symbols-variable"], automatic=True))
+        mock_install.assert_any_call(["ttf-material-symbols-variable"], source="repo", manager="shelly", automatic=True)
+        mock_install.assert_any_call(["qs-rs-bin"], source="aur", manager="shelly", automatic=True)
+
+        # Plain pacman with no AUR helper yet: bootstraps helper for qs-rs-bin.
+        with patch("nyxuri.system.pkg.preferred_manager", return_value="pacman"), \
+             patch("nyxuri.system.pkg.aur_helper_usable", return_value=None), \
+             patch("nyxuri.system.pkg.ensure_aur_helper", return_value="paru") as mock_boot, \
+             patch("nyxuri.system.pkg.install", return_value=True) as mock_install:
+            self.assertTrue(install_shell_packages(["qs-rs-bin"], automatic=True))
+        mock_boot.assert_called_once_with(auto_confirm=True)
+        mock_install.assert_called_once_with(["qs-rs-bin"], source="aur", manager="paru", automatic=True)
+
+        # Fails cleanly when no AUR helper can be bootstrapped.
+        with patch("nyxuri.system.pkg.aur_helper_usable", return_value=None), \
+             patch("nyxuri.system.pkg.ensure_aur_helper", return_value=None), \
+             patch("nyxuri.system.pkg.install") as mock_install:
+            self.assertFalse(install_shell_packages(["qs-rs-bin"], automatic=True))
+        mock_install.assert_not_called()
 
 
 class TestOpsShellService(unittest.TestCase):

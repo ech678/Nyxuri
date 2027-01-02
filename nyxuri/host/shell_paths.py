@@ -28,7 +28,7 @@ def is_qs_rs_bin(path: Optional[str]) -> bool:
 
 def resolve_qs_bin(
     *,
-    which: Callable[[str], Optional[str]] = shutil.which,
+    which: Optional[Callable[[str], Optional[str]]] = None,
     qs_rs_bin: Optional[Path] = None,
 ) -> Optional[str]:
     """Resolve active runtime: QS_BIN -> /opt/qs-rs/bin/qs -> qs-rs -> qs."""
@@ -38,8 +38,9 @@ def resolve_qs_bin(
     target_qs_rs = QS_RS_DEFAULT_BIN if qs_rs_bin is None else qs_rs_bin
     if target_qs_rs.is_file() and os.access(target_qs_rs, os.X_OK):
         return str(target_qs_rs)
+    which_fn = shutil.which if which is None else which
     for name in ("qs-rs", "qs"):
-        found = which(name)
+        found = which_fn(name)
         if found and os.path.isfile(found) and os.access(found, os.X_OK):
             return found
     return None

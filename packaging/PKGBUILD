@@ -67,8 +67,8 @@ optdepends=(
   'qt6-imageformats: session toolchain'
   'cliphist: session toolchain'
   'python-textual: interactive TUI panel'
-  'quickshell: Nyxuri Shell runtime'
-  'qt6-5compat: Nyxuri Shell visual effects'
+  'qs-rs-bin: Nyxuri Shell runtime (AUR)'
+  'quickshell: Nyxuri Shell fallback runtime'
   'ttf-material-symbols-variable: Nyxuri Shell icon font'
   'matugen: Nyxuri Shell wallpaper color extraction'
 )

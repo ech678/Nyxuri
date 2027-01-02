@@ -47,10 +47,10 @@ STARTUP_RECORD_SCHEMA_VERSION = 1
 STARTUP_RECORD_NAME = "shell-startup.json"
 
 NYXURI_SHELL_REQUIRED_PACKAGES = (
-    "quickshell",
-    "qt6-5compat",
+    "qs-rs-bin",
     "ttf-material-symbols-variable",
 )
+NYXURI_SHELL_AUR_PACKAGES = ("qs-rs-bin",)
 NYXURI_SHELL_OPTIONAL_PACKAGES = ("matugen",)
 NYXURI_SHELL_PACKAGES = NYXURI_SHELL_REQUIRED_PACKAGES + NYXURI_SHELL_OPTIONAL_PACKAGES
 
@@ -70,9 +70,10 @@ def missing_nyxuri_shell_packages(*, include_optional: bool = False) -> list[str
     using_qs_rs = is_qs_rs_bin(qs_bin)
     missing: list[str] = []
     for pkg_name in targets:
-        if pkg_name == "quickshell" and (has_qs_override or using_qs_rs):
-            continue
-        if pkg_name == "qt6-5compat" and using_qs_rs:
+        if pkg_name == "qs-rs-bin":
+            if has_qs_override or using_qs_rs or probe.installed("qs-rs-bin") or probe.installed("qs-rs"):
+                continue
+            missing.append(pkg_name)
             continue
         if not probe.installed(pkg_name):
             missing.append(pkg_name)

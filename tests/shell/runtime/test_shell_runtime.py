@@ -11,6 +11,7 @@ import subprocess
 import time
 import unittest
 
+from nyxuri.host.shell_paths import resolve_qs_bin
 from tests.utils import SHELL_DIR, TempEnv
 # Imports consolidated from the dissolved bugfix ledger.
 import io
@@ -162,7 +163,7 @@ class ShellPresentationTests(unittest.TestCase):
         self.ctx = TempEnv()
         self.ctx.__enter__()
         self.addCleanup(self.ctx.__exit__)
-        self.qs = shutil.which("qs")
+        self.qs = resolve_qs_bin()
         dbus = shutil.which("dbus-run-session")
         weston = shutil.which("weston")
         if not self.qs or not dbus or not weston:
@@ -889,7 +890,7 @@ class ShellConfigStoreTests(unittest.TestCase):
         self.ctx = TempEnv()
         self.ctx.__enter__()
         self.addCleanup(self.ctx.__exit__)
-        self.qs = shutil.which("qs")
+        self.qs = resolve_qs_bin()
         weston = shutil.which("weston")
         if not self.qs or not weston:
             self.skipTest("Quickshell and Weston required for config store tests")
@@ -1081,7 +1082,7 @@ class ShellFileUrlTests(unittest.TestCase):
         self.ctx = TempEnv()
         self.ctx.__enter__()
         self.addCleanup(self.ctx.__exit__)
-        self.qs = shutil.which("qs")
+        self.qs = resolve_qs_bin()
         weston = shutil.which("weston")
         if not self.qs or not weston:
             self.skipTest("Quickshell and Weston required for file URL tests")

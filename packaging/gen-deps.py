@@ -40,11 +40,10 @@ ENGINE_OPTDEPENDS = [
     # T2 M3: the interactive panel is Textual — a soft dependency; bare
     # `nyxuri` prints install guidance and stays on line-mode verbs without it.
     ("python-textual", "interactive TUI panel"),
-    ("quickshell", "Nyxuri Shell runtime"),
-    # 31 shell QML files import Qt5Compat.GraphicalEffects unconditionally and
-    # quickshell does not depend on it — a bare quickshell install alone would
-    # render the Shell's surfaces without effects. (chroot namcap finding)
-    ("qt6-5compat", "Nyxuri Shell visual effects"),
+    # Default Nyxuri Shell runtime (prebuilt self-contained Qt 6.12 bundle on AUR;
+    # Wave 4 eliminated all Qt5Compat imports, so qt6-5compat is no longer needed).
+    ("qs-rs-bin", "Nyxuri Shell runtime (AUR)"),
+    ("quickshell", "Nyxuri Shell fallback runtime"),
     # Every Shell icon is a Material Symbols ligature drawn from the system
     # font (ui/MaterialSymbol.qml); nothing is bundled, so without the font
     # each icon renders as its name in plain text. (real-machine finding)

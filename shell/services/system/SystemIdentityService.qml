@@ -133,8 +133,17 @@ Singleton {
         if (root._versionProbeStarted)
             return;
         root._versionProbeStarted = true;
-        const runtimeBin = String(Quickshell.env("QS_BIN") || "").trim() || "quickshell";
-        root._versionHandle = CommandRunner.run([runtimeBin, "--version"], {}, result => {
+        const envBin = String(Quickshell.env("QS_BIN") || "").trim();
+        const candidates = envBin ? [envBin] : ["/opt/qs-rs/bin/qs", "qs-rs", "quickshell"];
+        root._probeRuntimeVersion(candidates, 0);
+    }
+
+    function _probeRuntimeVersion(candidates, index) {
+        if (index >= candidates.length) {
+            root._versionHandle = null;
+            return;
+        }
+        root._versionHandle = CommandRunner.run([candidates[index], "--version"], {}, result => {
             root._versionHandle = null;
             if (result.exitCode === 0) {
                 const raw = String(result.stdout || "").trim();
@@ -142,7 +151,9 @@ Singleton {
                 root.quickshellVersion = qsRsMatch
                     ? ("qs-rs " + qsRsMatch[1])
                     : (raw.split(/\s+/)[1] || "").replace(/,$/, "");
+                return;
             }
+            root._probeRuntimeVersion(candidates, index + 1);
         });
     }
 

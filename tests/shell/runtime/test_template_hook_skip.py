@@ -10,6 +10,7 @@ import unittest
 from contextlib import contextmanager
 from pathlib import Path
 
+from nyxuri.host.shell_paths import resolve_qs_bin
 from tests.utils import SHELL_DIR
 
 TEMPLATE_SERVICE = SHELL_DIR / "services/theme/TemplateService.qml"
@@ -271,9 +272,13 @@ class TemplateServiceHarness:
         }
 
     def start(self):
+        qs_bin = resolve_qs_bin()
+        if not qs_bin:
+            raise RuntimeError("qs-rs / quickshell binary not available")
+        self.qs_bin = qs_bin
         self._log_file = open(self.log_path, "w+", encoding="utf-8")
         self.proc = subprocess.Popen(
-            ["qs", "-p", str(self.shell), "--no-duplicate"],
+            [self.qs_bin, "-p", str(self.shell), "--no-duplicate"],
             env=self.env,
             stdout=self._log_file,
             stderr=subprocess.STDOUT,
@@ -312,7 +317,7 @@ class TemplateServiceHarness:
 
     def call(self, method, *args):
         return subprocess.run(
-            ["qs", "-p", str(self.shell), "ipc", "call", "tpl", method, *args],
+            [getattr(self, "qs_bin", None) or resolve_qs_bin() or "qs", "-p", str(self.shell), "ipc", "call", "tpl", method, *args],
             env=self.env,
             capture_output=True,
             text=True,
@@ -390,7 +395,7 @@ def running_harness(specs, enabled=(), palette=None):
             harness.stop()
 
 
-@unittest.skipUnless(shutil.which("qs"), "quickshell qs not available")
+@unittest.skipUnless(resolve_qs_bin(), "qs-rs / quickshell not available")
 class TemplateHookSkipRuntime(unittest.TestCase):
     def test_explicit_enable_and_retry_force_hooks_when_output_unchanged(self):
         specs = [

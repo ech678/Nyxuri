@@ -61,15 +61,18 @@ class TestGenDeps(unittest.TestCase):
             self.assertIn(pkg, self.opt_names)
 
     def test_engine_optdepends_and_known_gap(self):
-        # quickshell is spawned by the shipped Shell tree → ENGINE_OPTDEPENDS.
+        # qs-rs-bin is the default runtime spawned by the shipped Shell tree,
+        # with upstream quickshell kept as fallback → ENGINE_OPTDEPENDS.
+        self.assertIn("qs-rs-bin", self.opt_names)
+        self.assertEqual(
+            dict(self.optdepends)["qs-rs-bin"], "Nyxuri Shell runtime (AUR)")
         self.assertIn("quickshell", self.opt_names)
         self.assertEqual(
-            dict(self.optdepends)["quickshell"], "Nyxuri Shell runtime")
-        # 31 shell QML files import Qt5Compat.GraphicalEffects and quickshell
-        # does not depend on qt6-5compat — the chroot build's namcap found it.
-        self.assertIn("qt6-5compat", self.opt_names)
+            dict(self.optdepends)["quickshell"], "Nyxuri Shell fallback runtime")
+        # Wave 4 eliminated all Qt5Compat imports, so qt6-5compat is not needed.
+        self.assertNotIn("qt6-5compat", self.opt_names)
         # Shell icons are Material Symbols ligatures from the system font and
-        # the theme script spawns matugen — neither is pulled by quickshell.
+        # the theme script spawns matugen — neither is pulled by qs-rs-bin/quickshell.
         labels = dict(self.optdepends)
         self.assertEqual(
             labels["ttf-material-symbols-variable"], "Nyxuri Shell icon font")
@@ -115,7 +118,8 @@ class TestGenDeps(unittest.TestCase):
         self.assertIn("depends=(", rendered)
         self.assertIn("optdepends=(", rendered)
         self.assertIn("'python'", rendered)
-        self.assertIn("'quickshell: Nyxuri Shell runtime'", rendered)
+        self.assertIn("'qs-rs-bin: Nyxuri Shell runtime (AUR)'", rendered)
+        self.assertIn("'quickshell: Nyxuri Shell fallback runtime'", rendered)
 
     def test_pkgbuild_generated_blocks_are_in_sync(self):
         pkgbuild = (_GENDEPS.parent / "PKGBUILD").read_text(encoding="utf-8")
