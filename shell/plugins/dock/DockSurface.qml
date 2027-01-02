@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.commons
 import qs.services
+import qs.services.theme
 import qs.ui
 import qs.commons.i18n
 import "."
@@ -190,7 +191,8 @@ PanelWindow {
     CompositorBlurRegion {
         targetWindow: dockRoot
         backgroundItem: dockRoot.blurTargetItem
-        blurEnabled: DockService.showBackground && !dockRoot.isPillStyle && dockRoot.reveal && !dockRoot.slideAnimating && M3Tokens.material.shouldBlur(DockService.opacity, DockService.blurEnabled)
+        blurEnabled: DockService.blurEnabled
+        regionActive: DockService.showBackground && !dockRoot.isPillStyle && dockRoot.reveal && !dockRoot.slideAnimating
         radius: dockRoot.blurTargetItem?.radius ?? 0
     }
 
@@ -287,7 +289,7 @@ PanelWindow {
                 id: dockVisualBackground
                 anchors.fill: parent
                 visible: DockService.showBackground && dockRoot.isPanelStyle
-                color: M3Tokens.material.surfaceColor(M3Tokens.color.m3surfaceContainer, DockService.opacity, DockService.blurEnabled)
+                color: BlurService.surfaceColor(M3Tokens.color.m3surfaceContainer, DockService.opacity)
                 border.width: 1
                 border.color: Appearance.colors.colOutlineVariant
                 radius: Appearance.rounding.large

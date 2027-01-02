@@ -523,7 +523,7 @@ Scope {
                 targetWindow: hostWindow
                 backgroundItem: root.primaryBlurBackgroundItem()
                 additionalBackgroundItems: root.blurBackgroundItems()
-                blurEnabled: M3Tokens.material.shouldBlur(PersonalizationConfig.sidebarOpacity, PersonalizationConfig.sidebarBlurEnabled)
+                blurEnabled: PersonalizationConfig.sidebarBlurEnabled
             }
 
             Shortcut {

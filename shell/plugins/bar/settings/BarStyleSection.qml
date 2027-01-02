@@ -76,7 +76,7 @@ ColumnLayout {
 
     readonly property bool canvasModified: root.isMod("splitSections")
         || root.isMod("backgroundOpacity")
-        || root.isMod("blurEnabled")
+        || (CompositorDriver.supportsBlurRegions && root.isMod("blurEnabled"))
 
     readonly property int canvasDetailOverrideCount: (root.isMod("surfaceColor") ? 1 : 0)
         + (root.isMod("shadow") ? 1 : 0)
@@ -115,7 +115,8 @@ ColumnLayout {
         onResetRequested: {
             PersonalizationConfig.resetBarAxis("splitSections");
             PersonalizationConfig.resetBarAxis("backgroundOpacity");
-            PersonalizationConfig.resetBarAxis("blurEnabled");
+            if (CompositorDriver.supportsBlurRegions)
+                PersonalizationConfig.resetBarAxis("blurEnabled");
         }
     }
 
@@ -145,7 +146,7 @@ ColumnLayout {
             text: I18n.tr("Follow theme opacity")
             checked: root.axes.backgroundOpacity < 0
             modified: root.isMod("backgroundOpacity")
-            onToggled: checked => PersonalizationConfig.setBarBackgroundOpacity(checked ? -1 : M3Tokens.material.globalSurfaceAlpha, true)
+            onToggled: checked => PersonalizationConfig.setBarBackgroundOpacity(checked ? -1 : PersonalizationConfig.shellBackgroundOpacity, true)
             onResetRequested: PersonalizationConfig.resetBarAxis("backgroundOpacity")
         }
 
@@ -166,6 +167,7 @@ ColumnLayout {
         }
 
         PreferenceToggle {
+            visible: CompositorDriver.supportsBlurRegions
             icon: "blur_on"
             text: I18n.tr("Compositor blur")
             subtext: BlurService.enabled ? "" : I18n.tr("Enable background blur in Theme first")

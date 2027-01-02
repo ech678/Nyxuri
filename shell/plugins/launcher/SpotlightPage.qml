@@ -229,11 +229,12 @@ NexusPageBase {
         // 2. Surface appearance
         PreferenceHeader {
             text: I18n.tr("Appearance")
-            showReset: PersonalizationConfig.spotlightOpacity >= 0 || !PersonalizationConfig.spotlightBlurEnabled
+            showReset: PersonalizationConfig.spotlightOpacity >= 0 || (CompositorDriver.supportsBlurRegions && !PersonalizationConfig.spotlightBlurEnabled)
             resetText: I18n.tr("Reset to default")
             onResetRequested: {
                 PersonalizationConfig.setSpotlightOpacity(-1);
-                PersonalizationConfig.setSpotlightBlurEnabled(true);
+                if (CompositorDriver.supportsBlurRegions)
+                    PersonalizationConfig.setSpotlightBlurEnabled(true);
             }
         }
 
@@ -243,7 +244,7 @@ NexusPageBase {
                 text: I18n.tr("Follow theme opacity")
                 checked: PersonalizationConfig.spotlightOpacity < 0
                 modified: PersonalizationConfig.spotlightOpacity >= 0
-                onToggled: checked => PersonalizationConfig.setSpotlightOpacity(checked ? -1 : M3Tokens.material.globalSurfaceAlpha, true)
+                onToggled: checked => PersonalizationConfig.setSpotlightOpacity(checked ? -1 : PersonalizationConfig.shellBackgroundOpacity, true)
                 onResetRequested: PersonalizationConfig.setSpotlightOpacity(-1, true)
             }
 
@@ -263,6 +264,7 @@ NexusPageBase {
             }
 
             PreferenceToggle {
+                visible: CompositorDriver.supportsBlurRegions
                 icon: "blur_on"
                 text: I18n.tr("Background blur")
                 subtext: BlurService.enabled ? "" : I18n.tr("Enable background blur in Theme first")

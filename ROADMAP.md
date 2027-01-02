@@ -5,14 +5,11 @@
 
 ## 进行中
 
-### United Design & Blur 熵减（[desktop-design](llms-wiki/desktop-design.md) / [design-system](llms-wiki/shell/design-system.md)）
-- 红线：保留全部真实用户掌控权（全局默认 + 逐表面覆写），只砍死旋钮与双轨分裂；`Glass` 挂起只留接缝；RAM 审计放压轴
-- [x] Stage 0：高熵设计契约落盘（`desktop-design.md`、`design-system.md`、`delayed-decisions.md`、本表）
-- [x] Stage 1：统一 21 处 Layer 命名空间与浮窗标题 + 打通 Umbriel `ext-background-effect-v1` + `CompositorBlurRegion` `1px` 内缩（Umbriel `[animation.layers]` 维持 `enabled = true`、不加 Kitty 规则）
-- [x] Stage 2：落地 `M3Tokens.material`（`Solid | Frost` Android 17 动态染霜）+ 两层全局/逐表面 Blur 与不透明度掌控矩阵 + 删除死旋钮 `shellGlobalBorder*`
-- [ ] Stage 3：清零 `Appearance.colors`（577）、`rounding`（38）、`spacing`（24）、幽灵 `shellContentTransparency`、锁屏主题化、文字原语合一与主题管线三件套
-- [ ] Stage 4：全桌面收口（Fontconfig 单真相、GTK 3/4 CSS M3E 纠偏、明暗成对图标与光标同步、Kitty/Zed/Fcitx5 对齐、`doctor` 设计体检）
-- [ ] Stage 5（压轴）：Nyxuri Shell 实机 RAM 与性能深度审计（隐藏侧栏/天气对象树与隐藏 FBO 回收、`keepLoaded` 语义与回归门禁）
+### 桌面模糊方案（Umbriel / Niri）（[desktop-design](llms-wiki/desktop-design.md) / [design-system](llms-wiki/shell/design-system.md)）
+- 红线：浮窗与 Layer 面板职责分离、零自造材质叠层、保留全部真实用户掌控权，不留死/假开关
+- [x] Layer 命名空间与浮窗标题统一、死旋钮 `shellGlobalBorder*` 清理、Umbriel 原生托管模糊（`client_requests = false`、`supportsBlurRegions = false`）与 Niri `CompositorBlurRegion` `1px` 内缩
+- [x] 浮窗与 Layer 面板解耦：浮窗永远 `1.0` 纯 M3 实底归合成器 `window_rule`；Layer 面板默认 `0.82` + 零 FBO 空心外阴影 `OuterShadowEffect` 全表面齐平（含 `StyledPopup` / `ShortcutMap` / `BluetoothPairingPrompt`）
+- [ ] 实机暗/浅双模式过目验收后归档（QuickSettings / Dashboard / Spotlight / Clipboard / Dock / 通知 / 设置窗）
 
 ### qs-rs 运行时切换（[delayed-decisions](llms-wiki/delayed-decisions.md)）
 - [x] 实机隔离跑通（bar/wallpaper/dock/IPC）
@@ -25,7 +22,7 @@
 - [x] `MemoryPressureService`（V4 `(deleted)` memfd 监测）经 `ServiceRef` 按 `samplingEnabled` 门控接入 `ShellDiagnosticsService` + `ShellDiagnostics.js` 白名单；`LyricsService` 已内置 O(log N) 二分 `LyricsMath.activeLineIndex` 与单次 `boundaryTimer`
 - [x] 性能长效防退化加固：`MemoryPressureService` 空闲零定时器、`KeepWarm` 单轨回收、`SettingsPageHost` 预热组件销毁与去重、`nyxuri-shell` 快速元数据指纹、`LIFE007`/`LIFE009` + 离线 `qs-rs check` + `pull_request` CI + 只读 `perf-snapshot.py` 探针
 - [x] Wave 4 彻底革命：`Qt5Compat` 39→0（纯 Qt 6 SDF `RoundedMaskEffect`/`FrameCutoutEffect`）、字面量 `layer.enabled: true` 15→0、产品 `Canvas` 11→10 且 100% `Canvas.Image`、`M3Motion.deferReady` + 原语去空闲 `Loader`（149→144）、`ComponentBehavior: Bound` 189→308、非核心单例启动去阻塞
-- [ ] 容器基线复测（受限于本机无 `podman`/`docker`/`sway`/`weston`，留待隔离容器环境补跑）
+- [ ] 实机 RAM 深度审计（隐藏侧栏/天气对象树与隐藏 FBO 回收、`keepLoaded` 语义）+ 容器基线复测（受限于本机无 `podman`/`docker`/`sway`/`weston`）
 
 ## 待验收（实机过目，勾完归档）
 
@@ -46,6 +43,8 @@
 | **音频与蓝牙细节** | Shell | 输出端口切换 + 蓝牙编码切换（纯 `pactl`/`wpexec`） |
 | **定时 DND / 防休眠** | Shell | 快捷时长预设 + 倒计时；补齐 Hover/热键仲裁防误重开 |
 | **主题管线三件套** | Shell | `terminal_colors = "standard"`、`shell_mode` 解耦 + `pure_black_dark`、模板跳过未变写入/`requires_path`/`hook_async` |
+| **旧代币存量与锁屏主题化** | Shell | 按需清零 `Appearance.colors`/`rounding`/`spacing`、`shellContentTransparency`、锁屏主题化与文字原语合一 |
+| **全桌面视觉一致性收口** | 全局 | Fontconfig 单真相、GTK 3/4 CSS M3E 纠偏、明暗成对图标与光标同步、Kitty/Zed/Fcitx5 对齐、`doctor` 体检 |
 | **日常抛光（Wave 4）** | Shell | Launcher `=` 计算 / `:` Emoji / `dmenu`、录屏列表、Privacy 指示器、`RestWindow`、电池历史图/充电阈值、壁纸收藏预设、通知键盘导航、Workspaces 归并 |
 | **Settings 优化 / 硬件测试 / README** | 全局 | 持续优化与补全视觉素材；D 卷收官后跑 P6 整体验收 |
 

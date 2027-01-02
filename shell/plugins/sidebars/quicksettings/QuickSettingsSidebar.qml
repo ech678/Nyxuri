@@ -5,6 +5,7 @@ import qs.services
 import qs.services.bar
 import qs.services.media
 import qs.ui
+import qs.ui.effects
 import qs.ui.m3 as M3
 import "../common"
 
@@ -213,10 +214,10 @@ Item {
             readonly property real radius: sheetFrame.sheetRadius
 
             anchors.fill: parent
-            opacity: (!root.framed && root.hasSubView && sheetFrame.shouldBlur && root.panelPresented && width > 0 && height > 0 && revealController.effectsProgress >= 0.98) ? 1 : 0
+            opacity: (!root.framed && root.hasSubView && PersonalizationConfig.sidebarBlurEnabled && root.panelPresented && width > 0 && height > 0 && revealController.effectsProgress >= 0.98) ? 1 : 0
         }
 
-        M3.Elevation {
+        OuterShadowEffect {
             anchors.fill: subViewSurface
             visible: !root.framed && subViewSurface.opacity > 0.001
             level: (!root.framed && root.hasSubView) ? 1 : 0

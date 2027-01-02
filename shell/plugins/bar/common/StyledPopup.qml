@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import qs.commons
 import qs.ui
 import qs.services
+import qs.services.theme
 import "lib/BarStyle.js" as BarStyle
 import qs.ui.m3 as M3
 import qs.ui.effects
@@ -212,7 +213,7 @@ LazyLoader {
                 implicitWidth: (popupWindow.innerContent?.implicitWidth ?? 0) + margin * 2
                 implicitHeight: (popupWindow.innerContent?.implicitHeight ?? 0) + margin * 2
 
-                color: M3Tokens.material.surfaceColor(Appearance.colors.colLayer1Base, -1, false)
+                color: BlurService.backgroundColor(M3Tokens.color.m3surfaceContainerLow)
                 radius: M3Tokens.shape.extraLarge
                 border.width: 1
                 border.color: Appearance.colors.colLayer0Border
@@ -224,6 +225,13 @@ LazyLoader {
                     }
                 }
             }
+        }
+
+        CompositorBlurRegion {
+            targetWindow: popupWindow
+            backgroundItem: popupBackground
+            regionActive: popupReveal.settled
+            radius: popupBackground.radius
         }
     }
 }

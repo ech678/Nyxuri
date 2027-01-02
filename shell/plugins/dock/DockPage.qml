@@ -89,7 +89,7 @@ NexusPageBase {
         || Math.round(DockService.dockHeight) !== defaults.dockHeight
         || DockService.showBackground !== defaults.showBackground
         || (DockService.opacity >= 0)
-        || DockService.blurEnabled !== defaults.blurEnabled
+        || (CompositorDriver.supportsBlurRegions && DockService.blurEnabled !== defaults.blurEnabled)
         || Math.round(DockService.edgeMargin) !== defaults.edgeMargin
 
     readonly property bool autohideModified: DockService.revealMode !== defaults.revealMode
@@ -127,7 +127,8 @@ NexusPageBase {
                 DockService.setOption("dockHeight", root.defaults.dockHeight);
                 DockService.setOption("showBackground", root.defaults.showBackground);
                 DockService.setOption("opacity", root.defaults.opacity);
-                DockService.setOption("blurEnabled", root.defaults.blurEnabled);
+                if (CompositorDriver.supportsBlurRegions)
+                    DockService.setOption("blurEnabled", root.defaults.blurEnabled);
                 DockService.setOption("edgeMargin", root.defaults.edgeMargin);
             }
         }
@@ -268,7 +269,7 @@ NexusPageBase {
                 enabled: DockService.showBackground && DockService.style !== "pill"
                 checked: DockService.opacity < 0
                 modified: DockService.opacity >= 0
-                onToggled: checked => DockService.setOption("opacity", checked ? -1 : M3Tokens.material.globalSurfaceAlpha, true)
+                onToggled: checked => DockService.setOption("opacity", checked ? -1 : PersonalizationConfig.shellBackgroundOpacity, true)
                 onResetRequested: DockService.setOption("opacity", -1, true)
             }
 
@@ -289,6 +290,7 @@ NexusPageBase {
             }
 
             PreferenceToggle {
+                visible: CompositorDriver.supportsBlurRegions
                 icon: "blur_on"
                 text: I18n.tr("Background blur")
                 subtext: !BlurService.enabled

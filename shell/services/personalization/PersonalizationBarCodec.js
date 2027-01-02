@@ -103,7 +103,6 @@ function bind(host, barDefaults, barWidgetDefaults, configService, fontService, 
                 }
             },
             "effects": {
-                "shellMaterialMode": root.shellMaterialMode,
                 "shellBackgroundOpacity": root.shellBackgroundOpacity,
                 "shellContentTransparency": root.shellContentTransparency,
                 "shellCornerRadiusScale": root.shellCornerRadiusScale,
@@ -363,10 +362,9 @@ function bind(host, barDefaults, barWidgetDefaults, configService, fontService, 
         root.iconTheme = typeof theme.iconTheme === "string" ? theme.iconTheme : "";
         FontService.setConfiguredFamilies(fonts.ui, fonts.mono, fonts.numeric, fonts.expressive);
         FontService.setConfiguredRenderOptions(fonts.renderType, fonts.hinting, fonts.uiWeight);
-        root.shellMaterialMode = (effects.shellMaterialMode === "solid" || effects.shellMaterialMode === "glass") ? effects.shellMaterialMode : "frost";
         root.shellBackgroundOpacity = (effects.shellBackgroundOpacity === undefined || Number(effects.shellBackgroundOpacity) < 0)
-            ? -1
-            : Normalize.normalizedBoundedReal(effects.shellBackgroundOpacity, 1, 0, 1);
+            ? 0.82
+            : Normalize.normalizedBoundedReal(effects.shellBackgroundOpacity, 0.82, 0, 1);
         root.shellContentTransparency = Normalize.normalizedBoundedReal(effects.shellContentTransparency, 0.9, 0, 0.95);
         root.shellCornerRadiusScale = Normalize.normalizedBoundedReal(effects.shellCornerRadiusScale, 1.0, 0.0, 2.0);
         root.shellDensityScale = Normalize.normalizedBoundedReal(effects.shellDensityScale, 1.0, 0.75, 1.25);

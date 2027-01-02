@@ -157,7 +157,7 @@ PopupWindow {
                 // B9.6: the zzz/angel/inir skin branches read tokens that do not
                 // exist on Nyxuri's Appearance (undefined constant-false); the
                 // resolved end4 defaults are the only live path.
-                color: M3Tokens.material.surfaceColor(Appearance.colors.colLayer0Base, -1, false)
+                color: Appearance.colors.colLayer0
                 radius: M3Tokens.shape.large
                 border.width: 1
                 border.color: Appearance.colors.colLayer0Border

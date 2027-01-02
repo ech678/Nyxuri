@@ -423,7 +423,8 @@ class PerformanceContractTest(unittest.TestCase):
             "processes": 92,
             "fileViews": 53,
             "loaders": 141,
-            "effects": 105,
+            # +1 for shared zero-FBO SDF OuterShadowEffect.qml (replaces filled RectangularShadow underlays).
+            "effects": 106,
         }
         for key, limit in ceilings.items():
             self.assertLessEqual(

@@ -809,10 +809,12 @@ NexusPageBase {
                 }
 
                 PreferenceGroup {
-                    PreferenceInfo {
+                    PreferenceAction {
                         icon: "blur_on"
-                        label: I18n.tr("Layer blur")
-                        subtext: I18n.tr("Uses ext-background-effect-v1 when appearance.blur.client_requests = true; falls back to [[layer_rule]] otherwise")
+                        text: I18n.tr("Layer blur")
+                        subtext: I18n.tr("Managed natively by Umbriel in appearance.toml and rules.toml")
+                        trailingIcon: "open_in_new"
+                        onClicked: ApplicationService.openUrl(Paths.fileUrl(Paths.xdgConfigHome + "/umbriel/appearance.toml"))
                     }
 
                     PreferenceInfo {

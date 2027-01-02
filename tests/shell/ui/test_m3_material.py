@@ -1,17 +1,25 @@
-"""Offscreen Qt6 runtime and static contracts for United Design Stage 2.
+"""Offscreen Qt6 runtime and static contracts for protocol blur & pure M3 surfaces.
 
 Verifies:
-1. M3Tokens.material (Solid | Frost | reserved glass seam): dark/light alpha
-   calibration, automatic fallback to α=1.0 when blur is off, global vs
-   per-surface opacity override precedence, and solid zero-blur (strictly
-   decoupled from surface borders).
-2. CompositorBlurRegion lazy region tracking: zero dynamic Region/TransformWatcher
-   objects when Solid/blurEnabled=false/window hidden; creates on demand when
-   active and tears down immediately when deactivated.
-3. Static anti-regression: dead shellGlobalBorder*/globalBorder* knobs are gone,
-   all 6 core surfaces expose symmetric follow-global opacity + blur controls,
-   Clipboard no longer borrows spotlight opacity/blur, and Dock drops hardcoded
-   0.56 / 0.82 / 0.94 alpha values.
+1. CompositorBlurRegion lifecycle in offscreen Qt6:
+   - Global OFF (compositorBlurEnabled = false, e.g. Umbriel native blur):
+     leaves blurRegion === null with zero dynamic Region/TransformWatcher objects
+     across visible, animating, and hidden transitions.
+   - Protocol ON (compositorBlurEnabled = true, e.g. Niri):
+     * Active + visible + regionActive = true submits rounded combinedRegion with
+       1px edgeInset, windowClipRegion, and cached TransformWatcherComponent.
+     * Inactive (regionActive = false, blurEnabled = false, or hidden) tears down
+       dynamic regions and clears blurRegion to null.
+     * Dynamic additionalRegions update reuses the existing region object, and
+       rebuild reuses the cached TransformWatcherComponent.
+2. Static anti-regression:
+   - Zero frostedCardColor( / M3Tokens.material / shellMaterialMode /
+     colorAnimationsSuppressed / blurFollowsCompositorRules / compositorBlurFollowsRules.
+   - Dead shellGlobalBorder*/globalBorder* knobs remain removed.
+   - Blur stays decoupled from automatic 1px borders.
+   - All 6 core surfaces retain symmetric follow-theme opacity + CompositorDriver-gated
+     blur controls, Clipboard stays independent of spotlight*, Dock drops hardcoded alpha,
+     and ThemeTransparencySection anchors search to opacitySlider + guides Umbriel users.
 """
 
 from __future__ import annotations
@@ -25,7 +33,7 @@ import unittest
 from pathlib import Path
 
 from tests.shell._scan import live_files
-from tests.utils import REPO_ROOT, SHELL_DIR
+from tests.utils import SHELL_DIR
 
 QML_RUNNER = Path("/usr/lib/qt6/bin/qml")
 COMMONS_FILES = ("Appearance.qml", "Fonts.qml", "M3Tokens.qml")
@@ -123,7 +131,7 @@ def _write_harness(root: Path) -> Path:
 
 class TestM3MaterialAndBlurGating(unittest.TestCase):
     @unittest.skipUnless(QML_RUNNER.is_file(), "/usr/lib/qt6/bin/qml not available")
-    def test_material_truth_table_and_lazy_blur_region_tracking(self) -> None:
+    def test_compositor_blur_region_lifecycle(self) -> None:
         probe_qml = """
 import QtQuick
 import qs.commons
@@ -160,35 +168,19 @@ Item {
         id: blur
         targetWindow: fakeWin
         backgroundItem: bg
-        blurEnabled: M3Tokens.material.globalShouldBlur
         radius: bg.radius
     }
 
     function snap(label) {
+        const reg = fakeWin.backgroundEffect.blurRegion;
         return {
             label: label,
-            mode: M3Tokens.material.mode,
-            isSolid: M3Tokens.material.isSolid,
-            isFrost: M3Tokens.material.isFrost,
-            isGlass: M3Tokens.material.isGlass,
-            globalAlpha: Number(M3Tokens.material.globalSurfaceAlpha.toFixed(2)),
-            globalTranslucent: M3Tokens.material.globalTranslucent,
-            globalShouldBlur: M3Tokens.material.globalShouldBlur,
-            cardAlphaBase: Number(M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainer, "base").a.toFixed(3)),
-            cardAlphaHigh: Number(M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainerHigh, "high").a.toFixed(3)),
-            cardAlphaInset: Number(M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainerLowest, "inset").a.toFixed(3)),
-            surfAutoAlpha: Number(M3Tokens.material.surfaceAlpha(-1, true).toFixed(2)),
-            surfBlurOffAlpha: Number(M3Tokens.material.surfaceAlpha(-1, false).toFixed(2)),
-            surfOverrideAlpha: Number(M3Tokens.material.surfaceAlpha(0.45, true).toFixed(2)),
-            surfOverrideNoBlur: M3Tokens.material.shouldBlur(0.45, false),
-            surfOverrideBlur: M3Tokens.material.shouldBlur(0.45, true),
+            trackingActive: blur.regionTrackingActive,
             regionCount: blur.regionObjects.length,
             clipWatcherAlive: blur.clipTransformWatcher !== null,
-            trackingActive: blur.regionTrackingActive,
-            blurRegionIsNull: fakeWin.backgroundEffect.blurRegion === null,
-            blurRegionChildCount: fakeWin.backgroundEffect.blurRegion ? fakeWin.backgroundEffect.blurRegion.regions.length : -1,
-            watcherCompileCount: blur.watcherCompileCount,
-            explicitNoBlurAlpha: Number(M3Tokens.material.surfaceAlpha(0.97, false).toFixed(2))
+            blurRegionIsNull: reg === null,
+            blurRegionChildCount: reg ? reg.regions.length : -1,
+            watcherCompileCount: blur.watcherCompileCount
         };
     }
 
@@ -198,54 +190,42 @@ Item {
         onTriggered: {
             const results = [];
 
-            // 1. Frost dark + blur on, window hidden -> zero region objects
-            Appearance.matugenMode = "dark";
-            Appearance.materialMode = "frost";
-            Appearance.surfaceOpacityOverride = -1;
-            Appearance.compositorBlurEnabled = true;
-            fakeWin.visible = false;
-            results.push(host.snap("frost_dark_hidden"));
-
-            // 2. Frost dark + blur on, window visible -> creates region on demand
+            // --- Compositor-managed / global OFF (compositorBlurEnabled = false) ---
+            Appearance.compositorBlurEnabled = false;
+            blur.blurEnabled = true;
+            blur.regionActive = true;
             fakeWin.visible = true;
-            results.push(host.snap("frost_dark_visible"));
+            results.push(host.snap("global_off_visible"));
 
-            // 3. Frost light + blur on
-            Appearance.matugenMode = "light";
-            results.push(host.snap("frost_light_visible"));
+            blur.regionActive = false;
+            results.push(host.snap("global_off_animating"));
 
-            // 4. Solid auto -> alpha 1.0, rim 0, shouldBlur false, regions torn down
-            Appearance.materialMode = "solid";
-            results.push(host.snap("solid_auto"));
+            fakeWin.visible = false;
+            results.push(host.snap("global_off_hidden"));
 
-            // 5. Frost + global blur off -> falls back to opaque 1.0, regions torn down
-            Appearance.materialMode = "frost";
-            Appearance.compositorBlurEnabled = false;
-            results.push(host.snap("frost_blur_off"));
-
-            // 6. Explicit global override 0.60 with blur on -> respects 0.60; surface 0.45 wins
+            // --- Protocol mode (compositorBlurEnabled = true, e.g. Niri) ---
             Appearance.compositorBlurEnabled = true;
-            Appearance.surfaceOpacityOverride = 0.60;
-            results.push(host.snap("global_override_060"));
+            blur.blurEnabled = true;
+            blur.regionActive = true;
+            fakeWin.visible = true;
+            blur.commit();
+            results.push(host.snap("niri_on_active"));
 
-            // 7. Reserved glass seam maps safely onto Frost behavior
-            Appearance.materialMode = "glass";
-            Appearance.surfaceOpacityOverride = -1;
-            results.push(host.snap("glass_seam"));
+            // Animating (regionActive = false) -> tears down regions, clears to null
+            blur.regionActive = false;
+            results.push(host.snap("niri_on_animating"));
 
-            // 8. Global blur off + explicit global override 0.60 -> keeps user 0.60, disables blur
-            Appearance.compositorBlurEnabled = false;
-            Appearance.surfaceOpacityOverride = 0.60;
-            results.push(host.snap("blur_off_override_060"));
+            // Active again -> rebuilds and submits rounded region
+            blur.regionActive = true;
+            blur.commit();
+            results.push(host.snap("niri_on_settled_again"));
 
-            // 9. Dynamic additionalRegions update does not hit early return & reuses cached watcher Component
-            Appearance.compositorBlurEnabled = true;
-            Appearance.surfaceOpacityOverride = -1;
+            // Dynamic additionalRegions update + rebuild reuses cached watcher Component
             const prevRegion = blur.regionObjects[0];
             const extraReg = Qt.createQmlObject('import Quickshell; Region {}', host, "extraReg");
             blur.additionalRegions = [extraReg];
             blur.commit();
-            const afterExtra = host.snap("additional_regions_updated");
+            const afterExtra = host.snap("niri_additional_regions_updated");
             afterExtra.sameRegionObj = blur.regionObjects[0] === prevRegion;
             const bg2 = Qt.createQmlObject('import QtQuick; Rectangle { width: 120; height: 80; radius: 12; visible: true; opacity: 1 }', host, "bg2");
             blur.backgroundItem = bg2;
@@ -253,6 +233,15 @@ Item {
             afterExtra.rebuiltWatcherAlive = blur.regionObjects[0] && blur.regionObjects[0].geometryWatcher !== null;
             afterExtra.watcherCompileCountAfterRebuild = blur.watcherCompileCount;
             results.push(afterExtra);
+
+            // Surface blur OFF -> tears down regions and clears to null
+            blur.blurEnabled = false;
+            results.push(host.snap("niri_surface_off"));
+
+            // Hidden while enabled -> tears down regions and clears to null
+            blur.blurEnabled = true;
+            fakeWin.visible = false;
+            results.push(host.snap("niri_on_hidden"));
 
             console.log("RESULT:" + JSON.stringify(results));
             Qt.quit();
@@ -280,78 +269,44 @@ Item {
             payload = lines[0].split("RESULT:", 1)[1].strip()
             by_label = {row["label"]: row for row in json.loads(payload)}
 
-        fdh = by_label["frost_dark_hidden"]
-        self.assertEqual(fdh["globalAlpha"], 0.9)
-        self.assertTrue(fdh["globalTranslucent"])
-        self.assertTrue(fdh["globalShouldBlur"])
-        self.assertEqual(fdh["cardAlphaBase"], 0.055)
-        self.assertEqual(fdh["cardAlphaHigh"], 0.08)
-        self.assertEqual(fdh["cardAlphaInset"], 0.24)
-        self.assertEqual(fdh["surfBlurOffAlpha"], 1.0)
-        self.assertEqual(fdh["regionCount"], 0)
-        self.assertFalse(fdh["clipWatcherAlive"])
-        self.assertTrue(fdh["blurRegionIsNull"])
+        for key in ("global_off_visible", "global_off_animating", "global_off_hidden"):
+            row = by_label[key]
+            self.assertFalse(row["trackingActive"], key)
+            self.assertEqual(row["regionCount"], 0, key)
+            self.assertFalse(row["clipWatcherAlive"], key)
+            self.assertTrue(row["blurRegionIsNull"], key)
 
-        fdv = by_label["frost_dark_visible"]
-        self.assertTrue(fdv["trackingActive"])
-        self.assertEqual(fdv["regionCount"], 1)
-        self.assertFalse(fdv["clipWatcherAlive"])
+        # Niri assertions: rounded combinedRegion when active, torn down when inactive/OFF/hidden
+        for key in ("niri_on_active", "niri_on_settled_again"):
+            row = by_label[key]
+            self.assertTrue(row["trackingActive"], key)
+            self.assertEqual(row["regionCount"], 1, key)
+            self.assertFalse(row["blurRegionIsNull"], key)
 
-        flv = by_label["frost_light_visible"]
-        self.assertEqual(flv["globalAlpha"], 0.9)
-        self.assertEqual(flv["cardAlphaBase"], 0.04)
-        self.assertEqual(flv["cardAlphaHigh"], 0.055)
-        self.assertEqual(flv["cardAlphaInset"], 0.06)
-        self.assertEqual(flv["regionCount"], 1)
+        for key in ("niri_on_animating", "niri_surface_off", "niri_on_hidden"):
+            row = by_label[key]
+            self.assertFalse(row["trackingActive"], key)
+            self.assertEqual(row["regionCount"], 0, key)
+            self.assertTrue(row["blurRegionIsNull"], key)
 
-        solid = by_label["solid_auto"]
-        self.assertTrue(solid["isSolid"])
-        self.assertEqual(solid["globalAlpha"], 1.0)
-        self.assertFalse(solid["globalTranslucent"])
-        self.assertFalse(solid["globalShouldBlur"])
-        self.assertEqual(solid["cardAlphaBase"], 1.0)
-        self.assertEqual(solid["regionCount"], 0)
-        self.assertFalse(solid["blurRegionIsNull"])
-        self.assertEqual(solid["blurRegionChildCount"], 0)
-
-        fbo = by_label["frost_blur_off"]
-        self.assertEqual(fbo["globalAlpha"], 1.0)
-        self.assertFalse(fbo["globalTranslucent"])
-        self.assertFalse(fbo["globalShouldBlur"])
-        self.assertEqual(fbo["cardAlphaBase"], 1.0)
-        self.assertEqual(fbo["regionCount"], 0)
-        self.assertFalse(fbo["blurRegionIsNull"])
-        self.assertEqual(fbo["blurRegionChildCount"], 0)
-
-        ovr = by_label["global_override_060"]
-        self.assertEqual(ovr["globalAlpha"], 0.60)
-        self.assertEqual(ovr["surfAutoAlpha"], 0.60)
-        self.assertEqual(ovr["surfBlurOffAlpha"], 1.0)
-        self.assertEqual(ovr["explicitNoBlurAlpha"], 0.97)
-        self.assertEqual(ovr["surfOverrideAlpha"], 0.45)
-        self.assertTrue(ovr["surfOverrideBlur"])
-        self.assertFalse(ovr["surfOverrideNoBlur"])
-        self.assertEqual(ovr["regionCount"], 1)
-
-        glass = by_label["glass_seam"]
-        self.assertEqual(glass["mode"], "glass")
-        self.assertTrue(glass["isGlass"])
-        self.assertTrue(glass["isFrost"])
-        self.assertEqual(glass["globalAlpha"], 0.9)
-
-        bo_ovr = by_label["blur_off_override_060"]
-        self.assertEqual(bo_ovr["globalAlpha"], 0.60)
-        self.assertEqual(bo_ovr["surfBlurOffAlpha"], 1.0)
-        self.assertFalse(bo_ovr["globalShouldBlur"])
-        self.assertEqual(bo_ovr["regionCount"], 0)
-
-        extra = by_label["additional_regions_updated"]
+        extra = by_label["niri_additional_regions_updated"]
         self.assertEqual(extra["regionCount"], 1)
         self.assertEqual(extra["blurRegionChildCount"], 3)
         self.assertTrue(extra["sameRegionObj"])
         self.assertTrue(extra["rebuiltWatcherAlive"])
         self.assertEqual(extra["watcherCompileCount"], 1)
         self.assertEqual(extra["watcherCompileCountAfterRebuild"], 1)
+
+    def test_stage2_material_and_suppression_removed(self) -> None:
+        hits = []
+        pattern = re.compile(
+            r"M3Tokens\.material\b|frostedCardColor\s*\(|\b(shellMaterialMode|colorAnimationsSuppressed|suppressColorAnimationsBriefly|blurFollowsCompositorRules|compositorBlurFollowsRules)\b"
+        )
+        for path in live_files(SHELL_DIR, (".qml", ".js", ".toml")):
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            for m in pattern.finditer(text):
+                hits.append(f"{path.relative_to(SHELL_DIR).as_posix()}: {m.group(0)}")
+        self.assertEqual(hits, [], f"Removed Stage 2 material/suppression APIs found: {hits}")
 
     def test_dead_global_border_knobs_removed(self) -> None:
         hits = []
@@ -387,6 +342,7 @@ Item {
             src = path.read_text(encoding="utf-8")
             self.assertIn('I18n.tr("Follow theme opacity")', src, f"{name} missing Follow theme opacity toggle")
             self.assertIn("blur_on", src, f"{name} missing blur toggle")
+            self.assertIn("visible: CompositorDriver.supportsBlurRegions", src, f"{name} blur toggle not gated by supportsBlurRegions")
             self.assertIn("BlurService.enabled", src, f"{name} blur toggle not gated by BlurService.enabled")
             self.assertIn("onCommitted:", src, f"{name} opacity slider must commit on release")
 
@@ -409,23 +365,55 @@ Item {
         theme_scheme = (SHELL_DIR / "plugins" / "settings" / "sections" / "ThemeColorSchemeSection.qml").read_text(encoding="utf-8")
         self.assertIn("import qs.services.shell", theme_scheme)
 
-        frosted_pages = (
-            SHELL_DIR / "plugins" / "power" / "PowerPage.qml",
-            SHELL_DIR / "plugins" / "settings" / "pages" / "ThemePage.qml",
-            SHELL_DIR / "plugins" / "settings" / "pages" / "BluetoothPairingPage.qml",
-            SHELL_DIR / "plugins" / "settings" / "sections" / "ThemeColorSchemeSection.qml",
-            SHELL_DIR / "plugins" / "settings" / "sections" / "TemplateGridSection.qml",
-            SHELL_DIR / "plugins" / "settings" / "sections" / "LocationPicker.qml",
-            SHELL_DIR / "plugins" / "bar" / "settings" / "BarModulesSection.qml",
-            SHELL_DIR / "plugins" / "bar" / "settings" / "BarSectionGrid.qml",
-            SHELL_DIR / "plugins" / "settings" / "sections" / "ThemeProfileSection.qml",
-        )
-        for page in frosted_pages:
-            self.assertIn(
-                "M3Tokens.material.frostedCardColor(",
-                page.read_text(encoding="utf-8"),
-                f"{page.relative_to(SHELL_DIR)} missing frostedCardColor()",
-            )
+        # Global ThemeTransparencySection uses simple direct opacity (default 0.82) + gated blur toggle + Umbriel guide.
+        transparency = (SHELL_DIR / "plugins" / "settings" / "sections" / "ThemeTransparencySection.qml").read_text(encoding="utf-8")
+        self.assertIn("import qs.services.shell", transparency)
+        self.assertIn("target: opacitySlider", transparency)
+        self.assertIn("umbriel/appearance.toml", transparency)
+        self.assertNotIn("Follow default opacity", transparency)
+        self.assertIn('I18n.tr("Panel background opacity")', transparency)
+        self.assertIn("PersonalizationConfig.setShellBackgroundOpacity(0.82, true)", transparency)
+
+        # FloatingWindows stay solid pure M3 so compositor window rules own opacity/blur once.
+        for rel in (
+            "plugins/settings/ControlCenterWindow.qml",
+            "services/FilePickerWindow.qml",
+            "plugins/wallpaper/components/WallpaperColorPicker.qml",
+        ):
+            src = (SHELL_DIR / rel).read_text(encoding="utf-8")
+            self.assertNotIn("BlurService.backgroundColor(", src, f"{rel} must not double-apply shellBackgroundOpacity")
+
+        # Remaining Layer-Shell overlays participate in shellBackgroundOpacity + CompositorBlurRegion.
+        for rel in (
+            "plugins/bar/common/StyledPopup.qml",
+            "services/surfaces/ShortcutMap.qml",
+            "plugins/bar/host/BluetoothPairingPrompt.qml",
+        ):
+            src = (SHELL_DIR / rel).read_text(encoding="utf-8")
+            self.assertIn("BlurService.backgroundColor(", src, f"{rel} missing BlurService.backgroundColor")
+            self.assertIn("CompositorBlurRegion {", src, f"{rel} missing CompositorBlurRegion")
+
+        # Layer-Shell default opacity is 0.82 for crisp frosted blur without washing out text.
+        schema = (SHELL_DIR / "services" / "config" / "SchemaDefs.js").read_text(encoding="utf-8")
+        self.assertIn("shellBackgroundOpacity: { type: \"real\", min: 0, max: 1, default: 0.82 }", schema)
+        pcfg = (SHELL_DIR / "services" / "PersonalizationConfig.qml").read_text(encoding="utf-8")
+        self.assertIn("property real shellBackgroundOpacity: 0.82", pcfg)
+        codec = (SHELL_DIR / "services" / "personalization" / "PersonalizationBarCodec.js").read_text(encoding="utf-8")
+        self.assertIn("? 0.82", codec)
+
+        # Translucent overlays use hollow zero-FBO OuterShadowEffect so shadows never muddy blur.
+        self.assertTrue((SHELL_DIR / "ui" / "effects" / "OuterShadowEffect.qml").is_file())
+        self.assertTrue((SHELL_DIR / "ui" / "effects" / "shaders" / "qsb" / "outer_shadow.frag.qsb").is_file())
+        styled_shadow = (SHELL_DIR / "ui" / "effects" / "StyledRectangularShadow.qml").read_text(encoding="utf-8")
+        self.assertIn("OuterShadowEffect {", styled_shadow)
+        for rel in (
+            "plugins/sidebars/common/SidebarSheetFrame.qml",
+            "plugins/sidebars/common/FloatingIsland.qml",
+            "plugins/sidebars/quicksettings/QuickSettingsSidebar.qml",
+            "plugins/launcher/components/SpotlightResultsPanel.qml",
+        ):
+            src = (SHELL_DIR / rel).read_text(encoding="utf-8")
+            self.assertIn("OuterShadowEffect {", src, f"{rel} must use hollow OuterShadowEffect")
 
 
 if __name__ == "__main__":

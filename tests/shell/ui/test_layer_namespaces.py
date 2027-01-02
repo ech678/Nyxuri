@@ -6,11 +6,14 @@ Locks the Stage 1 United Design & Blur invariants:
    (wallpaper backdrop), or nyxuri-sys-* (invisible/utility).
 2. Every FloatingWindow in live shell/ uses a canonical nyxuri-* title matched
    by niri_config.py / compositor rules.
-3. Umbriel enables ext-background-effect-v1 (client_requests = true), keeps
-   [animation.layers] enabled = true (restored pre-14:00 behavior), keeps no
-   Kitty window rules in Niri/Umbriel, and exposes supportsBlurRegions = true in
-   shell/plugins/umbriel/Driver.qml.
-4. CompositorBlurRegion preserves 1px rounded-edge inset and window-bounds clip.
+3. Umbriel owns blur natively (client_requests = false) with noise = 0.001,
+   no GTK blur_client_requests workarounds, [animation.layers] enabled = true,
+   no Kitty window rules in Niri/Umbriel, no ^org\\.quickshell$ opacity override
+   (inherits global focused/unfocused opacity + animation uniformly), and
+   exposes supportsBlurRegions = false in shell/plugins/umbriel/Driver.qml
+   (true in shell/plugins/niri/Driver.qml), with blurFollowsCompositorRules gone.
+4. CompositorBlurRegion preserves 1px rounded-edge inset and window-bounds clip,
+   without emptyBlurRegion or compositorFollowsRules pass-through branches.
 """
 
 from __future__ import annotations
@@ -65,19 +68,20 @@ class TestLayerNamespacesAndBlurSeams(unittest.TestCase):
         self.assertRegex(anim, r"(?ms)\[animation\.layers\][^\[]*enabled\s*=\s*true")
 
         appearance = (REPO_ROOT / "plugins" / "umbriel" / "appearance.toml").read_text(encoding="utf-8")
-        self.assertRegex(appearance, r"(?ms)\[appearance\.blur\][^\[]*client_requests\s*=\s*true")
+        self.assertRegex(appearance, r"(?ms)\[appearance\.blur\][^\[]*client_requests\s*=\s*false")
+        self.assertRegex(appearance, r"(?ms)\[appearance\.blur\][^\[]*noise\s*=\s*0\.001\b")
 
         rules = (REPO_ROOT / "plugins" / "umbriel" / "rules.toml").read_text(encoding="utf-8")
         self.assertNotIn("nyxuri:dock", rules)
         self.assertNotIn('match.app_id = ["^kitty$"', rules)
-        self.assertIn("blur_client_requests = false", rules)
+        self.assertNotIn("blur_client_requests = false", rules)
         self.assertRegex(
             rules,
-            r'(?ms)match\.app_id\s*=\s*"\^org\\\\\.quickshell\$"\s*\ndefault_floating\s*=\s*true\s*\nopacity\s*=\s*1\.0',
+            r'(?ms)match\.app_id\s*=\s*"\^org\\\\\.quickshell\$"\s*\ndefault_floating\s*=\s*true\s*(?:\n\s*#|\n\s*\[\[)',
         )
         self.assertNotRegex(
             rules,
-            r'(?ms)match\.app_id\s*=\s*"\^org\\\\\.quickshell\$"[^\[]*?blur_client_requests\s*=\s*false',
+            r'(?ms)match\.app_id\s*=\s*"\^org\\\\\.quickshell\$"[^\[]*?opacity\s*=',
         )
         for token in ("dock", "desktop-cards", "popup"):
             self.assertIn(token, rules, f"plugins/umbriel/rules.toml missing overlay namespace token: {token}")
@@ -86,14 +90,20 @@ class TestLayerNamespacesAndBlurSeams(unittest.TestCase):
         self.assertNotIn('match app-id=r"^(kitty|scratchpad)$"', niri_rules)
 
         driver = (SHELL_DIR / "plugins" / "umbriel" / "Driver.qml").read_text(encoding="utf-8")
-        self.assertIn("readonly property bool supportsBlurRegions: true", driver)
+        self.assertIn("readonly property bool supportsBlurRegions: false", driver)
+        self.assertNotIn("blurFollowsCompositorRules", driver)
+
+        niri_driver = (SHELL_DIR / "plugins" / "niri" / "Driver.qml").read_text(encoding="utf-8")
+        self.assertIn("readonly property bool supportsBlurRegions: true", niri_driver)
+        self.assertNotIn("blurFollowsCompositorRules", niri_driver)
 
     def test_compositor_blur_region_inset_and_bounds_clip(self) -> None:
         src = (SHELL_DIR / "ui" / "effects" / "CompositorBlurRegion.qml").read_text(encoding="utf-8")
         self.assertIn("property real edgeInset: 1", src)
         self.assertIn("function _resolvedCornerRadius(", src)
         self.assertIn("id: windowClipRegion", src)
-        self.assertIn("id: emptyBlurRegion", src)
+        self.assertNotIn("emptyBlurRegion", src)
+        self.assertNotIn("compositorFollowsRules", src)
 
 
 if __name__ == "__main__":

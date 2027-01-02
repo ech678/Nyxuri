@@ -756,7 +756,8 @@ PanelWindow {
         targetWindow: root
         backgroundItem: searchBar.blurRegionItems[0]
         additionalBackgroundItems: searchBar.blurRegionItems.slice(1).concat(resultsPanel ? [resultsPanel.blurRegionItem] : [])
-        blurEnabled: root.showing && root.windowProgress >= 0.98 && M3Tokens.material.shouldBlur(PersonalizationConfig.spotlightOpacity, PersonalizationConfig.spotlightBlurEnabled)
+        blurEnabled: PersonalizationConfig.spotlightBlurEnabled
+        regionActive: root.showing && root.windowProgress >= 0.98
     }
 
     MouseArea {

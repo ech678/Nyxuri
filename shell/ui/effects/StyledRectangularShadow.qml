@@ -1,15 +1,15 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
-import QtQuick.Effects
 import qs.commons
 
-RectangularShadow {
+OuterShadowEffect {
     required property var target
 
     anchors.fill: target
     radius: target.radius
-    blur: 0.9 * 10
+    blur: 9
     offset: Qt.vector2d(0.0, 1.0)
     spread: 1
-    color: Appearance.colors.colShadow
-    cached: true
+    color: Qt.alpha(M3Tokens.color.m3shadow, 0.3)
 }

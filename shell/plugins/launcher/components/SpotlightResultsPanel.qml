@@ -8,6 +8,7 @@ import qs.ui
 import qs.services
 import qs.commons.i18n
 import "../views"
+import qs.ui.effects
 import qs.ui.m3 as M3
 
 Item {
@@ -137,18 +138,17 @@ Item {
         property real radius: Math.max(0, root.style.resultRadius - root.style.blurEdgeInset)
     }
 
-    RectangularShadow {
+    OuterShadowEffect {
         anchors.fill: parent
         radius: root.style.resultRadius
         blur: root.style.shadowBlur * 32
         offset: Qt.vector2d(0, root.style.shadowVerticalOffset)
         spread: 0
         color: root.style.shadowColor
-        cached: true
     }
 
-    // RectangularShadow paints only the shadow; keep the filled card surface
-    // painted on top (zero-FBO shadow + crisp translucent M3 surface).
+    // OuterShadowEffect paints only the hollow drop shadow outside the card;
+    // keep the filled card surface on top without stacking dark shadow mud.
     Rectangle {
         id: panelSurface
         anchors.fill: parent

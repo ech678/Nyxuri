@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import qs.commons
+import qs.services.theme
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
@@ -130,7 +131,7 @@ PanelWindow {
                 height: actionRow.implicitHeight + 56
                 radius: M3Tokens.shape.extraLarge
                 tonalElevation: 2
-                surfaceColor: M3Tokens.material.surfaceColor(M3Tokens.color.m3surfaceContainer, -1, true)
+                surfaceColor: BlurService.backgroundColor(M3Tokens.color.m3surfaceContainer)
                 animateRadius: false
 
             MouseArea {
@@ -293,7 +294,8 @@ PanelWindow {
         CompositorBlurRegion {
             targetWindow: root
             backgroundItem: menuBackground
-            blurEnabled: menuReveal.settled && M3Tokens.material.globalShouldBlur
+            blurEnabled: true
+            regionActive: menuReveal.settled
             radius: menuBackground.radius
         }
     }

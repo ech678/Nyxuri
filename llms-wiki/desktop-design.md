@@ -23,10 +23,10 @@ Wayland 沙箱禁止客户端读取背后其他窗口像素，因此桌面光学
 
 | 职责 | 唯一所有者 | 契约细节与 Why |
 | --- | --- | --- |
-| **背景模糊像素** | 合成器（Umbriel / Niri） | 负责对底层活窗口或缓存壁纸运行 Dual-Kawase 金字塔模糊。Umbriel 有效模糊半径为 $2^{\text{passes}+1}\times\text{radius}$；当前 `passes=3, radius=4` 对应 **64 px**，恰好落在 Android 17 系统毛玻璃甜点区（64–80 px，远低于 150 px GPU 红线），配合适中微噪点（`~0.005` 去 8-bit 断层）与适度提鲜（防发灰）。 |
-| **模糊裁剪边界** | Shell 通过 `ext-background-effect-v1` 报备 | **协议路优于规则阈值路**：Umbriel 开启 `client_requests = true`（仅对存在空 region 怪癖的 GTK 4 应用规则设 `blur_client_requests = false`），Shell 侧 `CompositorBlurRegion` 统一接管 Umbriel 与 Niri，消除 `blur_ignore_alpha = 0.4` 动画淡入闪现，并保证 Shell 内总开关与逐表面开关 100% 生效。报备区做 `1px` 内缩与圆角下取整补偿，防止整数 `wl_region` 漏出毛边。 |
+| **背景模糊像素** | 合成器（Umbriel / Niri） | 负责对底层活窗口或缓存壁纸运行 Dual-Kawase 金字塔模糊。Umbriel 有效模糊半径为 $2^{\text{passes}+1}\times\text{radius}$；当前 `passes=3, radius=4` 对应 **64 px**，配合轻微噪点（`noise = 0.001` 去 8-bit 断层）与适度提鲜（防发灰）。 |
+| **模糊裁剪边界** | 按 Wayland 表面类型与合成器能力分流 | **浮窗（`xdg-toplevel`）** 始终画 `1.0` 纯 M3 实底，由合成器全局 `window_rule` 统一施加 `0.90/0.85` 与模糊。**Layer 面板（`nyxuri-shell-*`）** 统一由 `shellBackgroundOpacity`（默认 `0.82`）控制底色透明度，并搭配零 FBO 空心外阴影 `OuterShadowEffect`（卡片内部 `alpha = 0`，避免黑影堵死模糊与发灰）：**Umbriel** 保持 `client_requests = false`、`supportsBlurRegions = false`，由 `[[layer_rule]]`（`blur = true` + `blur_ignore_alpha = 0.4`）原生按圆角模糊 `0.40 <= alpha < 1.0` 的面板区域并自动避开软阴影（Shell 隐藏无效模糊开关并一键打开 `~/.config/umbriel/appearance.toml`）；**Niri**（`supportsBlurRegions = true`）通过 `ext-background-effect-v1` + `CompositorBlurRegion`（`1px` 内缩与圆角下取整）裁剪模糊区域。 |
 | **缓存 vs 活体** | 按表面空间位置分流 | 贴壁纸表面（**Bar**）走 `optimized / xray = true`（共享半分辨率壁纸缓存，极省 GPU）；覆盖活窗口的浮层（**Sidebars / Spotlight / Clipboard / Notifications / Dock / Session**）走 `optimized / xray = false`（实时模糊背后活窗口，避免 X 光穿帮）。 |
-| **表面材质与前景** | Nyxuri Shell（Qt 6 RHI） | 绘制带 Material You 动态色相的半透染霜底板、1px 光学内边与锐利文字（**文字与内容绝不套 `layer.enabled: true` 进离屏 FBO**）；无模糊环境自动升格实色。 |
+| **表面材质与前景** | Nyxuri Shell（Qt 6 RHI） | Shell 浮窗（`ControlCenterWindow` / `FilePickerWindow` / `WallpaperColorPicker`）永远绘制 `1.0` 纯正 M3 动态色阶（不吃 `shellBackgroundOpacity`），交由合成器像普通窗口一样施加 `0.90` 聚焦 / `0.85` 失焦透明度、动画与模糊；Layer 面板默认以 `0.82` 透明 M3 色阶 + 空心外阴影 `OuterShadowEffect` 透出干净原生模糊（设为 `100%` 即纯实底），6 大面板各自保留独立不透明度覆写滑块。 |
 | **宏观空间动效** | 合成器 | 独占窗口开合/移动/缩放/最小化、工作区滑动、Overview 缩放与聚焦透明度过渡。保留现有 Umbriel/Niri 克制弹簧手感。 |
 | **微观面板动效** | Nyxuri Shell（`M3Motion`） | 独占 Layer-Shell 面板生长/收起（`M3RevealContainer`）、圆角形变与状态层涟漪。Umbriel 当前恢复 `[animation.layers] enabled = true`（保留 `a9191af9` 既有图层动效手感）。 |
 

@@ -6,6 +6,7 @@ import qs.ui
 import qs.services
 import qs.services.bar
 import qs.services.surfaces
+import qs.services.theme
 import qs.ui.m3 as M3
 import qs.ui.effects
 
@@ -46,7 +47,7 @@ Scope {
                 readonly property bool isLeft: notifPos.endsWith("left")
                 readonly property bool isCenter: notifPos.endsWith("center")
                 readonly property int notifWidth: PersonalizationConfig.notificationWidth
-                readonly property real notifOpacity: M3Tokens.material.surfaceAlpha(PersonalizationConfig.notificationOpacity, PersonalizationConfig.notificationBlurEnabled)
+                readonly property real notifOpacity: BlurService.resolvedOpacity(PersonalizationConfig.notificationOpacity)
                 readonly property int notifContentHeight: NotificationService.popupList.reduce((h, notif) => {
                     return h + (NotificationService.normalActions(notif).length > 0 ? 104 : 64);
                 }, 0) + Math.max(0, NotificationService.popupList.length - 1) * 10
@@ -130,7 +131,8 @@ Scope {
                     CompositorBlurRegion {
                         targetWindow: popupWindow
                         backgroundItem: cardBackground
-                        blurEnabled: popupLoader.hasPopups && notifReveal.settled && M3Tokens.material.shouldBlur(PersonalizationConfig.notificationOpacity, PersonalizationConfig.notificationBlurEnabled)
+                        blurEnabled: PersonalizationConfig.notificationBlurEnabled
+                        regionActive: popupLoader.hasPopups && notifReveal.settled
                         radius: cardBackground.radius
                     }
                 }

@@ -132,7 +132,7 @@ ColumnLayout {
             || PersonalizationConfig.quickSettingsWidth !== 440
             || PersonalizationConfig.quickSettingsHeightMode !== "auto"
             || PersonalizationConfig.sidebarOpacity >= 0
-            || !PersonalizationConfig.sidebarBlurEnabled
+            || (CompositorDriver.supportsBlurRegions && !PersonalizationConfig.sidebarBlurEnabled)
         resetText: I18n.tr("Reset to default")
         onResetRequested: {
             PersonalizationConfig.setSidebarFramed(true);
@@ -140,7 +140,8 @@ ColumnLayout {
             PersonalizationConfig.setQuickSettingsWidth(440);
             PersonalizationConfig.setQuickSettingsHeightMode("auto");
             PersonalizationConfig.setSidebarOpacity(-1);
-            PersonalizationConfig.setSidebarBlurEnabled(true);
+            if (CompositorDriver.supportsBlurRegions)
+                PersonalizationConfig.setSidebarBlurEnabled(true);
         }
     }
 
@@ -200,7 +201,7 @@ ColumnLayout {
             text: I18n.tr("Follow theme opacity")
             checked: PersonalizationConfig.sidebarOpacity < 0
             modified: PersonalizationConfig.sidebarOpacity >= 0
-            onToggled: checked => PersonalizationConfig.setSidebarOpacity(checked ? -1 : M3Tokens.material.globalSurfaceAlpha, true)
+            onToggled: checked => PersonalizationConfig.setSidebarOpacity(checked ? -1 : PersonalizationConfig.shellBackgroundOpacity, true)
             onResetRequested: PersonalizationConfig.setSidebarOpacity(-1, true)
         }
 
@@ -220,6 +221,7 @@ ColumnLayout {
         }
 
         PreferenceToggle {
+            visible: CompositorDriver.supportsBlurRegions
             icon: "blur_on"
             text: I18n.tr("Background blur")
             subtext: BlurService.enabled ? "" : I18n.tr("Enable background blur in Theme first")

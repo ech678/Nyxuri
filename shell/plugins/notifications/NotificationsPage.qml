@@ -52,7 +52,7 @@ NexusPageBase {
         || PersonalizationConfig.notificationWidth !== 380
         || PersonalizationConfig.notificationTimeoutMs !== 5000
         || PersonalizationConfig.notificationOpacity >= 0
-        || !PersonalizationConfig.notificationBlurEnabled
+        || (CompositorDriver.supportsBlurRegions && !PersonalizationConfig.notificationBlurEnabled)
 
     ColumnLayout {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -103,7 +103,8 @@ NexusPageBase {
                 PersonalizationConfig.setNotificationWidth(380);
                 PersonalizationConfig.setNotificationTimeoutMs(5000);
                 PersonalizationConfig.setNotificationOpacity(-1, true);
-                PersonalizationConfig.setNotificationBlurEnabled(true);
+                if (CompositorDriver.supportsBlurRegions)
+                    PersonalizationConfig.setNotificationBlurEnabled(true);
             }
         }
 
@@ -157,7 +158,7 @@ NexusPageBase {
                 text: I18n.tr("Follow theme opacity")
                 checked: PersonalizationConfig.notificationOpacity < 0
                 modified: PersonalizationConfig.notificationOpacity >= 0
-                onToggled: checked => PersonalizationConfig.setNotificationOpacity(checked ? -1 : M3Tokens.material.globalSurfaceAlpha, true)
+                onToggled: checked => PersonalizationConfig.setNotificationOpacity(checked ? -1 : PersonalizationConfig.shellBackgroundOpacity, true)
                 onResetRequested: PersonalizationConfig.setNotificationOpacity(-1, true)
             }
 
@@ -177,6 +178,7 @@ NexusPageBase {
             }
 
             PreferenceToggle {
+                visible: CompositorDriver.supportsBlurRegions
                 icon: "blur_on"
                 text: I18n.tr("Background blur")
                 subtext: BlurService.enabled ? "" : I18n.tr("Enable background blur in Theme first")

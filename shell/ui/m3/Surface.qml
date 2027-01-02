@@ -53,7 +53,7 @@ Rectangle {
     }
 
     Behavior on color {
-        enabled: root._ready && root.animateColor && M3Motion.enabled && !M3Motion.colorAnimationsSuppressed
+        enabled: root._ready && root.animateColor && M3Motion.enabled
         ColorAnim {
             speed: root.colorAnimSpeed
         }

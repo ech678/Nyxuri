@@ -287,7 +287,7 @@ Item {
                 animateFill: root.effectiveToggleable && M3Motion.enabled
 
                 Behavior on color {
-                    enabled: root._ready && M3Motion.enabled && !M3Motion.colorAnimationsSuppressed
+                    enabled: root._ready && M3Motion.enabled
                     ColorAnim {
                         speed: M3Motion.fast
                     }

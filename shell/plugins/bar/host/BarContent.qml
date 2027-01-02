@@ -56,10 +56,11 @@ Item {
         return BarLayoutEngine.primaryImplicit(layout, root.vertical);
     }
 
+    readonly property real rawBarOpacity: typeof root.axes.backgroundOpacity === "number" ? root.axes.backgroundOpacity : BarDefaults.DEFAULTS.backgroundOpacity
     readonly property var styleContext: BarStyle.resolve(root.axes, {
         marginEndsPx: root.marginEndsPx,
         axisLength: root.axisSpan,
-        resolvedOpacity: M3Tokens.material.surfaceAlpha(root.axes.backgroundOpacity, root.axes.blurEnabled === true)
+        resolvedOpacity: root.rawBarOpacity < 0 ? Appearance.clamp01(Appearance.backgroundOpacity) : Math.max(0, Math.min(1, root.rawBarOpacity))
     })
     readonly property bool showSectionPills: root.styleContext.showSectionPills
     readonly property bool isSectionHug: root.styleContext.isSectionHug

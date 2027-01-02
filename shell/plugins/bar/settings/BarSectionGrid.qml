@@ -314,7 +314,7 @@ Item {
                     radius: M3Tokens.shape.largeIncreased
                     surfaceColor: zoneBox.dragHover
                         ? Qt.alpha(M3Tokens.color.m3primary, 0.06)
-                        : M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainerLow, "base")
+                        : M3Tokens.color.m3surfaceContainerLow
                     border.width: zoneBox.dragHover ? M3Tokens.dp(2) : M3Tokens.size.divider
                     border.color: zoneBox.dragHover ? M3Tokens.color.m3primary : M3Tokens.color.m3outlineVariant
                     animateRadius: false
@@ -355,7 +355,7 @@ Item {
                                 implicitWidth: countLbl.implicitWidth + M3Tokens.padding.small * 2
                                 implicitHeight: M3Tokens.dp(20)
                                 radius: M3Tokens.shape.full
-                                surfaceColor: M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainerHigh, "high")
+                                surfaceColor: M3Tokens.color.m3surfaceContainerHigh
                                 animateRadius: false
 
                                 M3.Label {
@@ -476,7 +476,7 @@ Item {
                                         radius: M3Tokens.innerRadius(M3Tokens.shape.largeIncreased, M3Tokens.padding.small)
                                         surfaceColor: groupDragHover
                                             ? Qt.alpha(M3Tokens.color.m3primary, 0.12)
-                                            : (distinctColor && rawGroupColor !== "transparent" ? Qt.alpha(resolvedColor, 0.16) : M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainer, "base"))
+                                            : (distinctColor && rawGroupColor !== "transparent" ? Qt.alpha(resolvedColor, 0.16) : M3Tokens.color.m3surfaceContainer)
                                         opacity: slotWrapper.enabledEntry ? 1.0 : 0.45
                                         border.width: groupDragHover ? M3Tokens.dp(2) : M3Tokens.size.divider
                                         border.color: groupDragHover
@@ -663,9 +663,7 @@ Item {
                                                         Layout.fillWidth: true
                                                         implicitHeight: M3Tokens.dp(34)
                                                         radius: M3Tokens.innerRadius(groupCard.radius, M3Tokens.padding.small)
-                                                        surfaceColor: memberChip.mEnabled
-                                                            ? M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainerHighest, "high")
-                                                            : M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainerLow, "base")
+                                                        surfaceColor: memberChip.mEnabled ? M3Tokens.color.m3surfaceContainerHighest : M3Tokens.color.m3surfaceContainerLow
                                                         opacity: memberChip.mEnabled ? 1.0 : 0.45
                                                         animateRadius: false
 
@@ -842,9 +840,7 @@ Item {
                                             ? Qt.alpha(M3Tokens.color.m3primary, 0.14)
                                             : (slotWrapper.entrySelected
                                                 ? M3Tokens.color.m3secondaryContainer
-                                                : (slotWrapper.enabledEntry
-                                                    ? M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainerHigh, "high")
-                                                    : M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainer, "base")))
+                                                : (slotWrapper.enabledEntry ? M3Tokens.color.m3surfaceContainerHigh : M3Tokens.color.m3surfaceContainer))
                                         opacity: slotWrapper.enabledEntry ? 1.0 : 0.45
                                         border.width: (slotWrapper.isCombineTarget || slotWrapper.entrySelected) ? M3Tokens.dp(2) : 0
                                         border.color: M3Tokens.color.m3primary
@@ -1039,7 +1035,7 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: emptyLaneCol.implicitHeight + M3Tokens.padding.medium * 2
                             radius: M3Tokens.innerRadius(M3Tokens.shape.largeIncreased, M3Tokens.padding.small)
-                            surfaceColor: M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainer, "base")
+                            surfaceColor: M3Tokens.color.m3surfaceContainer
                             border.width: M3Tokens.size.divider
                             border.color: M3Tokens.color.m3outlineVariant
                             animateRadius: false

@@ -24,8 +24,7 @@ M3.MorphSurface {
         : (root.interactive && root.pressed ? M3Tokens.shape.medium : -1)
 
     tonalElevation: 2
-    surfaceColor: M3Tokens.material.frostedCardColor(M3Tokens.tonalSurface(root.tonalElevation), "base")
-    animateColor: root.interactive
+    animateColor: true
     animateRadius: root.interactive || root.uniformRadius >= 0
     radiusAnimSpeed: M3Motion.fast
     colorAnimSpeed: M3Motion.fast

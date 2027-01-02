@@ -11,12 +11,7 @@ Singleton {
     property string matugenMode: "dark"
     readonly property string effectiveMatugenMode: matugenMode.toLowerCase() === "light" ? "light" : "dark"
     property string currentWallpaperPreview: ""
-    // Material surface axis injected by ThemeService ("solid" | "frost" | "glass").
-    property string materialMode: "frost"
-    // -1 = follow material calibrated default (Frost: 0.90; Solid: 1.0).
-    property real surfaceOpacityOverride: -1
-    // Always resolved to [0, 1] by ThemeService via M3Tokens.material.globalSurfaceAlpha.
-    property real backgroundOpacity: 1
+    property real backgroundOpacity: 0.82
     property real backgroundTransparency: 0
     property real contentTransparency: 0.9
     property real cornerRadiusScale: 1.0

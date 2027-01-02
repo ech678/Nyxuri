@@ -73,10 +73,29 @@ Item {
         return (root.pressed || root.hovered) ? M3Tokens.color.m3onSurfaceVariant : M3Tokens.color.m3outline;
     }
 
+    function _relativeLuminance(c) {
+        function channel(v) {
+            return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
+    }
+
+    function _contrastRatio(a, b) {
+        const la = root._relativeLuminance(a);
+        const lb = root._relativeLuminance(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+
     readonly property color _iconColor: {
         if (!root.enabled)
             return Qt.alpha(M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledContent);
-        return root.checked ? M3Tokens.color.m3onPrimaryContainer : M3Tokens.color.m3surfaceContainerHighest;
+        if (!root.checked)
+            return M3Tokens.color.m3surfaceContainerHighest;
+        // Keep official m3onPrimaryContainer whenever contrast meets WCAG 3:1
+        // for UI glyphs; fall back to m3primary under light scheme-content with
+        // dark wallpapers where pale onPrimaryContainer vanishes on white thumbs.
+        const preferred = M3Tokens.color.m3onPrimaryContainer;
+        return root._contrastRatio(preferred, root._handleColor) >= 3.0 ? preferred : M3Tokens.color.m3primary;
     }
 
     readonly property real _extraHitY: Math.max(0, (M3Tokens.size.touchTarget - root.trackHeight) / 2)

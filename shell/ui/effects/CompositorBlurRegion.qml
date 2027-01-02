@@ -17,6 +17,8 @@ Item {
     // Gate on the shell's blur setting. `Appearance` carries the value because
     // this layer may not read config or probe the compositor itself.
     property bool compositorEnabled: Appearance.compositorBlurEnabled
+    // Animation/visibility settle gate for protocol-driven blur regions (e.g. Niri).
+    property bool regionActive: true
     property real radius: 0
     // Wayland ext-background-effect-v1 regions are integer-quantized while QML
     // rounded corners are antialiased; inset rounded plates by 1px so blurred
@@ -68,7 +70,7 @@ Item {
         return true;
     }
 
-    readonly property bool regionTrackingActive: root.compositorEnabled && root.blurEnabled && !!root.targetWindow && root.targetWindow.visible
+    readonly property bool regionTrackingActive: root.compositorEnabled && root.blurEnabled && root.regionActive && !!root.targetWindow && root.targetWindow.visible
     readonly property int visibleBackgroundCount: {
         if (!root.regionTrackingActive)
             return 0;
@@ -299,18 +301,11 @@ Item {
             root.targetWindow.BackgroundEffect.blurRegion = targetRegion;
     }
 
-    function clear(forceNull) {
+    function clear() {
         if (!root.targetWindow || !root.targetWindow.BackgroundEffect)
             return;
-        // On Umbriel with client_requests = true, null leaves matching layer/window
-        // rules in charge (blur = true keeps blurring), whereas an empty Region
-        // explicitly disables blur even under a rule. Clear to null when hidden or
-        // destroying so torn-down surfaces keep zero protocol state.
-        const target = (!forceNull && !root.destroying && root.targetWindow.visible)
-            ? emptyBlurRegion
-            : null;
-        if (root.targetWindow.BackgroundEffect.blurRegion !== target)
-            root.targetWindow.BackgroundEffect.blurRegion = target;
+        if (root.targetWindow.BackgroundEffect.blurRegion !== null)
+            root.targetWindow.BackgroundEffect.blurRegion = null;
     }
 
     onRegionTrackingActiveChanged: {
@@ -363,7 +358,7 @@ Item {
 
         function onResourcesLost() {
             root.surfaceReady = false;
-            root.clear(true);
+            root.clear();
         }
 
         function onWindowConnected() {
@@ -423,10 +418,6 @@ Item {
     onTargetWindowChanged: {
         if (root.clipTransformWatcher)
             root.clipTransformWatcher.a = root.targetWindow ? root.targetWindow.contentItem : null;
-    }
-
-    Region {
-        id: emptyBlurRegion
     }
 
     Region {

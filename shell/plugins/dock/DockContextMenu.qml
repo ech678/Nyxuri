@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import qs.commons
+import qs.services.theme
 import qs.ui
 import qs.commons.i18n
 import "."
@@ -145,7 +146,8 @@ Loader {
         CompositorBlurRegion {
             targetWindow: popupWindow
             backgroundItem: realContent
-            blurEnabled: menuReveal.settled && M3Tokens.material.shouldBlur(DockService.opacity, DockService.blurEnabled)
+            blurEnabled: DockService.blurEnabled
+            regionActive: menuReveal.settled
             radius: realContent.radius
         }
 
@@ -175,7 +177,7 @@ Loader {
                 id: realContent
                 anchors.fill: parent
 
-                color: M3Tokens.material.surfaceColor(M3Tokens.color.m3surfaceContainerHigh, DockService.opacity, DockService.blurEnabled)
+                color: BlurService.surfaceColor(M3Tokens.color.m3surfaceContainerHigh, DockService.opacity)
                 radius: Appearance.rounding.normal
                 border.width: 1
                 border.color: Appearance.colors.colOutlineVariant

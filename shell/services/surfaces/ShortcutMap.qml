@@ -7,11 +7,13 @@ import Quickshell
 import Quickshell.Wayland
 import qs.commons
 import qs.services
+import qs.services.theme
 import qs.ui
 import qs.commons.i18n
 import "../input/ShortcutMapLayout.js" as ShortcutMapLayout
 import qs.ui.m3 as M3
 import qs.ui.containers
+import qs.ui.effects
 
 PanelWindow {
     id: root
@@ -79,15 +81,22 @@ PanelWindow {
     }
 
     Rectangle {
+        id: mapCard
         anchors.centerIn: parent
         width: Math.max(0, Math.min(1600, root.width * 0.94, root.width - 32))
         height: Math.max(0, Math.min(900, root.height * 0.88, root.height - 32))
         radius: M3Tokens.shape.extraLarge
-        color: M3Tokens.color.m3surfaceContainerLow
+        color: BlurService.backgroundColor(M3Tokens.color.m3surfaceContainerLow)
         border.width: M3Tokens.size.divider
         border.color: M3Tokens.color.m3outlineVariant
         MouseArea {
             anchors.fill: parent
+        }
+
+        CompositorBlurRegion {
+            targetWindow: root
+            backgroundItem: mapCard
+            radius: mapCard.radius
         }
 
         ColumnLayout {

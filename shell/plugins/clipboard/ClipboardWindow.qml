@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import qs.commons
 import qs.services
 import qs.services.input
+import qs.services.theme
 import qs.ui
 import qs.commons.i18n
 import "../../services/input/ClipboardParser.js" as ClipboardParser
@@ -594,7 +595,8 @@ PanelWindow {
         id: blurRegion
         targetWindow: root
         backgroundItem: panelBlurAnchor
-        blurEnabled: root.visible && panelReveal.settled && M3Tokens.material.shouldBlur(PersonalizationConfig.clipboardOpacity, PersonalizationConfig.clipboardBlurEnabled)
+        blurEnabled: PersonalizationConfig.clipboardBlurEnabled
+        regionActive: root.visible && panelReveal.settled
     }
 
     // Soft scrim + click outside to close
@@ -663,7 +665,7 @@ PanelWindow {
             anchors.fill: parent
             radius: M3Tokens.shape.extraLarge
             antialiasing: true
-            color: M3Tokens.material.surfaceColor(M3Tokens.color.m3surface, PersonalizationConfig.clipboardOpacity, PersonalizationConfig.clipboardBlurEnabled)
+            color: BlurService.surfaceColor(M3Tokens.color.m3surface, PersonalizationConfig.clipboardOpacity)
             border.width: 1
             border.color: M3Tokens.color.m3outlineVariant
             clip: true

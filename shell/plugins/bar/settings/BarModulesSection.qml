@@ -154,9 +154,7 @@ Item {
             Layout.bottomMargin: M3Tokens.spacing.small
             implicitHeight: monBannerRow.implicitHeight + M3Tokens.padding.small * 2
             radius: M3Tokens.shape.medium
-            surfaceColor: PersonalizationConfig.selectedMonitorHasLanesOverride()
-                ? M3Tokens.color.m3primaryContainer
-                : M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainerHigh, "high")
+            surfaceColor: PersonalizationConfig.selectedMonitorHasLanesOverride() ? M3Tokens.color.m3primaryContainer : M3Tokens.color.m3surfaceContainerHigh
             animateRadius: false
 
             RowLayout {

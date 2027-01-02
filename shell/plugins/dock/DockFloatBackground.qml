@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.commons
+import qs.services.theme
 import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.effects
@@ -15,7 +16,7 @@ Rectangle {
     property bool nativeBlurActive: false
 
     radius: Math.min(Math.round(dockHeight * 0.36), 24)
-    color: M3Tokens.material.surfaceColor(Appearance.colors.colLayer0Base, root.surfaceOpacityOverride, root.nativeBlurActive)
+    color: BlurService.surfaceColor(Appearance.colors.colLayer0Base, root.surfaceOpacityOverride)
     border.width: 1
     border.color: Appearance.applyAlpha(Appearance.colors.colOnSurface, 0.14)
 

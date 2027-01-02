@@ -197,11 +197,12 @@ NexusPageBase {
         // 2. Surface appearance
         PreferenceHeader {
             text: I18n.tr("Appearance")
-            showReset: PersonalizationConfig.clipboardOpacity >= 0 || !PersonalizationConfig.clipboardBlurEnabled
+            showReset: PersonalizationConfig.clipboardOpacity >= 0 || (CompositorDriver.supportsBlurRegions && !PersonalizationConfig.clipboardBlurEnabled)
             resetText: I18n.tr("Reset to default")
             onResetRequested: {
                 PersonalizationConfig.setClipboardOpacity(-1, true);
-                PersonalizationConfig.setClipboardBlurEnabled(true);
+                if (CompositorDriver.supportsBlurRegions)
+                    PersonalizationConfig.setClipboardBlurEnabled(true);
             }
         }
 
@@ -213,7 +214,7 @@ NexusPageBase {
                 text: I18n.tr("Follow theme opacity")
                 checked: PersonalizationConfig.clipboardOpacity < 0
                 modified: PersonalizationConfig.clipboardOpacity >= 0
-                onToggled: checked => PersonalizationConfig.setClipboardOpacity(checked ? -1 : M3Tokens.material.globalSurfaceAlpha, true)
+                onToggled: checked => PersonalizationConfig.setClipboardOpacity(checked ? -1 : PersonalizationConfig.shellBackgroundOpacity, true)
                 onResetRequested: PersonalizationConfig.setClipboardOpacity(-1, true)
 
                 SettingsSearchAnchor {
@@ -238,6 +239,7 @@ NexusPageBase {
             }
 
             PreferenceToggle {
+                visible: CompositorDriver.supportsBlurRegions
                 icon: "blur_on"
                 text: I18n.tr("Background blur")
                 subtext: BlurService.enabled ? "" : I18n.tr("Enable background blur in Theme first")

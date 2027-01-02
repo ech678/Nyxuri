@@ -385,22 +385,12 @@ FloatingWindow {
         id: outerBackground
 
         anchors.fill: parent
-        color: "transparent"
-
-        Rectangle {
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.right: parent.right
-            anchors.left: parent.left
-            anchors.leftMargin: navZone.visible ? Math.max(0, Math.min(parent.width, navZone.x + navZone.width)) : 0
-            color: M3Tokens.material.surfaceColor(M3Tokens.color.m3surface, -1, true)
-        }
+        color: M3Tokens.color.m3surface
     }
 
     CompositorBlurRegion {
         targetWindow: root
         backgroundItem: outerBackground
-        blurEnabled: M3Tokens.material.globalShouldBlur
     }
 
     FocusScope {
@@ -455,8 +445,7 @@ FloatingWindow {
             onWheel: wheel => wheel.accepted = false
         }
 
-        // Left nav zone: frosted translucent m3surfaceContainerLow matching the detail
-        // pane opacity; sits side-by-side with the detail fill (zero double-alpha overlap).
+        // Left nav zone: full height on m3surfaceContainerLow; edge-locked single-pane slide.
         Rectangle {
             id: navZone
 
@@ -464,8 +453,9 @@ FloatingWindow {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             width: root.isSinglePane ? focusBoundary.width : (root.navPaneWidth + M3Tokens.padding.large * 2)
+            opacity: root.isSinglePane ? (1 - root._detailProgress) : 1
             visible: !root.isSinglePane || root._detailProgress < 0.999
-            color: M3Tokens.material.surfaceColor(M3Tokens.color.m3surfaceContainerLow, -1, true)
+            color: M3Tokens.color.m3surfaceContainerLow
 
             Item {
                 anchors.fill: parent
@@ -487,7 +477,6 @@ FloatingWindow {
                 z: 1
                 anchors.fill: parent
                 anchors.margins: root.isSinglePane ? root.paneMargin : M3Tokens.padding.large
-                opacity: root.isSinglePane ? (1 - root._detailProgress) : 1
                 currentIndex: root.currentPage
                 showActiveIndicator: !root.isSinglePane
                 routes: root.pages

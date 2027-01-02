@@ -27,25 +27,30 @@ Singleton {
     signal integrationFailed(string message)
 
     // Publish region-blur capability into the shared layer, which cannot read
-    // config or probe the compositor itself. On compositors that blur via
-    // layer rules (e.g. Umbriel), supportsRegions stays false so surfaces
-    // leave ext-background-effect-v1 regions unset.
+    // config or probe the compositor itself.
     Binding {
         target: Appearance
         property: "compositorBlurEnabled"
         value: root.enabled
     }
 
-    function backgroundColor(baseColor) {
-        return M3Tokens.material.surfaceColor(baseColor, -1, true);
+    function resolvedOpacity(opacityOverride) {
+        const num = (opacityOverride === undefined || opacityOverride === null) ? -1 : Number(opacityOverride);
+        if (isFinite(num) && num >= 0)
+            return Appearance.clamp01(num);
+        return Appearance.clamp01(PersonalizationConfig.shellBackgroundOpacity);
     }
 
-    function surfaceColor(baseColor, opacityOverride, blurEnabled) {
-        return M3Tokens.material.surfaceColor(baseColor, opacityOverride, blurEnabled);
+    function backgroundColor(baseColor) {
+        return Appearance.applyAlpha(baseColor, PersonalizationConfig.shellBackgroundOpacity);
+    }
+
+    function surfaceColor(baseColor, opacityOverride) {
+        return Appearance.applyAlpha(baseColor, root.resolvedOpacity(opacityOverride));
     }
 
     function opaqueBackgroundColor(baseColor) {
-        return M3Tokens.material.surfaceColor(Appearance.applyAlpha(baseColor, 1), -1, true);
+        return backgroundColor(Appearance.applyAlpha(baseColor, 1));
     }
 
     function solidBackgroundColor(baseColor) {

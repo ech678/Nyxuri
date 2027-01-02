@@ -270,8 +270,7 @@ class BarDefaultsAndPresetsTest(unittest.TestCase):
         self.assertEqual(out["fmtPx"], "16 px")
         self.assertEqual(out["fmtPct"], "12%")
         self.assertEqual(set(out["presets"]), {"nyxuriDefault", "noctaliaMinimal", "noctaliaFlushConcave"})
-        # Factory default preserves Nyxuri floating 3-section pills + fused M3-tinted capsules
-        # and follows the global Frost material by default (Stage 2).
+        # Factory default preserves Nyxuri floating 3-section pills + fused M3-tinted capsules.
         nyx = out["nyx"]
         self.assertEqual(nyx["marginEdge"], 12)
         self.assertEqual(nyx["marginEnds"], 16)

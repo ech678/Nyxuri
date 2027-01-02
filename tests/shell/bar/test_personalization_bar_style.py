@@ -23,6 +23,8 @@ def run_style(expr):
         "const BarDefaults = (() => {\n" + load_lib(DEFAULTS) + "\n"
         "return {DEFAULTS, isCustomColor, parseLengthSpec, isPercentLength, resolveLengthSpec, formatLengthSpec}; })();\n"
         "const Appearance = {\n"
+        "  backgroundOpacity: 1.0,\n"
+        "  clamp01: (v) => Math.max(0, Math.min(1, v)),\n"
         "  colors: {colLayer0: '#l0', colLayer0Base: '#l0base', colLayer0Border: '#b0', colPrimary: '#p', colSecondary: '#s', colOutlineVariant: '#ov'},\n"
         "  m3colors: {m3surfaceContainer: '#sc', m3outlineVariant: '#ov'},\n"
         "  transparentize: (c, a) => c + '@t=' + a, applyAlpha: (c, a) => c + '@a=' + a\n"
@@ -60,7 +62,8 @@ console.log(JSON.stringify({
   customColor: resolvedColorSpec("#112233", "#fb"),
   transparent: resolvedColorSpec("transparent", "#fb"),
   zeroBorder: barSurfaceBorderWidth(Object.assign({}, axes, {borderWidth: 0})),
-  zeroBorderWithBlur: barSurfaceBorderWidth(Object.assign({}, axes, {borderWidth: 0, blurEnabled: true}))
+  zeroBorderWithBlur: barSurfaceBorderWidth(Object.assign({}, axes, {borderWidth: 0, blurEnabled: true})),
+  followThemeSurface: resolvedBarSurfaceColor("#base", Object.assign({}, axes, {backgroundOpacity: -1}))
 }));
 """)
         self.assertEqual(out["thickness"], 40)
@@ -74,11 +77,12 @@ console.log(JSON.stringify({
         self.assertEqual(out["transparent"], "transparent")
         self.assertEqual(out["zeroBorder"], 0)
         self.assertEqual(out["zeroBorderWithBlur"], 0)
+        self.assertEqual(out["followThemeSurface"], "#l0base@a=1")
 
     def test_config_host_delegates_style_functions(self):
         pc = PC.read_text(encoding="utf-8")
         for needle in (
-            "PersonalizationBarStyle.bind(root, BarDefaults, Appearance, M3Tokens);",
+            "PersonalizationBarStyle.bind(root, BarDefaults, Appearance);",
             "PersonalizationBarStyle.resolvedBarThickness(",
             "PersonalizationBarStyle.resolvedBarSpacing(",
             "PersonalizationBarStyle.resolvedBarPadding(",

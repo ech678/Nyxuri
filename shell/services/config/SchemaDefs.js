@@ -336,8 +336,7 @@ var SCHEMA = {
     },
 
     effects: {
-        shellMaterialMode: { type: "enum", values: ["solid", "frost", "glass"], default: "frost" },
-        shellBackgroundOpacity: { type: "real", min: 0, max: 1, sentinel: -1, default: -1 },
+        shellBackgroundOpacity: { type: "real", min: 0, max: 1, default: 0.82 },
         shellContentTransparency: { type: "real", min: 0, max: 0.95, default: 0.9 },
         shellCornerRadiusScale: { type: "real", min: 0.0, max: 2.0, default: 1.0 },
         shellDensityScale: { type: "real", min: 0.75, max: 1.25, default: 1.0 },

@@ -91,9 +91,9 @@ Scope {
     readonly property bool supportsMinimize: true
     readonly property bool supportsMinimizeAnimation: false
     readonly property var minimizeEffects: []
-    // Umbriel natively implements ext-background-effect-v1 for windows, popups,
-    // and layer surfaces (when appearance.blur.client_requests = true).
-    readonly property bool supportsBlurRegions: true
+    // Umbriel manages window/layer blur natively via [appearance.blur] and
+    // rules.toml (client_requests = false); Shell leaves blur regions unset.
+    readonly property bool supportsBlurRegions: false
     // Native persisted overrides (--overrides / config-overrides IPC, post-1.1.0).
     readonly property bool supportsHotCornersConfig: configBackend.overridesEnabled
     readonly property bool supportsCursorConfig: configBackend.overridesEnabled

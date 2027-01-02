@@ -432,7 +432,7 @@ FloatingWindow {
 
             anchors.fill: parent
             z: -2
-            color: M3Tokens.material.surfaceColor(Appearance.m3colors.m3surface, -1, true)
+            color: Appearance.m3colors.m3surface
         }
 
         CompositorBlurRegion {
@@ -440,7 +440,6 @@ FloatingWindow {
 
             targetWindow: root
             backgroundItem: outerBackground
-            blurEnabled: M3Tokens.material.globalShouldBlur
         }
 
         MouseArea {

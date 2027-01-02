@@ -15,18 +15,8 @@ Singleton {
 
     Binding {
         target: Appearance
-        property: "materialMode"
-        value: PersonalizationConfig.shellMaterialMode
-    }
-    Binding {
-        target: Appearance
-        property: "surfaceOpacityOverride"
-        value: PersonalizationConfig.shellBackgroundOpacity
-    }
-    Binding {
-        target: Appearance
         property: "backgroundOpacity"
-        value: M3Tokens.material.globalSurfaceAlpha
+        value: PersonalizationConfig.shellBackgroundOpacity
     }
     Binding {
         target: Appearance
@@ -68,36 +58,9 @@ Singleton {
     readonly property string effectiveShellMode: shellMode === "follow" ? PersonalizationConfig.themeMode : shellMode
     readonly property bool pureBlackDark: PersonalizationConfig.pureBlackDark
 
-    property bool _themeTransitioning: false
-
-    Timer {
-        id: themeTransitionTimer
-        interval: 80
-        repeat: false
-        onTriggered: {
-            root._themeTransitioning = false;
-            M3Motion.colorAnimationsSuppressed = false;
-        }
-    }
-
-    function suppressColorAnimationsBriefly() {
-        root._themeTransitioning = true;
-        M3Motion.colorAnimationsSuppressed = true;
-        themeTransitionTimer.restart();
-    }
-
     function applyConfigToAppearance() {
-        root.suppressColorAnimationsBriefly();
         Appearance.matugenScheme = PersonalizationConfig.matugenScheme;
         Appearance.matugenMode = PersonalizationConfig.themeMode;
-    }
-
-    function setMaterialMode(value) {
-        const next = (value === "solid" || value === "glass") ? value : "frost";
-        if (PersonalizationConfig.shellMaterialMode === next)
-            return;
-        root.suppressColorAnimationsBriefly();
-        PersonalizationConfig.setShellMaterialMode(next);
     }
 
     function setMatugenScheme(value) {
@@ -133,12 +96,6 @@ Singleton {
     Component.onCompleted: {
         Appearance.matugenScheme = PersonalizationConfig.matugenScheme;
         Appearance.matugenMode = PersonalizationConfig.themeMode;
-    }
-
-    Component.onDestruction: {
-        themeTransitionTimer.stop();
-        if (root._themeTransitioning)
-            M3Motion.colorAnimationsSuppressed = false;
     }
 
     Connections {

@@ -24,7 +24,7 @@ Singleton {
 
     readonly property bool _modulesBound: {
         PersonalizationBar.bind(root, BarDefaults, BarWidgetDefaults, ConfigService, FontService, Paths, SidebarPolicy);
-        PersonalizationBarStyle.bind(root, BarDefaults, Appearance, M3Tokens);
+        PersonalizationBarStyle.bind(root, BarDefaults, Appearance);
         PersonalizationLifecycle.bind(root, ConfigService);
         return true;
     }
@@ -303,8 +303,7 @@ Singleton {
     readonly property string fontRenderType: FontService.configuredRenderType
     readonly property string fontHinting: FontService.configuredHinting
     readonly property string fontUiWeight: FontService.configuredUiWeight
-    property string shellMaterialMode: "frost"
-    property real shellBackgroundOpacity: -1
+    property real shellBackgroundOpacity: 0.82
     property real shellContentTransparency: 0.9
     property real shellCornerRadiusScale: 1.0
     property real shellDensityScale: 1.0
@@ -763,14 +762,9 @@ Singleton {
         return true;
     }
 
-    function setShellMaterialMode(value) {
-        const next = (value === "solid" || value === "glass") ? value : "frost";
-        setValue("shellMaterialMode", next);
-    }
-
     function setShellBackgroundOpacity(value, persist) {
         const num = Number(value);
-        setValue("shellBackgroundOpacity", !isFinite(num) || num < 0 ? -1 : normalizedBoundedReal(num, 1, 0, 1), persist);
+        setValue("shellBackgroundOpacity", !isFinite(num) || num < 0 ? 0.82 : normalizedBoundedReal(num, 0.82, 0, 1), persist);
     }
 
     function setShellContentTransparency(value, persist) {

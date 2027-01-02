@@ -482,8 +482,8 @@ ColumnLayout {
                 surfaceColor: hasError
                     ? M3Tokens.color.m3errorContainer
                     : active
-                        ? M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainerLowest, "inset")
-                        : M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainer, "base")
+                        ? M3Tokens.color.m3surfaceContainerLowest
+                        : M3Tokens.color.m3surfaceContainer
                 border.width: hasError || active ? M3Tokens.dp(1.5) : M3Tokens.size.divider
                 border.color: hasError
                     ? M3Tokens.color.m3error

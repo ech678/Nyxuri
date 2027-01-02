@@ -4,11 +4,13 @@ import Quickshell
 import Quickshell.Wayland
 import qs.services
 import qs.services.net
+import qs.services.theme
 import qs.ui
 import qs.commons
 import qs.commons.i18n
 import "../common"
 import qs.ui.m3 as M3
+import qs.ui.effects
 
 LazyLoader {
     id: promptLoader
@@ -31,6 +33,12 @@ LazyLoader {
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
         WlrLayershell.exclusionMode: ExclusionMode.Ignore
 
+        CompositorBlurRegion {
+            targetWindow: root
+            backgroundItem: card
+            radius: card.radius
+        }
+
     Rectangle {
         id: card
 
@@ -38,7 +46,7 @@ LazyLoader {
         width: 420
         height: content.implicitHeight + 40
         radius: M3Tokens.shape.extraLarge
-        color: Appearance.colors.colSurfaceContainerHigh
+        color: BlurService.backgroundColor(M3Tokens.color.m3surfaceContainerHigh)
         border.width: 1
         border.color: Appearance.colors.colOutlineVariant
 

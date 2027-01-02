@@ -207,9 +207,7 @@ ColumnLayout {
 
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: M3Tokens.dp(56)
-                                surfaceColor: active
-                                    ? M3Tokens.color.m3secondaryContainer
-                                    : M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainerHigh, "high")
+                                surfaceColor: active ? M3Tokens.color.m3secondaryContainer : M3Tokens.color.m3surfaceContainerHigh
                                 radius: M3Tokens.shape.large
                                 border.width: active ? M3Tokens.dp(1.5) : 0
                                 border.color: active ? M3Tokens.color.m3primary : "transparent"
