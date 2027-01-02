@@ -404,13 +404,7 @@ NexusPageBase {
                         visible: UiPreferences.systemThemeLastError !== ""
                         tone: "error"
                         message: I18n.tr("Unable to sync the system color scheme")
-                        PopupToolTip {
-                            extraVisibleCondition: systemThemeErrorHover.hovered
-                            text: UiPreferences.systemThemeLastError
-                        }
-                        HoverHandler {
-                            id: systemThemeErrorHover
-                        }
+                        detail: UiPreferences.systemThemeLastError
                     }
 
                     RowLayout {

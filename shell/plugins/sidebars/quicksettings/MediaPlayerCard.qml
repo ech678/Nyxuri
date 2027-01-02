@@ -452,11 +452,6 @@ Item {
                         root.player.togglePlaying();
                 }
             }
-
-            PopupToolTip {
-                text: root.isPlaying ? I18n.tr("Pause") : I18n.tr("Play")
-                extraVisibleCondition: playMouse.containsMouse
-            }
         }
     }
 

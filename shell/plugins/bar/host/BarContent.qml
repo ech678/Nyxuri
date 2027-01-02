@@ -34,6 +34,7 @@ Item {
     id: root
 
     property var barConfig: PersonalizationConfig.activeBarConfig()
+    readonly property string popupEdge: root.axes.position || "top"
     readonly property var axes: root.barConfig ? root.barConfig.axes : BarDefaults.defaults
     readonly property var deadZone: root.axes && root.axes.deadZone ? root.axes.deadZone : BarDefaults.defaultDeadZone
     readonly property AxisContext axis: AxisContext {

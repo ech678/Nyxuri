@@ -109,10 +109,6 @@ ColumnLayout {
         TemplateService.setTemplateEnabled(entry.memberIds, !root.isEntryActive(entry));
     }
 
-    function entryTooltip(entry) {
-        return TemplateGridSectionMath.entryTooltip(entry, path => root.shortPath(path), text => I18n.tr(text));
-    }
-
     function entrySubtitle(entry) {
         return TemplateGridSectionMath.entrySubtitle(entry, {
             isRendering: root.isEntryRendering(entry),
@@ -523,15 +519,6 @@ ColumnLayout {
                     onClicked: root.toggleEntry(tile.modelData)
                 }
 
-                // PopupToolTip resolves `popupEdge: "bottom"` to anchor above the tile
-                // (Edges.Top) so hovering never covers the card row beneath.
-                readonly property string popupEdge: "bottom"
-
-                PopupToolTip {
-                    extraVisibleCondition: tileMouse.containsMouse && !userActionsRow.hovered
-                    text: root.entryTooltip(tile.modelData)
-                }
-
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: M3Tokens.padding.large
@@ -715,15 +702,6 @@ ColumnLayout {
 
                         Layout.fillWidth: true
                         implicitHeight: unavailContent.implicitHeight + M3Tokens.padding.medium * 2
-
-                        PopupToolTip {
-                            extraVisibleCondition: unavailRowHover.hovered
-                            text: root.entryTooltip(unavailRow.modelData)
-                        }
-
-                        HoverHandler {
-                            id: unavailRowHover
-                        }
 
                         RowLayout {
                             id: unavailContent

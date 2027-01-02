@@ -3,40 +3,70 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 Rectangle {
     id: root
 
     property string tone: "info"
     property string message: ""
+    property string detail: ""
     property string iconName: tone === "error" ? "error" : tone === "warning" ? "warning" : "info"
 
-    implicitHeight: statusRow.implicitHeight + Appearance.spacing.small * 2
-    radius: Appearance.rounding.normal
-    color: tone === "error" ? Appearance.colors.colErrorContainer : tone === "warning" ? Appearance.colors.colTertiaryContainer : Appearance.colors.colLayer2
+    readonly property color _fgColor: tone === "error"
+        ? M3Tokens.color.m3onErrorContainer
+        : tone === "warning"
+            ? M3Tokens.color.m3onTertiaryContainer
+            : M3Tokens.color.m3onSurface
+
+    implicitHeight: statusRow.implicitHeight + M3Tokens.padding.small * 2
+    radius: M3Tokens.shape.medium
+    color: tone === "error"
+        ? M3Tokens.color.m3errorContainer
+        : tone === "warning"
+            ? M3Tokens.color.m3tertiaryContainer
+            : M3Tokens.color.m3surfaceContainerHigh
 
     RowLayout {
         id: statusRow
 
         anchors {
             fill: parent
-            margins: Appearance.spacing.small
+            margins: M3Tokens.padding.small
         }
-        spacing: Appearance.spacing.small
+        spacing: M3Tokens.spacing.small
 
         MaterialSymbol {
+            Layout.alignment: Qt.AlignTop
+            Layout.topMargin: root.detail !== "" && root.detail !== root.message ? M3Tokens.dp(1) : 0
             text: root.iconName
-            iconSize: 20
-            color: root.tone === "error" ? Appearance.colors.colOnErrorContainer : root.tone === "warning" ? Appearance.colors.colOnTertiaryContainer : Appearance.colors.colOnLayer2
+            iconSize: M3Tokens.size.iconS
+            color: root._fgColor
         }
 
-        StyledText {
+        ColumnLayout {
             Layout.fillWidth: true
-            text: root.message
-            color: root.tone === "error" ? Appearance.colors.colOnErrorContainer : root.tone === "warning" ? Appearance.colors.colOnTertiaryContainer : Appearance.colors.colOnLayer2
-            font.family: Fonts.ui
-            font.pixelSize: M3Tokens.type.baseline.bodySmall.size
-            wrapMode: Text.Wrap
+            spacing: M3Tokens.dp(2)
+
+            M3.Label {
+                Layout.fillWidth: true
+                role: "bodySmall"
+                text: root.message
+                color: root._fgColor
+                wrapMode: Text.Wrap
+            }
+
+            M3.Label {
+                Layout.fillWidth: true
+                visible: root.detail !== "" && root.detail !== root.message
+                role: "bodySmall"
+                text: root.detail
+                color: root._fgColor
+                opacity: 0.82
+                wrapMode: Text.Wrap
+                maximumLineCount: 3
+                elide: Text.ElideRight
+            }
         }
     }
 }

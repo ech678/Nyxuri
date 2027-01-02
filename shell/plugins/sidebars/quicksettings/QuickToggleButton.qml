@@ -655,7 +655,7 @@ Item {
     }
 
     PopupToolTip {
-        extraVisibleCondition: root.tooltipText.length > 0 && !root.isDragging && (mainMouse.containsMouse || iconMouse.containsMouse)
+        extraVisibleCondition: root.tooltipText.length > 0 && !root.isDragging && !root.expanded && (mainMouse.containsMouse || iconMouse.containsMouse)
         text: root.tooltipText
     }
 }

@@ -264,18 +264,13 @@ Item {
     }
 
     function tooltipForType(type, unused, expanded) {
-        if (unused)
-            return root.titleForType(type) + I18n.tr("\nClick to add");
+        if (expanded)
+            return "";
+        const title = root.titleForType(type);
+        if (unused || root.editMode)
+            return title;
         const subtitle = root.subtitleForType(type);
-        const base = root.titleForType(type) + (subtitle ? " · " + subtitle : "");
-        if (root.editMode)
-            return base + I18n.tr("\nDrag to reorder · Corner arc to resize");
-        if (root.hasAltActionForType(type)) {
-            if (expanded)
-                return base + I18n.tr("\nClick icon to toggle · Click label for details");
-            return base + I18n.tr("\nRight-click to open the details panel");
-        }
-        return base;
+        return subtitle ? (title + " · " + subtitle) : title;
     }
 
     function capturesWheelAt(x, y) {

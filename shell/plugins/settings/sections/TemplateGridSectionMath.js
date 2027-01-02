@@ -64,26 +64,6 @@ function isEntryRendering(entry, renderingId) {
     return entry.memberIds.indexOf(renderingId) !== -1;
 }
 
-function entryTooltip(entry, shortPathFn, translate) {
-    if (!entry)
-        return "";
-    const lines = [];
-    if (entry.outputPaths && entry.outputPaths.length > 0) {
-        for (let i = 0; i < entry.outputPaths.length; i += 1)
-            lines.push(shortPathFn(entry.outputPaths[i]));
-    } else if (entry.description) {
-        lines.push(entry.description);
-    }
-    if (!entry.compositorSupported && entry.compositor)
-        lines.push(translate("Compositor: %1").replace("%1", entry.compositor));
-    if (entry.renderError) {
-        lines.push(entry.renderError);
-    } else if (!entry.valid && entry.error) {
-        lines.push(entry.error);
-    }
-    return lines.join("\n");
-}
-
 function entrySubtitle(entry, opts) {
     if (opts.isRendering)
         return opts.translate("Rendering…");

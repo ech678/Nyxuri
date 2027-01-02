@@ -16,7 +16,7 @@ def run_grid(expr):
         lines = lines[1:]
     names = [
         "deriveTemplateId", "shortPath", "categoryLabel", "isEntryActive",
-        "isEntryRendering", "entryTooltip", "entrySubtitle",
+        "isEntryRendering", "entrySubtitle",
     ]
     script = (
         "const TemplateGridSectionMath = (() => {\n" + "\n".join(lines) + "\nreturn {"
@@ -63,7 +63,7 @@ console.log(JSON.stringify({
             "T:System", "T:Compositor", "T:Input", "T:Browser", "T:User templates", "T:Other",
         ])
 
-    def test_entry_state_tooltips_and_subtitles(self):
+    def test_entry_state_and_subtitles(self):
         out = run_grid("""
 const tr = s => "T:" + s;
 const enabled = {a: true, b: false};
@@ -88,14 +88,6 @@ console.log(JSON.stringify({
     isEntryRendering(entry({memberIds: ["a", "rendering-id"]}), "rendering-id"),
     isEntryRendering(entry({}), "rendering-id")
   ],
-  tooltips: [
-    entryTooltip(null, sp, tr),
-    entryTooltip(entry({}), sp, tr),
-    entryTooltip(entry({outputPaths: [], description: "Desc"}), sp, tr),
-    entryTooltip(entry({outputPaths: [], description: "Desc", compositorSupported: false}), sp, tr),
-    entryTooltip(entry({renderError: "Boom"}), sp, tr),
-    entryTooltip(entry({valid: false, error: "Missing"}), sp, tr)
-  ],
   subtitles: [
     entrySubtitle(entry({memberIds: ["rendering-id"]}), opts(entry({memberIds: ["rendering-id"]}))),
     entrySubtitle(entry({renderError: "Boom"}), opts(entry({}))),
@@ -110,10 +102,6 @@ console.log(JSON.stringify({
 """)
         self.assertEqual(out["active"], [False, False, False, True, False, False])
         self.assertEqual(out["rendering"], [False, False, True, False])
-        self.assertEqual(out["tooltips"], [
-            "", "~/out.conf", "Desc",
-            "Desc\nT:Compositor: niri", "~/out.conf\nBoom", "~/out.conf\nMissing",
-        ])
         self.assertEqual(out["subtitles"], [
             "T:Rendering…", "T:Render failed", "T:Missing file",
             "niri", "T:Unavailable", "~/primary.conf",
@@ -129,7 +117,6 @@ console.log(JSON.stringify({
             "return TemplateGridSectionMath.categoryLabel(category, text => I18n.tr(text));",
             "return TemplateGridSectionMath.isEntryActive(entry, id => PersonalizationConfig.isMatugenTemplateEnabled(id));",
             "return TemplateGridSectionMath.isEntryRendering(entry, TemplateService.renderingId);",
-            "return TemplateGridSectionMath.entryTooltip(entry, path => root.shortPath(path), text => I18n.tr(text));",
             "return TemplateGridSectionMath.entrySubtitle(entry, {",
         ):
             self.assertIn(call, section)

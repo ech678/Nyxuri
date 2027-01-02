@@ -162,10 +162,6 @@ ColumnLayout {
                 }
             }
 
-            HoverHandler {
-                id: brightnessHover
-            }
-
             MouseArea {
                 anchors.fill: parent
                 z: 10
@@ -185,15 +181,6 @@ ColumnLayout {
                     brightnessSlider.applyPosition(next);
                     brightnessSlider.value = next;
                     event.accepted = true;
-                }
-            }
-
-            PopupToolTip {
-                extraVisibleCondition: brightnessHover.hovered && !brightnessSlider.pressed
-                text: {
-                    const valueText = quickSliders.dimmingActive ? I18n.tr("Software dimming: %1%").arg(Math.round(DisplayColor.dimming * 100)) : Math.round(quickSliders.brightnessValue * 100) + "%";
-                    const hint = WidgetState.brightnessLocked ? I18n.tr("Right-click to unlock") : I18n.tr("Right-click to lock");
-                    return I18n.tr("Brightness") + " · " + valueText + "\n" + hint;
                 }
             }
         }
@@ -253,7 +240,7 @@ ColumnLayout {
 
             PopupToolTip {
                 extraVisibleCondition: nightMouse.containsMouse
-                text: I18n.tr("Night Mode") + I18n.tr("\nRight-click to open the details panel")
+                text: I18n.tr("Night Mode")
             }
         }
     }
@@ -323,10 +310,6 @@ ColumnLayout {
                 }
             }
 
-            HoverHandler {
-                id: soundHover
-            }
-
             MouseArea {
                 anchors.fill: parent
                 z: 10
@@ -350,15 +333,6 @@ ColumnLayout {
                     soundSlider.value = next;
                     VolumeService.setSinkVolume(next);
                     event.accepted = true;
-                }
-            }
-
-            PopupToolTip {
-                extraVisibleCondition: soundHover.hovered && !soundSlider.pressed
-                text: {
-                    const valueText = VolumeService.sinkMuted ? I18n.tr("Muted") : Math.round(VolumeService.sinkVolume * 100) + "%";
-                    const hint = WidgetState.volumeLocked ? I18n.tr("Right-click to unlock") : I18n.tr("Right-click to lock");
-                    return I18n.tr("Sound") + " · " + valueText + "\n" + hint;
                 }
             }
         }

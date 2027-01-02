@@ -51,14 +51,14 @@ BASELINE_CAPS = {
     "sizes_refs": (r"\bSizes\.", 0),
     "m3_palette_refs": (r"\bM3Palette\.", 0),
     "animations_refs": (r"\bAnimations\.", 0),
-    "appearance_rounding": (r"\bAppearance\.rounding\b", 39),
-    "appearance_spacing": (r"\bAppearance\.spacing\b", 27),
+    "appearance_rounding": (r"\bAppearance\.rounding\b", 38),
+    "appearance_spacing": (r"\bAppearance\.spacing\b", 24),
     "number_animation": (r"\bNumberAnimation\b", 22),
     "color_animation": (r"\bColorAnimation\b", 0),
     "hardcoded_duration": (r"\bduration\s*:\s*\d+", 9),
     "legacy_anim_factory": (r"\.(?:numberAnimation|colorAnimation)\.createObject\b", 0),
     "element_move_anim": (r"\bElementMoveAnimation\b", 0),
-    "hardcoded_radius": (r"\bradius\s*:\s*(?!0\b)\d+", 26),
+    "hardcoded_radius": (r"\bradius\s*:\s*(?!0\b)\d+", 24),
     "hardcoded_spacing": (r"\bspacing\s*:\s*(?!0\b)\d+", 118),
     "nexus_style_refs": (r"\bNexusStyle\.", 0),
     "legacy_ui_imports": (r"import\s+qs\.ui\.legacy\b", 0),
@@ -422,6 +422,21 @@ class TestShellUiImportCompleteness(unittest.TestCase):
                 if hits:
                     missing.append(f"{rel}: missing `import {mod_name}` for {hits}")
         self.assertEqual(missing, [], "Missing qs.ui* imports:\n  " + "\n  ".join(missing))
+
+    def test_popup_tooltip_m3_contract(self) -> None:
+        tip = (SHELL / "ui" / "containers" / "PopupToolTip.qml").read_text(encoding="utf-8")
+        self.assertNotIn("CompositorBlurRegion", tip)
+        self.assertNotIn("backgroundOpacity", tip)
+        self.assertNotIn("Appearance.colors.colTooltip", tip)
+        self.assertNotIn("Appearance.colors.colOnTooltip", tip)
+        for required in (
+            "M3Tokens.shape.extraSmall",
+            "M3Tokens.color.m3inverseSurface",
+            "M3Tokens.color.m3inverseOnSurface",
+            "TooltipCoordinator",
+            "PopupAdjustment.Flip",
+        ):
+            self.assertIn(required, tip, f"PopupToolTip.qml missing {required}")
 
     def test_no_legacy_props_on_m3_controls(self) -> None:
         forbidden_by_type = {

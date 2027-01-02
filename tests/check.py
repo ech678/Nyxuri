@@ -42,6 +42,7 @@ _SHELL_FAST_TESTS = (
     "tests/shell/ui/test_m3e_design_gates.py",
     "tests/shell/ui/test_m3e_controls.py",
     "tests/shell/ui/test_m3e_motion.py",
+    "tests/shell/ui/test_m3_tooltip.py",
     "tests/shell/ui/test_type_scale.py",
     "tests/shell/weather/test_weather_scroll_chrome.py",
     "tests/shell/sidebars/test_sidebar_scroll_chrome.py",

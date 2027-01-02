@@ -1097,13 +1097,6 @@ Item {
                                 text: zoneBox.overflowMode === "bar" ? I18n.tr("Pinned on bar") : I18n.tr("Auto-collapse")
                                 accessibleName: overflowToggleBtn.text
                                 onClicked: PersonalizationConfig.setBarLaneOverflowMode(zoneBox.zoneName, zoneBox.overflowMode === "bar" ? "auto" : "bar")
-
-                                PopupToolTip {
-                                    extraVisibleCondition: overflowToggleBtn.hovered
-                                    text: zoneBox.overflowMode === "bar"
-                                        ? I18n.tr("Widgets stay on the bar when space is tight. Click to allow auto-collapse.")
-                                        : I18n.tr("Extra widgets collapse into an overflow menu when space is tight. Click to pin.")
-                                }
                             }
                         }
                     }

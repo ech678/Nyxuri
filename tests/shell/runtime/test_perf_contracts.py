@@ -422,7 +422,7 @@ class PerformanceContractTest(unittest.TestCase):
             "timers": 195,
             "processes": 92,
             "fileViews": 53,
-            "loaders": 144,
+            "loaders": 141,
             "effects": 105,
         }
         for key, limit in ceilings.items():

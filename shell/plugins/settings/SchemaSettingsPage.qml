@@ -83,13 +83,7 @@ NexusPageBase {
             visible: PluginSettings.saveError !== "" || PluginSettings.degraded
             tone: "error"
             message: PluginSettings.saveError !== "" ? I18n.tr("Plugin settings could not be saved") : I18n.tr("The plugin settings file is unreadable; changes are not being saved")
-            PopupToolTip {
-                extraVisibleCondition: schemaSettingsErrorHover.hovered
-                text: PluginSettings.saveError !== "" ? PluginSettings.saveError : I18n.tr("The plugin settings file is unreadable; changes are not being saved")
-            }
-            HoverHandler {
-                id: schemaSettingsErrorHover
-            }
+            detail: PluginSettings.saveError
         }
 
         // Row atoms weld into one connected group per page: first/last bend

@@ -145,20 +145,6 @@ Item {
             id: pillHover
         }
 
-        PopupToolTip {
-            extraVisibleCondition: pillHover.hovered
-            text: {
-                const parts = [];
-                if (diLyricsRoot.trackHeaderText.length > 0)
-                    parts.push(diLyricsRoot.trackHeaderText);
-                if (diLyricsRoot.mainLyricText.length > 0 && diLyricsRoot.mainLyricText !== diLyricsRoot.trackHeaderText)
-                    parts.push(diLyricsRoot.mainLyricText);
-                if (diLyricsRoot.resolvedSecondaryText.length > 0)
-                    parts.push(diLyricsRoot.resolvedSecondaryText);
-                return parts.join("\n");
-            }
-        }
-
         // ── Vertical rail lyrics layout ─────────────────────────────────────────
         Loader {
             anchors.fill: parent
