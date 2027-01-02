@@ -289,6 +289,26 @@ class TestSidebarsRefresh(unittest.TestCase):
         self.assertIn("additionalBackgroundItems: root.blurBackgroundItems()", host_win)
         self.assertIn("SidebarPolicy.subviewIds(role)", host_win)
 
+    def test_quicksettings_volume_sliders_capped_at_100_percent(self):
+        qs_sliders = (QUICKSETTINGS / "QuickSliders.qml").read_text(encoding="utf-8")
+        sound_block = qs_sliders[qs_sliders.index("id: soundWrap"):]
+        self.assertIn("to: 1.0", sound_block)
+        self.assertNotIn("1.5", sound_block)
+        self.assertNotIn("markerRatio", sound_block)
+        self.assertNotIn("m3tertiary", sound_block)
+        self.assertIn("Math.min(1.0, soundSlider.value", sound_block)
+
+        vol_slider = (COMMON / "VolumeSlider.qml").read_text(encoding="utf-8")
+        self.assertIn("to: 1.0", vol_slider)
+        self.assertNotIn("maxVolume", vol_slider)
+        self.assertNotIn("isOverdrive", vol_slider)
+        self.assertNotIn("markerRatio", vol_slider)
+        self.assertNotIn("m3tertiary", vol_slider)
+
+        for name in ("AudioContent.qml", "MicrophoneContent.qml"):
+            content = (QUICKSETTINGS / name).read_text(encoding="utf-8")
+            self.assertNotIn("maxVolume", content, f"{name} should not pass removed maxVolume prop")
+
     def test_subview_components_bind_foreground_to_content_operational(self):
         qs_sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
         for component in ("subNetworkComponent", "subBluetoothComponent", "subIdleComponent", "subAudioComponent", "subMicrophoneComponent"):

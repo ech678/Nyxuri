@@ -86,7 +86,6 @@ WidgetPanel {
 
                 VolumeSlider {
                     Layout.fillWidth: true
-                    maxVolume: 1.0
                     title: VolumeService.sourceName || I18n.tr("Default input")
                     supportingText: VolumeService.nodeSupportingText(VolumeService.source)
                     iconName: "mic"

@@ -7,8 +7,7 @@ import qs.commons.i18n
 
 // M3 Expressive segmented audio slider row for Audio / Microphone submenus.
 // Drops directly into SegmentedGroup with 16dp outer / 4dp inner corners.
-// Eliminates duplicate icons: icon sits once in the header row, slider track
-// carries the 100% nominal marker dot + tertiary overdrive coloring (>100%).
+// Eliminates duplicate icons: icon sits once in the header row.
 M3.MorphSurface {
     id: root
 
@@ -23,9 +22,7 @@ M3.MorphSurface {
     property bool isSegmentedRow: true
     property bool first: true
     property bool last: true
-    property real maxVolume: 1.5
 
-    readonly property bool isOverdrive: root.maxVolume > 1.0 && root.volume > 1.001 && !root.muted
     readonly property string mutedIconName: root.iconName === "mic" ? "mic_off" : "volume_off"
     readonly property real outerRadius: M3Tokens.shape.large
     readonly property real innerRadius: M3Tokens.shape.extraSmall
@@ -80,7 +77,7 @@ M3.MorphSurface {
                     text: root.muted ? root.mutedIconName : root.iconName
                     iconSize: M3Tokens.size.iconS
                     fill: root.muted ? 1 : 0
-                    color: root.isOverdrive ? M3Tokens.color.m3tertiary : M3Tokens.color.m3onSurfaceVariant
+                    color: M3Tokens.color.m3onSurfaceVariant
                 }
             }
 
@@ -113,10 +110,9 @@ M3.MorphSurface {
             M3.Label {
                 Layout.alignment: Qt.AlignVCenter
                 role: "labelMedium"
-                emphasized: root.isOverdrive
                 fontKind: "numeric"
                 text: root.muted ? I18n.tr("Mute") : Math.round(root.volume * 100) + "%"
-                color: root.isOverdrive ? M3Tokens.color.m3tertiary : M3Tokens.color.m3onSurfaceVariant
+                color: M3Tokens.color.m3onSurfaceVariant
                 maximumLineCount: 1
             }
         }
@@ -132,15 +128,12 @@ M3.MorphSurface {
                 enabled: root.available
                 size: "m"
                 from: 0.0
-                to: root.maxVolume
+                to: 1.0
                 showStops: false
                 outerCornerOverride: M3Tokens.shape.large
-                markerRatio: root.maxVolume > 1.0 ? (1.0 / root.maxVolume) : -1.0
-                value: Math.max(0, Math.min(root.maxVolume, root.volume))
+                value: Math.max(0, Math.min(1.0, root.volume))
                 autoUpdateValue: false
                 wheelEnabled: true
-                activeColorOverride: root.isOverdrive ? M3Tokens.color.m3tertiary : "transparent"
-                activeOnColorOverride: root.isOverdrive ? M3Tokens.color.m3onTertiary : "transparent"
                 valueFormatter: v => root.muted ? I18n.tr("Mute") : Math.round(v * 100) + "%"
                 accessibleName: I18n.tr("%1 volume").arg(root.title)
                 onMoved: v => root.volumeMoved(v)

@@ -139,7 +139,6 @@ WidgetPanel {
                     VolumeSlider {
                         required property var modelData
                         Layout.fillWidth: true
-                        maxVolume: 1.0
                         title: VolumeService.applicationDisplayName(modelData)
                         supportingText: VolumeService.nodeSupportingText(modelData)
                         iconSource: VolumeService.applicationIconSource(modelData)

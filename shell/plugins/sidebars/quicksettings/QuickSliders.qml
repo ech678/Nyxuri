@@ -291,20 +291,18 @@ ColumnLayout {
                 anchors.fill: parent
                 size: "m"
                 from: 0.0
-                to: 1.5
+                to: 1.0
                 value: VolumeService.sinkVolume
                 autoUpdateValue: false
                 enabled: VolumeService.outputAvailable
                 locked: WidgetState.volumeLocked
                 insetIcon: WidgetState.volumeLocked ? "lock" : (VolumeService.sinkMuted ? "volume_off" : "volume_up")
                 insetIconAnchor: "end"
-                markerRatio: 1.0 / 1.5
-                showMarker: VolumeService.sinkVolume > 0.95 || soundSlider.pressed
                 showStops: false
                 showValueIndicator: true
                 accessibleName: I18n.tr("Sound")
-                activeColorOverride: WidgetState.volumeLocked ? M3Tokens.color.m3secondary : (VolumeService.sinkVolume > 1.0 ? M3Tokens.color.m3tertiary : "transparent")
-                activeOnColorOverride: WidgetState.volumeLocked ? M3Tokens.color.m3onSecondary : (VolumeService.sinkVolume > 1.0 ? M3Tokens.color.m3onTertiary : "transparent")
+                activeColorOverride: WidgetState.volumeLocked ? M3Tokens.color.m3secondary : "transparent"
+                activeOnColorOverride: WidgetState.volumeLocked ? M3Tokens.color.m3onSecondary : "transparent"
                 valueFormatter: function (v) {
                     return VolumeService.sinkMuted ? I18n.tr("Muted") : Math.round(v * 100) + "%";
                 }
@@ -348,7 +346,7 @@ ColumnLayout {
                         event.accepted = true;
                         return;
                     }
-                    const next = Math.max(0, Math.min(1.5, soundSlider.value + (event.angleDelta.y > 0 ? 0.05 : -0.05)));
+                    const next = Math.max(0, Math.min(1.0, soundSlider.value + (event.angleDelta.y > 0 ? 0.05 : -0.05)));
                     soundSlider.value = next;
                     VolumeService.setSinkVolume(next);
                     event.accepted = true;
