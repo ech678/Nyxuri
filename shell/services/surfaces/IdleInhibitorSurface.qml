@@ -21,7 +21,7 @@ PanelWindow {
     mask: Region {}
 
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "nyxuri-idle-inhibitor"
+    WlrLayershell.namespace: "nyxuri-sys-idle-inhibitor"
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 }

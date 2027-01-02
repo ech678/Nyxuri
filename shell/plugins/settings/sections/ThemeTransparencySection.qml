@@ -91,7 +91,7 @@ ColumnLayout {
         }
 
         PreferenceToggle {
-            visible: CompositorDriver.supportsBlurRegions
+            visible: CompositorDriver.supportsBlurRegions && CompositorDriver.supportsEffectsConfig
             icon: "wallpaper"
             text: I18n.tr("Blur wallpaper only")
             subtext: BlurService.effectsIntegrationReady ? I18n.tr("Turning this off also blurs windows and uses more resources") : I18n.tr("Configure %1 blur integration first").arg(CompositorDriver.compositorLabel)

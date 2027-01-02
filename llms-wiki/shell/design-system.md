@@ -139,6 +139,25 @@ expressive 空间系 350/500/650。曲线：M3 emphasized（进出减速）/stan
 bar 的 end4 `elementMove*` 家族（200/320/400）映射入上述档位。出生律的生长动画
 归 expressive 空间系（锚边生长 500ms 弹性，keystone 基准）。
 
+**动效所有权红线**：合成器独占窗口与工作区的宏观空间动画，Shell（`M3RevealContainer` / `M3Motion`）独占 Layer-Shell 面板与控件的微观动效；严禁双方同时动画同一表面（Umbriel 须关闭 `[animation.layers]`）。
+
+## Blur 与表面材质体系（Android 17 路线）
+
+跨层光学管线与合成器分工见 [desktop-design](../desktop-design.md) §2；本节钉死 Shell 侧材质、命名空间与用户掌控权契约：
+
+1. **为什么采纳 Android 17 而非 Android 16 全屏模糊**：官方 M3E 规范保持 App 内容区实心色阶；Android 16 QPR1 用“整屏背板糊 + 实心前景卡”适合手机但不适合 27" 桌面；**Android 17** 将模糊收敛到**每个独立悬浮容器自身（动态 Material You 染霜毛玻璃）**，内部保持「未激活微凹槽 + 激活态 100% 实心 `m3primary`」高对比，完美契合桌面多窗口空间感。
+2. **表面分级（三档纪律）**：
+   - **Tier 0 · 实心内容（α = 1.0，禁模糊）**：PlainTooltip（反色 4dp）、文本输入框、设置页内层表单卡片、媒体/视频/游戏。
+   - **Tier 1 · 动态染霜浮壳（`Frost` 默认）**：Sidebars、Spotlight、Clipboard、Notifications、Session、Bar、Dock、ControlCenter、FilePicker。暗色标定 `α ≈ 0.76`（烟熏暗霜）、浅色标定 `α ≈ 0.82`（乳白轻霜）+ `1px` 光学内边（暗 `white @ 9%` / 亮 `outlineVariant @ 32%`），无模糊环境或切至 `Solid` 时强制升格 `α = 1.0` 实色。
+   - **Tier 2 · 景深遮罩**：Lock / Overview 轻度背景景深模糊 + 语义遮罩。
+3. **材质模式与预留接缝**：现行交付 **`Solid | Frost`** 两档（`M3Tokens.material`），预留 `"glass"` 枚举位零开销供后续探索（见 [delayed-decisions](../delayed-decisions.md)）；**禁止**保留零消费者的 `shellGlobalBorder*` 或仅作用于旧 `colLayer*` 的幽灵滑块 `shellContentTransparency`。
+4. **两层掌控权模型（保留完整用户自定义）**：
+   - **全局总控**（`Theme → Surfaces & Motion`）：材质切换（`Solid | Frost`）、背景模糊总开关（Umbriel 与 Niri 同样生效）、全局不透明度（默认自动跟随材质明暗标定，可随时切自定义 `0–100%`）、仅模糊壁纸（Niri 直控 / Umbriel 走 L1 形态槽）。
+   - **逐表面覆写**：Bar、Sidebars、Spotlight、Notifications、Clipboard、Dock 均具备对称的「不透明度跟随全局/自定义 + 独立 Blur 开关」（默认全部跟随全局，零心智负担，按需细调）。
+5. **Layer 命名空间唯一文法与 1px 内缩**：
+   - 全部 `WlrLayershell.namespace` 收敛为三类：`nyxuri-shell-*`（交互视觉层，可接模糊）、`nyxuri-wallpaper` / `nyxuri-overview-wallpaper`（壁纸背景层，保持与既有 Niri 规则零破坏兼容）、`nyxuri-sys-*`（不可见/工具辅助层）；浮窗标题统一为 `nyxuri-{settings,file-picker,color-picker}`，由 `tests/shell/ui/test_layer_namespaces.py` 门禁锁定。
+   - `CompositorBlurRegion` 对浮动圆角表面默认做 `1px` 内缩与圆角下取整补偿（Fork & Trim 自 `iNiR/SurfaceBlurRegion`），消除整数 `wl_region` 漏出毛边，并裁剪离屏区域。
+
 ## 出生律（联动的感知法律）
 
 每个弹层/面板/抽屉必须过四条，机制可选、法律不豁免：

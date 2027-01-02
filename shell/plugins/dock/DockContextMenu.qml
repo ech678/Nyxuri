@@ -100,7 +100,7 @@ Loader {
             color: "transparent"
             exclusiveZone: 0
             WlrLayershell.layer: WlrLayer.Top
-            WlrLayershell.namespace: "nyxuri:dock-menu-backdrop"
+            WlrLayershell.namespace: "nyxuri-sys-dock-backdrop"
 
             anchors {
                 top: true

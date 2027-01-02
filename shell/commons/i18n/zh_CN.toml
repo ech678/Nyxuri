@@ -109,7 +109,7 @@
 "Image" = "图片"
 "KDL integration" = "KDL 集成"
 "Layer blur" = "图层模糊"
-"Managed natively by Umbriel [[layer_rule]] in config.toml / rules.toml" = "由 Umbriel 通过 config.toml / rules.toml 中的 [[layer_rule]] 原生管理"
+"Uses ext-background-effect-v1 when appearance.blur.client_requests = true; falls back to [[layer_rule]] otherwise" = "当 appearance.blur.client_requests = true 时使用 ext-background-effect-v1 协议，否则回退至 [[layer_rule]]"
 "Niri IPC" = "Niri IPC"
 "Session and connection" = "会话与连接"
 "Shortcuts" = "快捷键"

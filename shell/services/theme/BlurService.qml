@@ -80,6 +80,13 @@ Singleton {
         if (!CompositorDriver.compositorVersionReady)
             return;
         const version = CompositorDriver.compositorVersion;
+        // Drivers that support ext-background-effect-v1 unconditionally across all
+        // releases leave compositorVersion empty with compositorVersionReady = true.
+        if (version.length === 0 && CompositorDriver.compositorVersionError === "") {
+            root.compositorSupported = true;
+            root.versionErrorText = "";
+            return;
+        }
         root.compositorSupported = version.length > 0 && root.supportsVersion(version);
         if (!root.compositorSupported) {
             root.versionErrorText = version.length > 0

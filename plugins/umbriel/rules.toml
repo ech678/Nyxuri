@@ -25,11 +25,10 @@ blur_popups = true
 blur_optimized = true
 
 # Nyxuri Shell overlays open over windows: blur live content behind them.
+# When appearance.blur.client_requests = true, Shell's ext-background-effect-v1 regions
+# own exact rounded geometry and toggles; these rules supply blur_optimized and fallback.
 [[layer_rule]]
-match.namespace = [
-    "^nyxuri-shell-(sidebars|spotlight|notifications|session|clipboard|shortcut-map|bluetooth-pairing)$",
-    "^nyxuri:dock$",
-]
+match.namespace = "^nyxuri-shell-(sidebars|spotlight|notifications|session|clipboard|shortcut-map|bluetooth-pairing|dock|desktop-cards|popup)$"
 blur = true
 blur_ignore_alpha = 0.4
 blur_popups = true
@@ -67,6 +66,12 @@ opacity = 0.85
 # Application window rules
 # ==============================================================================
 
+# Kitty owns its own background_opacity; keep compositor opacity 1.0 so text stays 100% sharp.
+[[window_rule]]
+match.app_id = ["^kitty$", "^scratchpad$"]
+opacity = 1.0
+blur = true
+
 # Scratchpad terminal
 [[window_rule]]
 match.app_id = "^scratchpad$"
@@ -101,12 +106,13 @@ match.app_id = "^dev\\.noctalia\\.UmbrielShortcuts$"
 default_floating = true
 default_floating_size_px = { width = 940, height = 640 }
 
-# Nautilus file manager
+# Nautilus file manager (GTK 4 creates an empty background-effect object; keep rule blur in charge)
 [[window_rule]]
 match.app_id = ["^org\\.gnome\\.Nautilus$", "^nautilus$"]
 default_floating = true
 default_floating_size = { width = 0.40, height = 0.44 }
 blur = true
+blur_client_requests = false
 
 # Tiled system settings
 [[window_rule]]
@@ -118,6 +124,7 @@ match.app_id = [
 ]
 default_floating = false
 default_scrolling_extent = 0.5
+blur_client_requests = false
 
 # Floating utilities
 [[window_rule]]
@@ -130,6 +137,7 @@ match.app_id = [
     "^zoom$",
 ]
 default_floating = true
+blur_client_requests = false
 
 # Per-app opacity and blur tuning
 [[window_rule]]

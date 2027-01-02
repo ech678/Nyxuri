@@ -5,12 +5,14 @@
 
 ## 进行中
 
-### D5 跨表面统一 + 减法剪枝（[design-system](llms-wiki/shell/design-system.md) / [scope](llms-wiki/shell/scope.md)）
-- 红线：新代码只消费 `M3Tokens` / `M3Motion` / `M3.*`；`shell/ui/legacy/`、`NexusStyle.qml`、`Metrics.qml` 均已物理删除，棘轮归零防反弹
-- [x] Phase 0–3、4–5、D5-Pre、D5-1、D5-2 已落（Settings/Wallpaper/Power/ui-preferences 清零，`legacy/` 14→10）
-- [x] D5-3 已收尾：控制中心主面板与侧板已完成；`M3.IconButton` 增 `contentColorOverride`，`WeatherHeader` 白天蓝天图标/副色对比度修复（`clear_day` 1.12→7.02:1 / muted 2.50→5.08:1）
-- [x] 减法剪枝（Wave 1 非受限项已完成）：已删 `PreferenceVisualPicker`、`BezierCurve*`、`ZenPalette*` + 4 个多余壁纸 shader、`ProfileBannerEditor`/`AccountProfileHeader`、`ClipboardMasonryView`、`DocktoPanel`、`CaelestiaLock`、`launcher/edge`、`cookieclock`/`SystemClockCard`/`SystemBatteryTank`/`SystemLiquidMetricCard`/`ToolCircularProgress`，合并 `TimeService→DateTime` 与 `TimerService→TimerState`；保留受限项（`FilePicker*`、天气二级简化、`HorizontalClock*`）留待用户实机核对
-- [x] D5-4 / D5-5 已收官：Bar、Dock(2)、`FilePicker*`(5)、`WallpaperActions`、`ui/`、`services/`、`commons/cards/`、`regionselector/`、`shell.qml`、`probe-bar.qml`、`probe-thirdparty/` 全量清零；物理删除 `shell/ui/legacy/`、`shell/commons/NexusStyle.qml`、`shell/commons/Metrics.qml`，`legacy_ui_imports`/`nexus_style_refs`/`metrics_refs` 棘轮归零（`appearance_rounding 73→39`、`hardcoded_spacing 120→118`）
+### United Design & Blur 熵减（[desktop-design](llms-wiki/desktop-design.md) / [design-system](llms-wiki/shell/design-system.md)）
+- 红线：保留全部真实用户掌控权（全局默认 + 逐表面覆写），只砍死旋钮与双轨分裂；`Glass` 挂起只留接缝；RAM 审计放压轴
+- [x] Stage 0：高熵设计契约落盘（`desktop-design.md`、`design-system.md`、`delayed-decisions.md`、本表）
+- [x] Stage 1：统一 21 处 Layer 命名空间与浮窗标题 + 关 Umbriel `layers` 双动画 + 打通 Umbriel `ext-background-effect-v1` + `CompositorBlurRegion` `1px` 内缩 + Kitty 防双透明
+- [ ] Stage 2：落地 `M3Tokens.material`（`Solid | Frost` Android 17 动态染霜）+ 两层全局/逐表面 Blur 与不透明度掌控矩阵 + 删除死旋钮 `shellGlobalBorder*`
+- [ ] Stage 3：清零 `Appearance.colors`（577）、`rounding`（38）、`spacing`（24）、幽灵 `shellContentTransparency`、锁屏主题化、文字原语合一与主题管线三件套
+- [ ] Stage 4：全桌面收口（Fontconfig 单真相、GTK 3/4 CSS M3E 纠偏、明暗成对图标与光标同步、Kitty/Zed/Fcitx5 对齐、`doctor` 设计体检）
+- [ ] Stage 5（压轴）：Nyxuri Shell 实机 RAM 与性能深度审计（隐藏侧栏/天气对象树与隐藏 FBO 回收、`keepLoaded` 语义与回归门禁）
 
 ### qs-rs 运行时切换（[delayed-decisions](llms-wiki/delayed-decisions.md)）
 - [x] 实机隔离跑通（bar/wallpaper/dock/IPC）
@@ -51,6 +53,7 @@
 
 - **已交付**：历史阶段记录见 Git 历史与 CHANGELOG。
 - **暂缓（带触发条件）**：
+  - `Glass` 光学玻璃 / 液态折射探索：Stage 0–5 收官且 Shell RAM 治理达标后开启（[delayed-decisions](llms-wiki/delayed-decisions.md)）
   - 截图工具增强（工具条 / 批注 / OCR / QR）：作者重启截图需求时再开（届时评估 `iNiR/AnnotationEditor` vs `satty`）
   - 桌面小组件与 `infotools` 架构重做：后续单独排期
   - `LivePins` 实时窗口画中画：`qs-rs` 迁移完成后（依赖 `screencopy-source-rect`）

@@ -114,6 +114,13 @@ window-rule {
     shadow { off; }
 }
 
+// Kitty 自管 background_opacity，合成器侧保持 opacity 1.0 避免双重透明叠加导致字迹发虚
+window-rule {
+    match app-id=r"^(kitty|scratchpad)$"
+    opacity 1.0
+    background-effect { blur true; }
+}
+
 // 从 glassy-niri 复制的特定应用美化规则（纯 blur，无 xray）
 window-rule {
     match app-id="org.pwmt.zathura"

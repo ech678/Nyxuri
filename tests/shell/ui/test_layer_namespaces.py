@@ -1,0 +1,86 @@
+"""Layer-shell namespace, floating window title, and compositor blur seam contracts.
+
+Locks the Stage 1 United Design & Blur invariants:
+1. Every WlrLayershell.namespace in live shell/ QML follows one of three clean
+   groups: nyxuri-shell-* (interactive/visual), nyxuri-(overview-)wallpaper
+   (wallpaper backdrop), or nyxuri-sys-* (invisible/utility).
+2. Every FloatingWindow in live shell/ uses a canonical nyxuri-* title matched
+   by niri_config.py / compositor rules.
+3. Umbriel enables ext-background-effect-v1 (client_requests = true), disables
+   colliding [animation.layers], and exposes supportsBlurRegions = true in
+   shell/plugins/umbriel/Driver.qml.
+4. CompositorBlurRegion preserves 1px rounded-edge inset and window-bounds clip.
+"""
+
+from __future__ import annotations
+
+import re
+import unittest
+
+from tests.shell._scan import live_files
+from tests.utils import REPO_ROOT, SHELL_DIR
+
+NAMESPACE_RE = re.compile(r'WlrLayershell\.namespace\s*:\s*"([^"]+)"')
+ALLOWED_NAMESPACE_RE = re.compile(
+    r"^(nyxuri-shell-[a-z0-9-]+|nyxuri-sys-[a-z0-9-]+|nyxuri-wallpaper|nyxuri-overview-wallpaper)$"
+)
+CANONICAL_FLOATING_TITLES = {
+    "nyxuri-settings",
+    "nyxuri-file-picker",
+    "nyxuri-color-picker",
+}
+
+
+class TestLayerNamespacesAndBlurSeams(unittest.TestCase):
+    def test_all_live_layer_namespaces_follow_canonical_grammar(self) -> None:
+        found = []
+        violations = []
+        for path in live_files(SHELL_DIR, (".qml",)):
+            rel = path.relative_to(SHELL_DIR)
+            if len(rel.parts) >= 2 and rel.parts[:2] == ("scripts", "dev"):
+                continue
+            text = path.read_text(encoding="utf-8")
+            for match in NAMESPACE_RE.finditer(text):
+                ns = match.group(1)
+                found.append((rel.as_posix(), ns))
+                if not ALLOWED_NAMESPACE_RE.match(ns):
+                    violations.append(f"{rel.as_posix()}: {ns!r}")
+
+        self.assertGreaterEqual(len(found), 18, "Expected at least 18 live layer namespaces")
+        self.assertEqual(violations, [], f"Non-canonical WlrLayershell.namespace values: {violations}")
+
+    def test_floating_window_titles_match_niri_config_rule(self) -> None:
+        niri_cfg = (SHELL_DIR / "scripts" / "system" / "niri_config.py").read_text(encoding="utf-8")
+        for title in CANONICAL_FLOATING_TITLES:
+            self.assertIn(title, niri_cfg, f"niri_config.py missing floating window title: {title}")
+
+        color_picker = (
+            SHELL_DIR / "plugins" / "wallpaper" / "components" / "WallpaperColorPicker.qml"
+        ).read_text(encoding="utf-8")
+        self.assertIn('title: "nyxuri-color-picker"', color_picker)
+
+    def test_umbriel_blur_and_layer_animation_seams(self) -> None:
+        anim = (REPO_ROOT / "plugins" / "umbriel" / "animation.toml").read_text(encoding="utf-8")
+        self.assertRegex(anim, r"(?ms)\[animation\.layers\][^\[]*enabled\s*=\s*false")
+
+        appearance = (REPO_ROOT / "plugins" / "umbriel" / "appearance.toml").read_text(encoding="utf-8")
+        self.assertRegex(appearance, r"(?ms)\[appearance\.blur\][^\[]*client_requests\s*=\s*true")
+
+        rules = (REPO_ROOT / "plugins" / "umbriel" / "rules.toml").read_text(encoding="utf-8")
+        self.assertNotIn("nyxuri:dock", rules)
+        self.assertIn("blur_client_requests = false", rules)
+        for token in ("dock", "desktop-cards", "popup"):
+            self.assertIn(token, rules, f"plugins/umbriel/rules.toml missing overlay namespace token: {token}")
+
+        driver = (SHELL_DIR / "plugins" / "umbriel" / "Driver.qml").read_text(encoding="utf-8")
+        self.assertIn("readonly property bool supportsBlurRegions: true", driver)
+
+    def test_compositor_blur_region_inset_and_bounds_clip(self) -> None:
+        src = (SHELL_DIR / "ui" / "effects" / "CompositorBlurRegion.qml").read_text(encoding="utf-8")
+        self.assertIn("property real edgeInset: 1", src)
+        self.assertIn("function _resolvedCornerRadius(", src)
+        self.assertIn("id: windowClipRegion", src)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -100,7 +100,7 @@ PopupWindow {
             color: "transparent"
             exclusiveZone: 0
             WlrLayershell.layer: WlrLayer.Top
-            WlrLayershell.namespace: "quickshell:m3TrayMenuBackdrop"
+            WlrLayershell.namespace: "nyxuri-sys-tray-backdrop"
             anchors {
                 top: true
                 bottom: true

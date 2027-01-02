@@ -54,7 +54,7 @@ Item {
                 visible: true
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Overlay
-                WlrLayershell.namespace: "nyxuri-shell-hot-corner"
+                WlrLayershell.namespace: "nyxuri-sys-hot-corner"
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
                 anchors {

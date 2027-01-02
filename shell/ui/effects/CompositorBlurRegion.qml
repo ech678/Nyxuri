@@ -18,6 +18,11 @@ Item {
     // this layer may not read config or probe the compositor itself.
     property bool compositorEnabled: Appearance.compositorBlurEnabled
     property real radius: 0
+    // Wayland ext-background-effect-v1 regions are integer-quantized while QML
+    // rounded corners are antialiased; inset rounded plates by 1px so blurred
+    // edges never halo past the painted border (Fork & Trim from iNiR SurfaceBlurRegion).
+    // Square / full-window surfaces (radius <= 0) keep inset = 0 for flush coverage.
+    property real edgeInset: 1
     property Item clipItem: null
 
     property bool surfaceReady: false
@@ -31,6 +36,19 @@ Item {
     property var _appliedBackgroundItems: []
     property var _appliedSubtractedItems: []
     property var _appliedPostSubtractionItems: []
+
+    function _resolvedCornerRadius(rawRadius, w, h, inset) {
+        const r = Math.min(Math.max(0, Number(rawRadius) || 0), Math.max(0, w) / 2, Math.max(0, h) / 2);
+        if (r <= 0)
+            return 0;
+        return Math.max(0, Math.floor(r - inset + Math.max(0, 1 - inset)));
+    }
+
+    function _rawItemRadius(sourceItem) {
+        if (sourceItem && sourceItem.radius !== undefined)
+            return Math.max(0, Number(sourceItem.radius) || 0);
+        return Math.max(0, Number(root.radius) || 0);
+    }
 
     function _itemsMatch(a, b) {
         if (!a && !b)
@@ -163,6 +181,8 @@ Item {
             combinedRegions.push(postSubtractionRegions[index]);
         if (root.clipItem)
             combinedRegions.push(clipRegion);
+        if (root.targetWindow && root.targetWindow.contentItem)
+            combinedRegions.push(windowClipRegion);
         combinedRegion.regions = combinedRegions;
         root.publish();
     }
@@ -302,12 +322,32 @@ Item {
         intersection: Intersection.Intersect
     }
 
+    // Clamp submitted blur regions to the surface bounds so off-screen animation
+    // frames never degenerate into a full-surface blur on wlroots/Hyprland compositors.
+    Region {
+        id: windowClipRegion
+        item: root.targetWindow && root.targetWindow.contentItem && root.targetWindow.width > 0 && root.targetWindow.height > 0
+            ? root.targetWindow.contentItem
+            : null
+        intersection: Intersection.Intersect
+    }
+
     Component {
         id: itemRegionComponent
         Region {
             id: itemReg
             required property Item sourceItem
             property var geometryWatcher: null
+            readonly property real rawRadius: root._rawItemRadius(sourceItem)
+            readonly property real appliedInset: rawRadius > 0 ? Math.max(0, root.edgeInset) : 0
+            readonly property bool sourceActive: sourceItem && sourceItem.visible && sourceItem.opacity > 0 && sourceItem.width > 0 && sourceItem.height > 0
+            readonly property bool useInset: sourceActive && appliedInset > 0 && sourceItem.width > appliedInset * 2 && sourceItem.height > appliedInset * 2
+            property Item insetProxy: Item {
+                parent: itemReg.useInset ? itemReg.sourceItem : null
+                anchors.fill: parent
+                anchors.margins: itemReg.appliedInset
+                visible: false
+            }
             Component.onCompleted: {
                 geometryWatcher = root._createTransformWatcher(
                     itemReg,
@@ -317,8 +357,10 @@ Item {
             }
             onSourceItemChanged: if (geometryWatcher) geometryWatcher.b = sourceItem
             onChanged: root.publish()
-            item: sourceItem && sourceItem.visible && sourceItem.opacity > 0 && sourceItem.width > 0 && sourceItem.height > 0 ? sourceItem : null
-            radius: sourceItem && sourceItem.radius !== undefined ? Math.max(0, Math.round(sourceItem.radius)) : Math.max(0, Math.round(root.radius))
+            item: sourceActive ? (useInset ? insetProxy : sourceItem) : null
+            radius: sourceActive
+                ? root._resolvedCornerRadius(rawRadius, sourceItem.width, sourceItem.height, useInset ? appliedInset : 0)
+                : 0
             intersection: Intersection.Combine
         }
     }

@@ -159,7 +159,7 @@ PanelWindow {
     // suspend wakeups do not hit Quickshell unmap/remap loss.
     visible: DockService.enabled
     color: "transparent"
-    WlrLayershell.namespace: "nyxuri:dock"
+    WlrLayershell.namespace: "nyxuri-shell-dock"
     WlrLayershell.layer: WlrLayer.Top
 
     anchors {

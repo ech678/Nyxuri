@@ -33,7 +33,7 @@ Item {
                 color: Qt.rgba(0, 0, 0, 0)
 
                 WlrLayershell.layer: WlrLayer.Overlay
-                WlrLayershell.namespace: "nyxuri-idle-fade-overlay"
+                WlrLayershell.namespace: "nyxuri-sys-idle-fade"
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
                 WlrLayershell.exclusionMode: ExclusionMode.Ignore
 

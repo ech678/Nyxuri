@@ -13,6 +13,7 @@
 | **密度预设**（dux `DensityPresets` 四档，只迁移用户未改过的键） | bar 级随 D4e e6 落地；全 shell 密度刻度等 D5「几何一张表」把间距三张表归一之后（D-10，2026-11-28） | 单一 spacing/padding 体系（design-system 8 档）先立，预设是几何轴之上的编排；表没归一之前不设全局刻度 |
 | **per-screen token 配置层**（caelestia `monitors/<name>/` 覆盖） | 真实多屏用户需求出现（不同 DPI/缩放的屏组合） | 全局 token 单层；`barScreenList` 已按屏选 bar，token 分屏另议 |
 | **D3 撑大岛联动试点**（Clavis Keystone 三窗口架构 + SDF 融合） | D5 联动层铺开时同规格 morph+blur 观感不足，或作者重启岛屿风格评审 | end4 岛为唯一现行形态；SDF 融合（出生律重武器档）恢复验证前不启用（D-6，2026-11-21）；竖向岛不依赖本项——沿轨紧凑面进 D4g（D-9），只有文本面的跨轴生长随 D5 窗口增长基建（2026-11-28） |
+| **`Glass` 光学玻璃 / 液态折射探索**（纯 Qt 6 零 FBO `OpticalRimEffect` + Umbriel 可选 `liquid-glass` 窗口 `backdrop_effect` 形态） | United Design Stage 0–5 全部收官且 Shell 实机 RAM 治理达标后开启 | 现阶段聚焦 `Solid \| Frost`（Android 17 动态染霜）；在 `M3Tokens.material` 与 `FloatingIsland.materialMode` 保留零开销 `"glass"` 接缝。若后续对纯壁纸面探索折射，仅评估 `iNiR/LiquidGlass.frag` 单 pass 零 FBO 路线，不走壁纸克隆轮询 |
 | **Sidebar 宿主级第三方 sidebar 面板** | 出现真实第三方插件要求集成进 `SidebarHostWindow` 角色/视图体系 | **已落地（2026-12-24）**：`kinds=["sidebar"]` + `[sidebar]` 声明（`id`/`icon`/`side`/`aliases`/`width`），Host Contract 校验撞内置 role/既有 sidebar；`PluginRegistry.sidebarPanels` → `SidebarPolicy.setExtensionRoles`（`roleIds`/`roles`/`role`/`normalizeTarget`/`resolveRole`/`initialState`/`resolvedPositions`/`edgeOpen` 参与同边互斥）→ `SidebarHostWindow.extensionPanels` 以 `file://` 装载并注入 `roleId`/`panelWidth`/`panelScreen`；`WidgetState.refreshExtensionRoles` 随 registry 增删状态，禁用/卸载回收；无设置位置选择器与 overview mask 槽位（独立 `kinds=["drawer"]` 仍可作独立窗口）。新增一方角色仍需 host 组件落点 + overview mask 槽位（当前 6 槽） |
 
 ## Quickshell 运行时替换为 qs-rs（2026-12-06 实机试用后定案）
@@ -57,7 +58,9 @@
 stable+git 双 AUR 包、Nix 式纯函数引擎、按 PCI 设备选驱动变量、`.nyxignore`、
 安装方式优先级表、`preset diff`、`detect` 前缀 DSL（详见 [manifest-schema](manifest-schema.md) 边界节）、
 启动期 `Qt.createComponent` 预热救 qs-import 装载、以升级 Quickshell 修 qs-import 装载缺陷
-（S0-0 双证：预热 0/20、master 逐格同行为，详见 [shell/loader-form](shell/loader-form.md)）。
+（S0-0 双证：预热 0/20、master 逐格同行为，详见 [shell/loader-form](shell/loader-form.md)）、
+克隆静态壁纸 `Image` + 16ms 定时轮询伪造窗口液态折射（如 `end4-pC/WindowGlass.qml`，透不过活窗口且耗显存/CPU）、
+在 Umbriel 中开启 `[animation.layers]` 与 Shell `M3RevealContainer` 叠放双重图层动画。
 
 ## 架构重塑卷定案与落选（2026-10-31，随 ROADMAP 重置登记）
 

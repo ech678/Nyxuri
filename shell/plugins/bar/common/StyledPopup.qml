@@ -103,7 +103,7 @@ LazyLoader {
             color: Qt.rgba(0, 0, 0, 1 / 255)
             exclusiveZone: 0
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "quickshell:m3-popup-catcher"
+            WlrLayershell.namespace: "nyxuri-sys-popup-catcher"
             WlrLayershell.exclusionMode: ExclusionMode.Ignore
             anchors {
                 top: true
@@ -173,7 +173,7 @@ LazyLoader {
             bottom: root.barEdge === "bottom" ? root.barThickness : 0
         }
 
-        WlrLayershell.namespace: "quickshell:m3-popup"
+        WlrLayershell.namespace: "nyxuri-shell-popup"
         WlrLayershell.layer: WlrLayer.Overlay
 
         HoverHandler {

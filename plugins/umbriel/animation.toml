@@ -77,7 +77,8 @@ curve = "easeoutquad"
 enabled = false
 dim = 0.0
 
+# Disabled by default so Umbriel does not double-animate Nyxuri Shell's M3RevealContainer overlays.
 [animation.layers]
-enabled = true
+enabled = false
 duration_ms = 150
 curve = "easeoutquad"

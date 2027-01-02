@@ -23,7 +23,7 @@ PanelWindow {
     }
 
     exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.namespace: "nyxuri-region-selector"
+    WlrLayershell.namespace: "nyxuri-sys-region-selector"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 

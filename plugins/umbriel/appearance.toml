@@ -10,12 +10,12 @@ opaque_fullscreen = true
 
 [appearance.blur]
 enabled = true
-client_requests = false
+client_requests = true
 optimized = true
 passes = 3
-# Umbriel Dual-Kawase upsample halfpixel is 0.5x Niri's: 14*4=56px (~Niri 21*2.3=48.3px)
+# Umbriel Dual-Kawase effective halo = 2^(passes+1) * radius: 16 * 4 = 64px (Android 17 frosted sweet spot)
 radius = 4
-noise = 0.001
+noise = 0.012
 brightness = 1.0
 contrast = 1.0
 saturation = 2.0

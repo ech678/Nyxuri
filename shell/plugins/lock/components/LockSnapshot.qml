@@ -27,7 +27,7 @@ ShellRoot {
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Background
-        WlrLayershell.namespace: "nyxuri-lock-snapshot"
+        WlrLayershell.namespace: "nyxuri-sys-lock-snapshot"
         mask: Region {}
 
         ScreencopyView {

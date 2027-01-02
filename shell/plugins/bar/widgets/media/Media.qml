@@ -146,7 +146,7 @@ Item {
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Top
-            WlrLayershell.namespace: "quickshell:mediaBackdrop"
+            WlrLayershell.namespace: "nyxuri-sys-media-backdrop"
 
             MouseArea {
                 anchors.fill: parent

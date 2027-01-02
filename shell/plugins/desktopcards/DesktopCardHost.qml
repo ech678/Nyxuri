@@ -232,7 +232,7 @@ Variants {
         color: "transparent"
         exclusiveZone: 0
         WlrLayershell.layer: WlrLayer.Bottom
-        WlrLayershell.namespace: "nyxuri-desktop-cards"
+        WlrLayershell.namespace: "nyxuri-shell-desktop-cards"
         WlrLayershell.exclusionMode: ExclusionMode.Ignore
         onDesktopIdsChanged: window.scheduleDesktopLayout("desktop-cards-changed")
         onWidthChanged: window.scheduleDesktopLayout("screen-geometry-changed")

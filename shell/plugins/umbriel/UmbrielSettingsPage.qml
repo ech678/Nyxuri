@@ -812,7 +812,7 @@ NexusPageBase {
                     PreferenceInfo {
                         icon: "blur_on"
                         label: I18n.tr("Layer blur")
-                        subtext: I18n.tr("Managed natively by Umbriel [[layer_rule]] in config.toml / rules.toml")
+                        subtext: I18n.tr("Uses ext-background-effect-v1 when appearance.blur.client_requests = true; falls back to [[layer_rule]] otherwise")
                     }
 
                     PreferenceInfo {

@@ -50,7 +50,7 @@ Item {
     }
     FloatingWindow {
         id: window
-        title: "nyxuri-control-center-color-picker"
+        title: "nyxuri-color-picker"
         visible: root.shouldBeVisible
         color: "transparent"
         implicitWidth: 470
