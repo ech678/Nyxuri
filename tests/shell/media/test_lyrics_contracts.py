@@ -57,9 +57,29 @@ class LyricsServiceContracts(unittest.TestCase):
             "function reanchor(",
             "boundaryTimer",
             "readPositionTimer",
+            "playerLostTimer",
             "positionResynced",
         ):
             self.assertIn(token, source, "LyricsService missing " + token)
+
+    def test_lyrics_service_holds_state_briefly_on_player_handoff(self):
+        source = read("services/media/LyricsService.qml")
+        self.assertIn("id: playerLostTimer", source)
+        self.assertIn("if (root.state === \"ready\" || root.state === \"loading\")", source)
+        self.assertIn("playerLostTimer.restart();", source)
+        self.assertIn("playerLostTimer.stop();", source)
+        self.assertIn("if (!root.player() && root.state !== \"idle\")", source)
+
+    def test_media_palette_guards_inline_data_uri_covers(self):
+        source = read("services/media/MediaPalette.qml")
+        for token in (
+            "function _isDataUri(url)",
+            "function _requestKeyFor(url)",
+            "property string _pendingArtKey",
+            "if (_isDataUri(nextUrl))",
+            "if (!wasResolving || root._pendingArtUrl === \"\")",
+        ):
+            self.assertIn(token, source, "MediaPalette missing " + token)
 
     def test_lyrics_service_skips_metadata_before_advancing_translation_index(self):
         source = read("services/media/LyricsService.qml")

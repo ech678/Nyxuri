@@ -261,7 +261,8 @@ Item {
     readonly property bool hasLyricsFace: root.activePlayer !== null && LyricsService.ready && PersonalizationConfig.islandShowLyrics
     readonly property bool lyricsLoadingHold: root.activePlayer !== null && PersonalizationConfig.islandShowLyrics && LyricsService.loading && (root.lyricsAutoSwitch || root.manualFocusId === "lyrics")
     readonly property bool lyricsFaceWanted: root.hasLyricsFace || root.lyricsLoadingHold
-    readonly property bool lyricsFaceCandidate: root.activePlayer !== null && PersonalizationConfig.islandShowLyrics && (root.lyricsAutoSwitch || root.manualFocusId === "lyrics")
+    readonly property bool lyricsFaceAllowed: PersonalizationConfig.islandShowLyrics && (root.lyricsAutoSwitch || root.manualFocusId === "lyrics")
+    readonly property bool lyricsFaceCandidate: root.activePlayer !== null && root.lyricsFaceAllowed
     property bool _lyricsHoldActive: false
 
     Timer {
@@ -275,7 +276,7 @@ Item {
         if (root.lyricsFaceWanted) {
             root._lyricsHoldActive = true;
             lyricsHoldTimer.stop();
-        } else if (root.lyricsFaceCandidate) {
+        } else if (root.lyricsFaceCandidate || (root.lyricsFaceAllowed && root._lyricsHoldActive)) {
             lyricsHoldTimer.restart();
         } else {
             lyricsHoldTimer.stop();
@@ -285,8 +286,13 @@ Item {
 
     onLyricsFaceCandidateChanged: {
         if (!root.lyricsFaceCandidate) {
-            lyricsHoldTimer.stop();
-            root._lyricsHoldActive = false;
+            if (root.lyricsFaceAllowed) {
+                if (root._lyricsHoldActive)
+                    lyricsHoldTimer.restart();
+            } else {
+                lyricsHoldTimer.stop();
+                root._lyricsHoldActive = false;
+            }
         }
     }
 

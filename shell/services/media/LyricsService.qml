@@ -178,6 +178,7 @@ Singleton {
         fetchTimeout.stop();
         boundaryTimer.stop();
         readPositionTimer.stop();
+        playerLostTimer.stop();
         root._anchorPosMs = 0;
         root._anchorWallMs = 0;
         root._anchorPlaying = false;
@@ -386,10 +387,13 @@ Singleton {
         }
         const current = root.player();
         if (!current) {
-            if (root.state !== "idle")
+            if (root.state === "ready" || root.state === "loading")
+                playerLostTimer.restart();
+            else if (root.state !== "idle")
                 root.reset();
             return;
         }
+        playerLostTimer.stop();
         const nextTitle = root.title();
         const nextArtist = root.artist();
         if (nextTitle.trim().length === 0) {
@@ -524,6 +528,7 @@ Singleton {
         fetchTimeout.stop();
         boundaryTimer.stop();
         readPositionTimer.stop();
+        playerLostTimer.stop();
         driftTimer.stop();
     }
 
@@ -583,6 +588,18 @@ Singleton {
             const force = root._pendingForceResync;
             root._pendingForceResync = false;
             root.reanchor(force);
+        }
+    }
+
+    // Short grace window so MPRIS player instance restarts (e.g. mpv
+    // instance-XXXX handoffs) do not flash-reset lyrics state.
+    Timer {
+        id: playerLostTimer
+        interval: 300
+        repeat: false
+        onTriggered: {
+            if (!root.player() && root.state !== "idle")
+                root.reset();
         }
     }
 

@@ -133,13 +133,16 @@ class IslandEnd4FacesContractTest(unittest.TestCase):
         self.assertIn("width: root.vertical ? root.railCrossSize : root.providerWidth(root.displayedProvider)", content)
         for token in (
             "readonly property bool lyricsFaceWanted: root.hasLyricsFace || root.lyricsLoadingHold",
-            "readonly property bool lyricsFaceCandidate:",
+            "readonly property bool lyricsFaceAllowed: PersonalizationConfig.islandShowLyrics && (root.lyricsAutoSwitch || root.manualFocusId === \"lyrics\")",
+            "readonly property bool lyricsFaceCandidate: root.activePlayer !== null && root.lyricsFaceAllowed",
             "property bool _lyricsHoldActive: false",
             "interval: 300",
             "onTriggered: root._lyricsHoldActive = false",
             "root._lyricsHoldActive = root.lyricsFaceWanted",
             "onLyricsFaceWantedChanged:",
             "onLyricsFaceCandidateChanged:",
+            "else if (root.lyricsFaceCandidate || (root.lyricsFaceAllowed && root._lyricsHoldActive))",
+            "if (root.lyricsFaceAllowed)",
         ):
             self.assertIn(token, content)
 

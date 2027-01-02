@@ -28,8 +28,10 @@ Singleton {
     property color onPrimary: Appearance.colors.colOnPrimary
     property color track: Appearance.colors.colPrimaryContainer
 
-    // Tracks the last request so a re-emitted identical artUrl is a no-op.
+    // Tracks the last request key so a re-emitted identical artUrl is a no-op
+    // without retaining huge inline data URIs in memory for full-string diffs.
     property string _pendingArtUrl: ""
+    property string _pendingArtKey: ""
     property color _pendingFallback: "transparent"
 
     // Set while a remote cover is being downloaded, so the debounce can tell
@@ -41,6 +43,19 @@ Singleton {
     function _isRemote(url) {
         const lower = String(url).toLowerCase();
         return lower.startsWith("http://") || lower.startsWith("https://");
+    }
+
+    // ColorQuantizer only loads local files; inline data: URIs fail and dump
+    // the entire base64 payload (often hundreds of KB) into quickshell logs.
+    function _isDataUri(url) {
+        return String(url).toLowerCase().startsWith("data:");
+    }
+
+    function _requestKeyFor(url) {
+        const value = String(url || "");
+        if (value.length <= 512)
+            return value;
+        return value.length + ":" + value.slice(0, 64) + ":" + value.slice(-64);
     }
 
     // MPRIS players report file:// URLs, but fetch_cover.py prints a bare
@@ -67,17 +82,33 @@ Singleton {
         // rather than leaving the previous track's accent on screen.
         if (nextUrl === "") {
             _pendingArtUrl = "";
+            _pendingArtKey = "";
             _resolving = false;
+            debounce.stop();
+            resolveTimer.stop();
             quantizer.source = "";
             _useFallback(nextFallback);
             return;
         }
 
-        if (nextUrl === _pendingArtUrl && nextFallback === _pendingFallback && !_resolving)
+        const nextKey = _requestKeyFor(nextUrl);
+        if (nextKey === _pendingArtKey && nextFallback === _pendingFallback && !_resolving)
             return;
 
-        _pendingArtUrl = nextUrl;
+        _pendingArtKey = nextKey;
         _pendingFallback = nextFallback;
+
+        if (_isDataUri(nextUrl)) {
+            _pendingArtUrl = "";
+            _resolving = false;
+            debounce.stop();
+            resolveTimer.stop();
+            quantizer.source = "";
+            _useFallback(nextFallback);
+            return;
+        }
+
+        _pendingArtUrl = nextUrl;
 
         if (_isRemote(nextUrl)) {
             // The fallback is applied immediately so a colour is on screen
@@ -169,7 +200,10 @@ Singleton {
     }
 
     function _onResolveComplete(text) {
+        const wasResolving = root._resolving;
         root._resolving = false;
+        if (!wasResolving || root._pendingArtUrl === "")
+            return;
         const raw = String(text || "").trim();
         if (raw === "")
             return;

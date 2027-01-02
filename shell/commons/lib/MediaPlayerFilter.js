@@ -41,7 +41,7 @@ function stripDbusName(dbusName) {
     if (!s)
         return "";
     s = s.replace(/^org\.mpris\.MediaPlayer2\./i, "");
-    s = s.replace(/\.instance[_0-9]+$/i, "");
+    s = s.replace(/\.instance[-_a-z0-9]+$/i, "");
     return s;
 }
 

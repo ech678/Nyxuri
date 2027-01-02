@@ -156,6 +156,12 @@ class TestMediaPlayerFilterRuntime(unittest.TestCase):
              "Filter.selectActivePlayer([chrome, spotify], null, true, ['spotify']) === null"),
             ("rule key derives from desktopEntry",
              "Filter.playerRuleKey(chrome) === 'google-chrome'"),
+            ("stripDbusName normalizes mpv random instance suffix",
+             "Filter.stripDbusName('org.mpris.MediaPlayer2.mpv.instance-sLZryXnB') === 'mpv'"),
+            ("stripDbusName keeps numeric and underscore instance stripping",
+             "Filter.stripDbusName('org.mpris.MediaPlayer2.firefox.instance_1_2') === 'firefox' && Filter.stripDbusName('org.mpris.MediaPlayer2.chromium.instance123') === 'chromium'"),
+            ("playerRuleKey falls back to stripped mpv dbus name",
+             "Filter.playerRuleKey(mpv) === 'mpv'"),
         ]
         guards = "\n".join(
             f"        if (!({expr})) {{ Qt.exit({10 + i}); return; }}"
@@ -195,6 +201,12 @@ Item {{
             desktopEntry: "spotify",
             dbusName: "org.mpris.MediaPlayer2.spotify",
             isPlaying: false
+        }};
+        const mpv = {{
+            identity: "mpv",
+            desktopEntry: "",
+            dbusName: "org.mpris.MediaPlayer2.mpv.instance-sLZryXnB",
+            isPlaying: true
         }};
 
 {guards}

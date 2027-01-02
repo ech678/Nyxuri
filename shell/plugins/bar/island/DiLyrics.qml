@@ -7,7 +7,6 @@ import qs.ui
 import qs.commons.i18n
 import "../common"
 import qs.ui.m3 as M3
-import qs.ui.m3 as M3
 import qs.ui.containers
 
 // Refactored Dynamic Island lyrics orchestrator (mature Inline / Stacked design):
