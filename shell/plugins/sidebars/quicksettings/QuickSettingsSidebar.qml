@@ -213,7 +213,7 @@ Item {
             readonly property real radius: sheetFrame.sheetRadius
 
             anchors.fill: parent
-            opacity: (!root.framed && root.hasSubView && PersonalizationConfig.sidebarBlurEnabled && root.panelPresented && width > 0 && height > 0 && revealController.effectsProgress >= 0.98) ? 1 : 0
+            opacity: (!root.framed && root.hasSubView && sheetFrame.shouldBlur && root.panelPresented && width > 0 && height > 0 && revealController.effectsProgress >= 0.98) ? 1 : 0
         }
 
         M3.Elevation {

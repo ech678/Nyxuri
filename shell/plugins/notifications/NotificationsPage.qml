@@ -6,6 +6,7 @@ import qs.commons
 import qs.services
 import qs.services.shell
 import qs.services.surfaces
+import qs.services.theme
 import qs.ui
 import qs.commons.i18n
 import qs.ui.preferences
@@ -51,6 +52,7 @@ NexusPageBase {
         || PersonalizationConfig.notificationWidth !== 380
         || PersonalizationConfig.notificationTimeoutMs !== 5000
         || PersonalizationConfig.notificationOpacity >= 0
+        || !PersonalizationConfig.notificationBlurEnabled
 
     ColumnLayout {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -100,7 +102,8 @@ NexusPageBase {
                 PersonalizationConfig.setNotificationPosition("top-right");
                 PersonalizationConfig.setNotificationWidth(380);
                 PersonalizationConfig.setNotificationTimeoutMs(5000);
-                PersonalizationConfig.setNotificationOpacity(-1);
+                PersonalizationConfig.setNotificationOpacity(-1, true);
+                PersonalizationConfig.setNotificationBlurEnabled(true);
             }
         }
 
@@ -154,8 +157,8 @@ NexusPageBase {
                 text: I18n.tr("Follow theme opacity")
                 checked: PersonalizationConfig.notificationOpacity < 0
                 modified: PersonalizationConfig.notificationOpacity >= 0
-                onToggled: checked => PersonalizationConfig.setNotificationOpacity(checked ? -1 : PersonalizationConfig.shellBackgroundOpacity)
-                onResetRequested: PersonalizationConfig.setNotificationOpacity(-1)
+                onToggled: checked => PersonalizationConfig.setNotificationOpacity(checked ? -1 : M3Tokens.material.globalSurfaceAlpha, true)
+                onResetRequested: PersonalizationConfig.setNotificationOpacity(-1, true)
             }
 
             PreferenceSlider {
@@ -168,8 +171,20 @@ NexusPageBase {
                 to: 100
                 stepSize: 5
                 modified: PersonalizationConfig.notificationOpacity >= 0
-                onMoved: value => PersonalizationConfig.setNotificationOpacity(Math.round(value) / 100)
-                onResetRequested: PersonalizationConfig.setNotificationOpacity(-1)
+                onMoved: value => PersonalizationConfig.setNotificationOpacity(Math.round(value) / 100, false)
+                onCommitted: value => PersonalizationConfig.setNotificationOpacity(Math.round(value) / 100, true)
+                onResetRequested: PersonalizationConfig.setNotificationOpacity(-1, true)
+            }
+
+            PreferenceToggle {
+                icon: "blur_on"
+                text: I18n.tr("Background blur")
+                subtext: BlurService.enabled ? "" : I18n.tr("Enable background blur in Theme first")
+                enabled: BlurService.enabled
+                checked: PersonalizationConfig.notificationBlurEnabled
+                modified: !PersonalizationConfig.notificationBlurEnabled
+                onToggled: PersonalizationConfig.setNotificationBlurEnabled(checked)
+                onResetRequested: PersonalizationConfig.setNotificationBlurEnabled(true)
             }
         }
     }

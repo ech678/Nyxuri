@@ -139,7 +139,7 @@ expressive 空间系 350/500/650。曲线：M3 emphasized（进出减速）/stan
 bar 的 end4 `elementMove*` 家族（200/320/400）映射入上述档位。出生律的生长动画
 归 expressive 空间系（锚边生长 500ms 弹性，keystone 基准）。
 
-**动效所有权红线**：合成器独占窗口与工作区的宏观空间动画，Shell（`M3RevealContainer` / `M3Motion`）独占 Layer-Shell 面板与控件的微观动效；严禁双方同时动画同一表面（Umbriel 须关闭 `[animation.layers]`）。
+**动效所有权原则**：合成器负责窗口与工作区的宏观空间动画，Shell（`M3RevealContainer` / `M3Motion`）负责 Layer-Shell 面板与控件的微观动效；Umbriel 暂保留 `[animation.layers] enabled = true`（回退至 `a9191af9` 原行为）。
 
 ## Blur 与表面材质体系（Android 17 路线）
 
@@ -148,7 +148,7 @@ bar 的 end4 `elementMove*` 家族（200/320/400）映射入上述档位。出�
 1. **为什么采纳 Android 17 而非 Android 16 全屏模糊**：官方 M3E 规范保持 App 内容区实心色阶；Android 16 QPR1 用“整屏背板糊 + 实心前景卡”适合手机但不适合 27" 桌面；**Android 17** 将模糊收敛到**每个独立悬浮容器自身（动态 Material You 染霜毛玻璃）**，内部保持「未激活微凹槽 + 激活态 100% 实心 `m3primary`」高对比，完美契合桌面多窗口空间感。
 2. **表面分级（三档纪律）**：
    - **Tier 0 · 实心内容（α = 1.0，禁模糊）**：PlainTooltip（反色 4dp）、文本输入框、设置页内层表单卡片、媒体/视频/游戏。
-   - **Tier 1 · 动态染霜浮壳（`Frost` 默认）**：Sidebars、Spotlight、Clipboard、Notifications、Session、Bar、Dock、ControlCenter、FilePicker。暗色标定 `α ≈ 0.76`（烟熏暗霜）、浅色标定 `α ≈ 0.82`（乳白轻霜）+ `1px` 光学内边（暗 `white @ 9%` / 亮 `outlineVariant @ 32%`），无模糊环境或切至 `Solid` 时强制升格 `α = 1.0` 实色。
+   - **Tier 1 · 动态染霜浮壳（`Frost` 默认）**：Sidebars、Spotlight、Clipboard、Notifications、Session、Bar、Dock。暗/浅默认均标定为 `α = 0.90`（与 Umbriel 聚焦窗口默认 `opacity = 0.90` 对齐）；Bar 默认维持 `backgroundOpacity = 0.97` 且关闭默认模糊（`blurEnabled = false`）；跟随全局且显式无模糊的表面（`surfaceOverride < 0 && surfaceBlurEnabled === false`）强制升格 `α = 1.0` 实色。**模糊与边框严格正交**：模糊开关不注入或切换任何 `1px` 描边，各表面保留自身独立、静态的边框契约（Bar 服从用户 `borderWidth` 轴，Sidebar/Spotlight/Session 无自动细线）。**Shell 浮动窗（ControlCenter / FilePicker / ColorPicker）**与面板共用同一套 `M3Tokens.material` 透明度与模糊门控（Umbriel `^org\.quickshell$` 设 `opacity = 1.0` 并交回 Shell 经 `ext-background-effect-v1` 控制；`ControlCenterWindow` 单/双栏底板均按边缘锁定零双层 alpha 重叠，设置页各卡片/`ConnectedRect`/未选中 `NexusNavRow`/`NexusSearchBar` 在半透明模式下统一使用 `frostedCardColor()` 轻叠层，关模糊或 `100%` 自动回退纯实心 M3）。
    - **Tier 2 · 景深遮罩**：Lock / Overview 轻度背景景深模糊 + 语义遮罩。
 3. **材质模式与预留接缝**：现行交付 **`Solid | Frost`** 两档（`M3Tokens.material`），预留 `"glass"` 枚举位零开销供后续探索（见 [delayed-decisions](../delayed-decisions.md)）；**禁止**保留零消费者的 `shellGlobalBorder*` 或仅作用于旧 `colLayer*` 的幽灵滑块 `shellContentTransparency`。
 4. **两层掌控权模型（保留完整用户自定义）**：
@@ -281,3 +281,8 @@ bar 的 end4 `elementMove*` 家族（200/320/400）映射入上述档位。出�
   - **防滥用红线与减法剪枝**：PlainTooltip 仅限**纯图标按钮、紧凑 Bar/Dock 图标与状态胶囊、截断标题**，严禁挂在带文字按钮、滑块、宽磁贴、整张卡片、错误横幅或长文本歌词胶囊上，禁塞多行操作说明书。已删除 `QuickSliders` 滑块说明、`AndroidQuickPanel`/`QuickToggleButton` 2×1 磁贴与多行提示、`MediaPlayerCard` 播放键、`TemplateGridSection` 整卡/行多行路径提示（及 `entryTooltip` 死代码）、`InlineStatusBanner` 3 处整条横幅 hover（改为低调 `detail` 副文行）、`BarSectionGrid.overflowToggleBtn` 长句提示与 `DiLyrics` 3 行歌词提示。
   - **门禁与探针**：新增离屏 Qt6 运行态探针 `tests/shell/ui/test_m3_tooltip.py`（已接入 `tests/check.py` `_SHELL_FAST_TESTS`），并在 `tests/shell/ui/test_m3e_design_gates.py` 锁定 `PopupToolTip.qml` M3 契约。
   - **空闲态零常驻极瘦化（2027-01-02，已落）**：移除常驻 `tooltipLoader`/`fallbackLoader`/`stateTimer`，改为悬停按需 `Component.createObject(root)` + 关闭/析构即 `.destroy()`；`contextualEdge`、`M3Tokens` 显示默认值与 `text.trim()` 全部惰性化/短路；离屏 200 实例基准 **`65 µs → 20 µs`（`13ms → 4ms`）**、`children: 2→0`、`loaders: 2→0`、`timers: 1→0`；静态 `loaders` 上限收紧至 `141`。
+- **United Design Stage 2 — `M3Tokens.material` 动态染霜与高性能门控（2027-01-02，已落）**：
+  - **L1 材质底座（`shell/commons/M3Tokens.qml`）**：新增纯 `QtObject` 子对象 `material`（零 `Quickshell`/服务依赖），内部保留 `Solid | Frost` 与 `"glass"` 接缝（UI 砍掉与「背景模糊」3/4 重叠的「表面材质：实色 | 染霜」行，收口为单一「背景模糊」开关 + 「跟随默认不透明度」/ 手动滑块）；默认暗/浅均为 `0.90`（对齐 Umbriel 聚焦窗口默认），无模糊时自动升格 `α = 1.0`。后续按 B1 将模糊开关与边框彻底解耦，移除全部自动 `1px` `rim` API。按 C2 让 Shell 浮动窗（ControlCenter / FilePicker / ColorPicker）接回 `M3Tokens.material`（Umbriel `^org\.quickshell$` 设 `opacity = 1.0` 交回 Shell 控制；`ControlCenterWindow` 左右底板零重叠 + `frostedCardColor()` 轻叠层统一质感），使 `透明与模糊` 三个选项对面板与设置窗均实时生效且无黑砖贴灰雾割裂。
+  - **两层掌控矩阵与删死旋钮**：删除 `shellGlobalBorderEnabled` / `shellGlobalBorderOpacity`（含 Schema、Config、Codec、ThemeService、Appearance、设置页与 3 条死 i18n 键）；`shellBackgroundOpacity` 默认 `-1`（跟随全局材质），`BarDefaults.DEFAULTS.backgroundOpacity` 与 `nyxuriDefault` 预设回定为 `0.97`（`blurEnabled: true`）；补齐 `[notifications].blurEnabled`、`[clipboard].{opacity,blurEnabled}`（剪贴板脱离 `spotlight*`）与 `[dock.options].opacity`；6 大表面（Bar / Sidebars / Spotlight / Notifications / Clipboard / Dock）全部对称暴露「跟随主题不透明度 + 自定义滑块（`onMoved` 预览零写盘 / `onCommitted` 单次落盘）+ 独立 Blur 开关」。
+  - **Tier 1 表面迁移与性能加固**：全量 Tier 1 表面（Bar / Sidebars / Launcher / Clipboard / Notifications / Dock / Session / ControlCenter / FilePicker / WallpaperColorPicker / DesktopCards / StyledPopup / SysTrayMenu / MaterialDialog）统一接管 `M3Tokens.material` 与稳态模糊门控（`notifReveal.settled` / `menuReveal.settled` / `windowProgress >= 0.98`）；`CompositorBlurRegion` 新增 `regionTrackingActive` 惰性生命周期（未激活时销毁全部动态 `Region`/`TransformWatcher`/`insetProxy` 并清零 `BackgroundEffect.blurRegion`，且按需创建 `clipTransformWatcher`），并在 `commit`/`clear` 补齐析构期 `BackgroundEffect` 空防护（经 `probe-bar.sh` 实机销毁路径验证 `logErrors: []`）。
+  - **门禁**：新增离屏 Qt6 探针 `tests/shell/ui/test_m3_material.py`（验证完整真值表、惰性对象计数 `0 ↔ 1`、`shellGlobalBorder*` 清零与 6 表面对称契约）。

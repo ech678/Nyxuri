@@ -118,6 +118,7 @@ DockButton {
     }
 
     StyledRectangularShadow {
+        z: -1
         target: root.pillStyle ? pillBackground : root.background
         visible: !root.floatStyle && !root.isSeparator
         opacity: root.buttonHovered ? (Appearance.m3colors.darkmode ? 0.18 : 0.35) : 0

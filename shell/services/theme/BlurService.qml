@@ -37,11 +37,15 @@ Singleton {
     }
 
     function backgroundColor(baseColor) {
-        return Appearance.applyAlpha(baseColor, PersonalizationConfig.shellBackgroundOpacity);
+        return M3Tokens.material.surfaceColor(baseColor, -1, true);
+    }
+
+    function surfaceColor(baseColor, opacityOverride, blurEnabled) {
+        return M3Tokens.material.surfaceColor(baseColor, opacityOverride, blurEnabled);
     }
 
     function opaqueBackgroundColor(baseColor) {
-        return backgroundColor(Appearance.applyAlpha(baseColor, 1));
+        return M3Tokens.material.surfaceColor(Appearance.applyAlpha(baseColor, 1), -1, true);
     }
 
     function solidBackgroundColor(baseColor) {

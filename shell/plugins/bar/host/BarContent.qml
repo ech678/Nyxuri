@@ -58,7 +58,8 @@ Item {
 
     readonly property var styleContext: BarStyle.resolve(root.axes, {
         marginEndsPx: root.marginEndsPx,
-        axisLength: root.axisSpan
+        axisLength: root.axisSpan,
+        resolvedOpacity: M3Tokens.material.surfaceAlpha(root.axes.backgroundOpacity, root.axes.blurEnabled === true)
     })
     readonly property bool showSectionPills: root.styleContext.showSectionPills
     readonly property bool isSectionHug: root.styleContext.isSectionHug

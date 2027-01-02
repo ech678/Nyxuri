@@ -190,7 +190,7 @@ PanelWindow {
     CompositorBlurRegion {
         targetWindow: dockRoot
         backgroundItem: dockRoot.blurTargetItem
-        blurEnabled: DockService.blurEnabled && DockService.showBackground && !dockRoot.isPillStyle && dockRoot.reveal && !dockRoot.slideAnimating
+        blurEnabled: DockService.showBackground && !dockRoot.isPillStyle && dockRoot.reveal && !dockRoot.slideAnimating && M3Tokens.material.shouldBlur(DockService.opacity, DockService.blurEnabled)
         radius: dockRoot.blurTargetItem?.radius ?? 0
     }
 
@@ -287,7 +287,7 @@ PanelWindow {
                 id: dockVisualBackground
                 anchors.fill: parent
                 visible: DockService.showBackground && dockRoot.isPanelStyle
-                color: Appearance.applyAlpha(Appearance.colors.colSurfaceContainer, 0.94)
+                color: M3Tokens.material.surfaceColor(M3Tokens.color.m3surfaceContainer, DockService.opacity, DockService.blurEnabled)
                 border.width: 1
                 border.color: Appearance.colors.colOutlineVariant
                 radius: Appearance.rounding.large
@@ -304,6 +304,7 @@ PanelWindow {
                 visible: DockService.showBackground && dockRoot.isFloatStyle
                 dockHeight: dockRoot.dockHeight
                 vertical: dockRoot.isVertical
+                surfaceOpacityOverride: DockService.opacity
                 nativeBlurActive: DockService.blurEnabled
             }
 

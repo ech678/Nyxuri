@@ -27,15 +27,11 @@ Item {
     property bool blurEnabled: true
     property bool shadowEnabled: true
     property int elevationLevel: 1
-    property string materialMode: "tonal"
+    property string materialMode: M3Tokens.material.mode
     property Component backdropLayer: null
 
-    readonly property real resolvedOpacity: {
-        const cfg = PersonalizationConfig.sidebarOpacity >= 0
-            ? PersonalizationConfig.sidebarOpacity
-            : PersonalizationConfig.shellBackgroundOpacity;
-        return Math.max(0, Math.min(1, cfg));
-    }
+    readonly property real resolvedOpacity: M3Tokens.material.surfaceAlpha(PersonalizationConfig.sidebarOpacity, root.blurEnabled)
+    readonly property bool shouldBlur: M3Tokens.material.shouldBlur(PersonalizationConfig.sidebarOpacity, root.blurEnabled)
 
     property color surfaceColor: Qt.alpha(M3Tokens.color.m3surfaceContainerLow, root.resolvedOpacity)
     property color borderColor: Qt.alpha(M3Tokens.color.m3outlineVariant, 0.55)
@@ -92,30 +88,13 @@ Item {
         readonly property real radius: root.islandRadius
 
         anchors.fill: parent
-        opacity: (root.blurEnabled && root.active && root.width > 0 && root.height > 0 && root.localEffects >= 0.98) ? 1 : 0
+        opacity: (root.shouldBlur && root.active && root.width > 0 && root.height > 0 && root.localEffects >= 0.98) ? 1 : 0
     }
 
-    M3.Elevation {
-        anchors.fill: surface
-        level: root.shadowEnabled ? root.elevationLevel : 0
-        radius: surface.radius
-        opacity: surface.opacity
-    }
-
-    M3.Surface {
-        id: surface
+    Item {
+        id: animHost
 
         anchors.fill: parent
-        radius: root.islandRadius
-        antialiasing: true
-        tonalElevation: 1
-        surfaceColor: root.surfaceColor
-        animateRadius: false
-        animateColor: M3Motion.activeFor(root)
-        colorAnimSpeed: M3Motion.fast
-        border.width: root.borderWidth
-        border.color: root.borderWidth > 0 ? root.borderColor : "transparent"
-        clip: root.clipContent
         opacity: root.localEffects
         scale: root.animScale
         transformOrigin: root.originEdge === "left" ? Item.TopLeft : (root.originEdge === "right" ? Item.TopRight : Item.Top)
@@ -124,20 +103,42 @@ Item {
             y: root.animTranslateY
         }
 
-        Loader {
-            id: backdropLoader
-            anchors.fill: parent
-            active: root.backdropLayer !== null
-            sourceComponent: root.backdropLayer
+        M3.Elevation {
+            anchors.fill: surface
+            level: root.shadowEnabled ? root.elevationLevel : 0
+            radius: surface.radius
         }
 
-        Item {
-            id: contentSlot
+        M3.Surface {
+            id: surface
 
-            width: root.uiScale > 0 ? parent.width / root.uiScale : parent.width
-            height: root.uiScale > 0 ? parent.height / root.uiScale : parent.height
-            scale: root.uiScale
-            transformOrigin: Item.TopLeft
+            anchors.fill: parent
+            radius: root.islandRadius
+            antialiasing: true
+            tonalElevation: 1
+            surfaceColor: root.surfaceColor
+            animateRadius: false
+            animateColor: M3Motion.activeFor(root)
+            colorAnimSpeed: M3Motion.fast
+            border.width: root.borderWidth
+            border.color: root.borderWidth > 0 ? root.borderColor : "transparent"
+            clip: root.clipContent
+
+            Loader {
+                id: backdropLoader
+                anchors.fill: parent
+                active: root.backdropLayer !== null
+                sourceComponent: root.backdropLayer
+            }
+
+            Item {
+                id: contentSlot
+
+                width: root.uiScale > 0 ? parent.width / root.uiScale : parent.width
+                height: root.uiScale > 0 ? parent.height / root.uiScale : parent.height
+                scale: root.uiScale
+                transformOrigin: Item.TopLeft
+            }
         }
     }
 }

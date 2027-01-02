@@ -145,7 +145,7 @@ Loader {
         CompositorBlurRegion {
             targetWindow: popupWindow
             backgroundItem: realContent
-            blurEnabled: DockService.blurEnabled && menuReveal.presented
+            blurEnabled: menuReveal.settled && M3Tokens.material.shouldBlur(DockService.opacity, DockService.blurEnabled)
             radius: realContent.radius
         }
 
@@ -175,7 +175,7 @@ Loader {
                 id: realContent
                 anchors.fill: parent
 
-                color: Appearance.colors.colSurfaceContainerHigh
+                color: M3Tokens.material.surfaceColor(M3Tokens.color.m3surfaceContainerHigh, DockService.opacity, DockService.blurEnabled)
                 radius: Appearance.rounding.normal
                 border.width: 1
                 border.color: Appearance.colors.colOutlineVariant

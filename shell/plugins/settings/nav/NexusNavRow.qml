@@ -28,7 +28,11 @@ ConnectedRect {
     implicitHeight: rowContent.implicitHeight + M3Tokens.padding.large * 2
     interactive: true
     pressed: rowPress.pressed
-    surfaceColor: root.active ? M3Tokens.color.m3secondaryContainer : M3Tokens.color.m3surfaceContainerHigh
+    surfaceColor: root.active
+        ? M3Tokens.color.m3secondaryContainer
+        : (M3Tokens.material.globalTranslucent
+            ? Qt.alpha(M3Tokens.color.m3surfaceContainerHigh, 0.58)
+            : M3Tokens.color.m3surfaceContainerHigh)
     uniformRadius: rowPress.pressed ? M3Tokens.shape.largeIncreased : (root.active ? M3Tokens.shape.full : -1)
 
     M3.StateLayer {

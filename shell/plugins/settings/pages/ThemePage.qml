@@ -219,7 +219,7 @@ NexusPageBase {
         Layout.preferredWidth: M3Tokens.dp(288)
         Layout.preferredHeight: M3Tokens.dp(176)
         Layout.fillWidth: true
-        surfaceColor: active ? selectedAccent : M3Tokens.color.m3surfaceContainer
+        surfaceColor: active ? selectedAccent : M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainer, "base")
         radius: cardMouse.pressed ? M3Tokens.shape.medium : M3Tokens.shape.largeIncreased
         scale: cardMouse.pressed ? 0.985 : 1
 

@@ -336,14 +336,13 @@ var SCHEMA = {
     },
 
     effects: {
-        shellBackgroundOpacity: { type: "real", min: 0, max: 1, default: 1.0 },
+        shellMaterialMode: { type: "enum", values: ["solid", "frost", "glass"], default: "frost" },
+        shellBackgroundOpacity: { type: "real", min: 0, max: 1, sentinel: -1, default: -1 },
         shellContentTransparency: { type: "real", min: 0, max: 0.95, default: 0.9 },
         shellCornerRadiusScale: { type: "real", min: 0.0, max: 2.0, default: 1.0 },
         shellDensityScale: { type: "real", min: 0.75, max: 1.25, default: 1.0 },
         shellMotionScheme: { type: "enum", values: ["expressive", "standard"], default: "expressive" },
         shellReducedMotion: { type: "bool", default: false },
-        shellGlobalBorderEnabled: { type: "bool", default: false },
-        shellGlobalBorderOpacity: { type: "real", min: 0, max: 1, default: 0.35 },
         shellBlurEnabled: { type: "bool", default: true },
         shellBlurXray: { type: "bool", default: true }
     },
@@ -371,7 +370,13 @@ var SCHEMA = {
         position: { type: "enum", values: ["top-right", "top-left", "top-center", "bottom-right", "bottom-left", "bottom-center"], default: "top-right" },
         width: { type: "int", min: 280, max: 560, default: 380 },
         opacity: { type: "real", min: 0, max: 1, sentinel: -1, default: -1 },
+        blurEnabled: { type: "bool", default: true },
         timeoutMs: { type: "int", min: 1000, max: 30000, default: 5000 }
+    },
+
+    clipboard: {
+        opacity: { type: "real", min: 0, max: 1, sentinel: -1, default: -1 },
+        blurEnabled: { type: "bool", default: true }
     },
 
     spotlight: {
@@ -500,6 +505,7 @@ var SCHEMA = {
                     iconSize: 40,
                     dockHeight: 68,
                     showBackground: true,
+                    opacity: -1,
                     blurEnabled: true,
                     edgeMargin: 8,
                     enableDragReorder: true,

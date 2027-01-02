@@ -23,12 +23,12 @@ Wayland 沙箱禁止客户端读取背后其他窗口像素，因此桌面光学
 
 | 职责 | 唯一所有者 | 契约细节与 Why |
 | --- | --- | --- |
-| **背景模糊像素** | 合成器（Umbriel / Niri） | 负责对底层活窗口或缓存壁纸运行 Dual-Kawase 金字塔模糊。Umbriel 有效模糊半径为 $2^{\text{passes}+1}\times\text{radius}$；当前 `passes=3, radius=4` 对应 **64 px**，恰好落在 Android 17 系统毛玻璃甜点区（64–80 px，远低于 150 px GPU 红线），配合微噪点（`~0.012` 去 8-bit 断层）与适度提鲜（防发灰）。 |
+| **背景模糊像素** | 合成器（Umbriel / Niri） | 负责对底层活窗口或缓存壁纸运行 Dual-Kawase 金字塔模糊。Umbriel 有效模糊半径为 $2^{\text{passes}+1}\times\text{radius}$；当前 `passes=3, radius=4` 对应 **64 px**，恰好落在 Android 17 系统毛玻璃甜点区（64–80 px，远低于 150 px GPU 红线），配合适中微噪点（`~0.005` 去 8-bit 断层）与适度提鲜（防发灰）。 |
 | **模糊裁剪边界** | Shell 通过 `ext-background-effect-v1` 报备 | **协议路优于规则阈值路**：Umbriel 开启 `client_requests = true`（仅对存在空 region 怪癖的 GTK 4 应用规则设 `blur_client_requests = false`），Shell 侧 `CompositorBlurRegion` 统一接管 Umbriel 与 Niri，消除 `blur_ignore_alpha = 0.4` 动画淡入闪现，并保证 Shell 内总开关与逐表面开关 100% 生效。报备区做 `1px` 内缩与圆角下取整补偿，防止整数 `wl_region` 漏出毛边。 |
 | **缓存 vs 活体** | 按表面空间位置分流 | 贴壁纸表面（**Bar**）走 `optimized / xray = true`（共享半分辨率壁纸缓存，极省 GPU）；覆盖活窗口的浮层（**Sidebars / Spotlight / Clipboard / Notifications / Dock / Session**）走 `optimized / xray = false`（实时模糊背后活窗口，避免 X 光穿帮）。 |
 | **表面材质与前景** | Nyxuri Shell（Qt 6 RHI） | 绘制带 Material You 动态色相的半透染霜底板、1px 光学内边与锐利文字（**文字与内容绝不套 `layer.enabled: true` 进离屏 FBO**）；无模糊环境自动升格实色。 |
 | **宏观空间动效** | 合成器 | 独占窗口开合/移动/缩放/最小化、工作区滑动、Overview 缩放与聚焦透明度过渡。保留现有 Umbriel/Niri 克制弹簧手感。 |
-| **微观面板动效** | Nyxuri Shell（`M3Motion`） | 独占 Layer-Shell 面板生长/收起（`M3RevealContainer`）、圆角形变与状态层涟漪。**Umbriel 必须保持 `[animation.layers] enabled = false`**，禁止合成器与 Shell 对同一图层叠放双动画。 |
+| **微观面板动效** | Nyxuri Shell（`M3Motion`） | 独占 Layer-Shell 面板生长/收起（`M3RevealContainer`）、圆角形变与状态层涟漪。Umbriel 当前恢复 `[animation.layers] enabled = true`（保留 `a9191af9` 既有图层动效手感）。 |
 
 - **防双重透明叠加**：终端（如 Kitty 自带 `background_opacity`）在合成器规则中设 `opacity = 1.0`，由终端自己控制背景透明并保持文字 100% 锐利，禁止与合成器全局 `0.90/0.85` 相乘导致字迹发虚。
 

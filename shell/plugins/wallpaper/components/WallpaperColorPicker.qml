@@ -62,13 +62,14 @@ Item {
         Rectangle {
             id: background
             anchors.fill: parent
-            color: BlurService.backgroundColor(Appearance.m3colors.m3surfaceContainerLow)
+            color: M3Tokens.material.surfaceColor(Appearance.m3colors.m3surfaceContainerLow, -1, true)
             border.width: 1
             border.color: Appearance.colors.colOutlineVariant
         }
         CompositorBlurRegion {
             targetWindow: window
             backgroundItem: background
+            blurEnabled: M3Tokens.material.globalShouldBlur
         }
         FocusScope {
             anchors.fill: parent

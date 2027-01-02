@@ -594,7 +594,7 @@ PanelWindow {
         id: blurRegion
         targetWindow: root
         backgroundItem: panelBlurAnchor
-        blurEnabled: root.visible && panelReveal.settled && PersonalizationConfig.spotlightBlurEnabled
+        blurEnabled: root.visible && panelReveal.settled && M3Tokens.material.shouldBlur(PersonalizationConfig.clipboardOpacity, PersonalizationConfig.clipboardBlurEnabled)
     }
 
     // Soft scrim + click outside to close
@@ -663,7 +663,7 @@ PanelWindow {
             anchors.fill: parent
             radius: M3Tokens.shape.extraLarge
             antialiasing: true
-            color: Qt.alpha(M3Tokens.color.m3surface, PersonalizationConfig.spotlightOpacity >= 0 ? PersonalizationConfig.spotlightOpacity : PersonalizationConfig.shellBackgroundOpacity)
+            color: M3Tokens.material.surfaceColor(M3Tokens.color.m3surface, PersonalizationConfig.clipboardOpacity, PersonalizationConfig.clipboardBlurEnabled)
             border.width: 1
             border.color: M3Tokens.color.m3outlineVariant
             clip: true

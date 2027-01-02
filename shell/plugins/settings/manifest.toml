@@ -347,7 +347,7 @@ route = "theme"
 title = "Shape and surfaces"
 context = "ThemePage"
 icon = "rounded_corner"
-aliases = ["corner radius", "roundness", "border", "contrast"]
+aliases = ["corner radius", "roundness", "contrast"]
 
 [[settings]]
 id = "theme.section.profile"
@@ -363,7 +363,7 @@ route = "theme"
 title = "Transparency and blur"
 context = "ThemePage"
 icon = "blur_on"
-aliases = ["effects.section.background", "general.effects.section.background", "effects", "general.effects"]
+aliases = ["effects.section.background", "general.effects.section.background", "effects", "general.effects", "blur", "opacity"]
 
 [[actions]]
 id = "nyxuri:shortcut-map:open"

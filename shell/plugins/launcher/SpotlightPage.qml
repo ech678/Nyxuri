@@ -243,8 +243,8 @@ NexusPageBase {
                 text: I18n.tr("Follow theme opacity")
                 checked: PersonalizationConfig.spotlightOpacity < 0
                 modified: PersonalizationConfig.spotlightOpacity >= 0
-                onToggled: checked => PersonalizationConfig.setSpotlightOpacity(checked ? -1 : PersonalizationConfig.shellBackgroundOpacity)
-                onResetRequested: PersonalizationConfig.setSpotlightOpacity(-1)
+                onToggled: checked => PersonalizationConfig.setSpotlightOpacity(checked ? -1 : M3Tokens.material.globalSurfaceAlpha, true)
+                onResetRequested: PersonalizationConfig.setSpotlightOpacity(-1, true)
             }
 
             PreferenceSlider {
@@ -257,8 +257,9 @@ NexusPageBase {
                 to: 100
                 stepSize: 5
                 modified: PersonalizationConfig.spotlightOpacity >= 0
-                onMoved: value => PersonalizationConfig.setSpotlightOpacity(Math.round(value) / 100)
-                onResetRequested: PersonalizationConfig.setSpotlightOpacity(-1)
+                onMoved: value => PersonalizationConfig.setSpotlightOpacity(Math.round(value) / 100, false)
+                onCommitted: value => PersonalizationConfig.setSpotlightOpacity(Math.round(value) / 100, true)
+                onResetRequested: PersonalizationConfig.setSpotlightOpacity(-1, true)
             }
 
             PreferenceToggle {

@@ -3,11 +3,13 @@
 var root = null;
 var BarDefaults = null;
 var Appearance = null;
+var M3Tokens = null;
 
-function bind(host, barDefaults, appearance) {
+function bind(host, barDefaults, appearance, m3Tokens) {
     root = host;
     BarDefaults = barDefaults;
     Appearance = appearance;
+    M3Tokens = m3Tokens || null;
 }
 
 function resolvedBarThickness(axes) {
@@ -56,9 +58,19 @@ function resolvedColorSpec(name, fallbackColor) {
     return fallbackColor;
 }
 
+function resolvedBarOpacity(axes) {
+    const a = axes || root.barAxes;
+    const raw = typeof a.backgroundOpacity === "number" ? a.backgroundOpacity : BarDefaults.DEFAULTS.backgroundOpacity;
+    if (M3Tokens && M3Tokens.material)
+        return M3Tokens.material.surfaceAlpha(raw, a.blurEnabled === true);
+    if (raw < 0)
+        return 1.0;
+    return Math.max(0, Math.min(1, raw));
+}
+
 function resolvedBarSurfaceColor(baseColor, axes) {
     const a = axes || root.barAxes;
-    const opacity = typeof a.backgroundOpacity === "number" ? Math.max(0, Math.min(1, a.backgroundOpacity)) : BarDefaults.DEFAULTS.backgroundOpacity;
+    const opacity = resolvedBarOpacity(a);
     if (opacity <= 0 || String(a.surfaceColor || "") === "transparent")
         return "transparent";
     const resolved = resolvedColorSpec(a.surfaceColor, Appearance.colors.colLayer0Base || baseColor);

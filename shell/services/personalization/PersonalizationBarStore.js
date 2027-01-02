@@ -195,11 +195,11 @@ function canonicalZone(zone) {
     return "left";
 }
 
-function withBarConfigs(mutator) {
-    return withBarConfig(selectedBaseBarConfig().id, mutator);
+function withBarConfigs(mutator, persist) {
+    return withBarConfig(selectedBaseBarConfig().id, mutator, persist);
 }
 
-function withBarConfig(barId, mutator) {
+function withBarConfig(barId, mutator, persist) {
     const next = JSON.parse(JSON.stringify(Array.isArray(root.barConfigs) && root.barConfigs.length > 0 ? root.barConfigs : [selectedBaseBarConfig()]));
     let index = -1;
     for (let i = 0; i < next.length; i += 1) {
@@ -213,7 +213,12 @@ function withBarConfig(barId, mutator) {
     const changed = mutator(next[index], next);
     if (changed) {
         root.barConfigs = next;
-        root.save();
+        if (persist !== false) {
+            root._hasUnpersistedPreview = false;
+            root.save();
+        } else {
+            root._hasUnpersistedPreview = true;
+        }
     }
     return changed;
 }

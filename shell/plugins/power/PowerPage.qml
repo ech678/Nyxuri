@@ -193,7 +193,9 @@ NexusPageBase {
                         Layout.fillWidth: true
                         implicitHeight: rowLayout.implicitHeight + M3Tokens.padding.medium * 2
                         opacity: isDraggingMe ? 0.55 : 1.0
-                        surfaceColor: (root.dropTargetIndex === index && root.dragIndex !== -1 && root.dragIndex !== index) ? M3Tokens.color.m3secondaryContainer : M3Tokens.color.m3surfaceContainer
+                        surfaceColor: (root.dropTargetIndex === index && root.dragIndex !== -1 && root.dragIndex !== index)
+                            ? M3Tokens.color.m3secondaryContainer
+                            : M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainer, "base")
 
                         M3.StateLayer {
                             id: rowState

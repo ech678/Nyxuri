@@ -29,7 +29,9 @@ M3.Surface {
     }
 
     implicitHeight: M3Tokens.dp(52)
-    surfaceColor: M3Tokens.color.m3surfaceContainerLowest
+    surfaceColor: M3Tokens.material.globalTranslucent
+        ? Qt.alpha(M3Tokens.color.m3surfaceContainerLowest, 0.78)
+        : M3Tokens.color.m3surfaceContainerLowest
     radius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
     animateRadius: false
 

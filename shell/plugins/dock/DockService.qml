@@ -24,6 +24,7 @@ Singleton {
     readonly property int iconSize: root._options.iconSize
     readonly property int dockHeight: root._options.dockHeight
     readonly property bool showBackground: root._options.showBackground
+    readonly property real opacity: root._options.opacity
     readonly property bool blurEnabled: root._options.blurEnabled
     readonly property int edgeMargin: root._options.edgeMargin
     readonly property bool enableDragReorder: root._options.enableDragReorder
@@ -290,17 +291,31 @@ Singleton {
         return ApplicationService.launchApplicationAction(desktopId, actionId);
     }
 
-    function setOption(name, value) {
+    property bool _hasUnpersistedPreview: false
+
+    function setOption(name, value, persist) {
         const normalized = DockModel.option(name, value);
         if (!root.ready || normalized === undefined)
             return false;
-        if (root._options[name] === normalized)
+        const commit = persist !== false;
+        if (root._options[name] === normalized) {
+            if (commit && root._hasUnpersistedPreview) {
+                root._hasUnpersistedPreview = false;
+                root.save();
+            }
             return true;
+        }
         const next = Object.assign({}, root._options);
         next[name] = normalized;
         root._options = next;
-        root.rebuild();
-        root.save();
+        if (name !== "opacity")
+            root.rebuild();
+        if (commit) {
+            root._hasUnpersistedPreview = false;
+            root.save();
+        } else {
+            root._hasUnpersistedPreview = true;
+        }
         return true;
     }
 

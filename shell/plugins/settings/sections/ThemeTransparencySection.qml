@@ -14,7 +14,7 @@ ColumnLayout {
     id: root
 
     readonly property bool effectsSetupNeeded: CompositorDriver.hasConfigFeature("effects") && CompositorDriver.configState("effects") !== "ready" && (CompositorDriver.configState("effects") !== "loading" || CompositorDriver.configFeatureError.length > 0)
-    readonly property bool anyModified: Math.abs(PersonalizationConfig.shellBackgroundOpacity - 1.0) > 0.005
+    readonly property bool anyModified: PersonalizationConfig.shellBackgroundOpacity >= 0
         || !PersonalizationConfig.shellBlurEnabled
         || !PersonalizationConfig.shellBlurXray
 
@@ -26,7 +26,8 @@ ColumnLayout {
         showReset: root.anyModified
         resetText: I18n.tr("Reset to default")
         onResetRequested: {
-            PersonalizationConfig.setShellBackgroundOpacity(1.0, true);
+            ThemeService.setMaterialMode("frost");
+            PersonalizationConfig.setShellBackgroundOpacity(-1, true);
             PersonalizationConfig.setShellBlurEnabled(true);
             PersonalizationConfig.setShellBlurXray(true);
         }
@@ -57,37 +58,50 @@ ColumnLayout {
     }
 
     PreferenceGroup {
-        PreferenceSlider {
-            id: opacitySlider
+        PreferenceToggle {
+            id: blurToggle
 
-            icon: "opacity"
-            label: I18n.tr("Background opacity")
-            valueLabel: Math.round(PersonalizationConfig.shellBackgroundOpacity * 100) + " %"
-            value: PersonalizationConfig.shellBackgroundOpacity * 100
-            from: 0
-            to: 100
-            stepSize: 1
-            modified: Math.abs(PersonalizationConfig.shellBackgroundOpacity - 1.0) > 0.005
-            onMoved: value => PersonalizationConfig.setShellBackgroundOpacity(value / 100, false)
-            onCommitted: value => PersonalizationConfig.setShellBackgroundOpacity(value / 100, true)
-            onResetRequested: PersonalizationConfig.setShellBackgroundOpacity(1.0, true)
+            visible: CompositorDriver.supportsBlurRegions
+            icon: "blur_on"
+            text: I18n.tr("Background blur")
+            subtext: BlurService.available
+                ? I18n.tr("Applies to Shell panels and windows; strength and master switch live in the compositor")
+                : I18n.tr("Unavailable on the current compositor")
+            enabled: BlurService.available
+            checked: PersonalizationConfig.shellBlurEnabled
+            modified: !PersonalizationConfig.shellBlurEnabled
+            onToggled: checked => PersonalizationConfig.setShellBlurEnabled(checked)
+            onResetRequested: PersonalizationConfig.setShellBlurEnabled(true)
 
             SettingsSearchAnchor {
-                target: opacitySlider
+                target: blurToggle
                 anchorId: "theme.section.transparency-and-blur"
             }
         }
 
         PreferenceToggle {
-            visible: CompositorDriver.supportsBlurRegions
-            icon: "blur_on"
-            text: I18n.tr("Background blur")
-            subtext: BlurService.available ? "" : I18n.tr("Unavailable on the current compositor")
-            enabled: BlurService.available
-            checked: PersonalizationConfig.shellBlurEnabled
-            modified: !PersonalizationConfig.shellBlurEnabled
-            onToggled: PersonalizationConfig.setShellBlurEnabled(checked)
-            onResetRequested: PersonalizationConfig.setShellBlurEnabled(true)
+            icon: "opacity"
+            text: I18n.tr("Follow default opacity")
+            subtext: I18n.tr("Matches background blur automatically; turn off to set manually")
+            checked: PersonalizationConfig.shellBackgroundOpacity < 0
+            modified: PersonalizationConfig.shellBackgroundOpacity >= 0
+            onToggled: checked => PersonalizationConfig.setShellBackgroundOpacity(checked ? -1 : M3Tokens.material.defaultAlpha, true)
+            onResetRequested: PersonalizationConfig.setShellBackgroundOpacity(-1, true)
+        }
+
+        PreferenceSlider {
+            visible: PersonalizationConfig.shellBackgroundOpacity >= 0
+            icon: "tonality"
+            label: I18n.tr("Background opacity")
+            valueLabel: Math.round(Math.max(0, PersonalizationConfig.shellBackgroundOpacity) * 100) + " %"
+            value: Math.round(Math.max(0, PersonalizationConfig.shellBackgroundOpacity) * 100)
+            from: 0
+            to: 100
+            stepSize: 1
+            modified: PersonalizationConfig.shellBackgroundOpacity >= 0
+            onMoved: value => PersonalizationConfig.setShellBackgroundOpacity(value / 100, false)
+            onCommitted: value => PersonalizationConfig.setShellBackgroundOpacity(value / 100, true)
+            onResetRequested: PersonalizationConfig.setShellBackgroundOpacity(-1, true)
         }
 
         PreferenceToggle {
@@ -98,7 +112,7 @@ ColumnLayout {
             enabled: BlurService.available && BlurService.effectsIntegrationReady
             checked: PersonalizationConfig.shellBlurXray
             modified: !PersonalizationConfig.shellBlurXray
-            onToggled: PersonalizationConfig.setShellBlurXray(checked)
+            onToggled: checked => PersonalizationConfig.setShellBlurXray(checked)
             onResetRequested: PersonalizationConfig.setShellBlurXray(true)
         }
     }

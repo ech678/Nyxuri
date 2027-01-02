@@ -24,7 +24,7 @@ Singleton {
 
     readonly property bool _modulesBound: {
         PersonalizationBar.bind(root, BarDefaults, BarWidgetDefaults, ConfigService, FontService, Paths, SidebarPolicy);
-        PersonalizationBarStyle.bind(root, BarDefaults, Appearance);
+        PersonalizationBarStyle.bind(root, BarDefaults, Appearance, M3Tokens);
         PersonalizationLifecycle.bind(root, ConfigService);
         return true;
     }
@@ -303,14 +303,13 @@ Singleton {
     readonly property string fontRenderType: FontService.configuredRenderType
     readonly property string fontHinting: FontService.configuredHinting
     readonly property string fontUiWeight: FontService.configuredUiWeight
-    property real shellBackgroundOpacity: 1
+    property string shellMaterialMode: "frost"
+    property real shellBackgroundOpacity: -1
     property real shellContentTransparency: 0.9
     property real shellCornerRadiusScale: 1.0
     property real shellDensityScale: 1.0
     property string shellMotionScheme: "expressive"
     property bool shellReducedMotion: false
-    property bool shellGlobalBorderEnabled: false
-    property real shellGlobalBorderOpacity: 0.35
     property bool shellBlurEnabled: true
     property bool shellBlurXray: true
     property bool keepSidebarsLoaded: false
@@ -326,7 +325,10 @@ Singleton {
     property string notificationPosition: "top-right"
     property int notificationWidth: 380
     property real notificationOpacity: -1
+    property bool notificationBlurEnabled: true
     property int notificationTimeoutMs: 5000
+    property real clipboardOpacity: -1
+    property bool clipboardBlurEnabled: true
     property real spotlightOpacity: -1
     property bool spotlightBlurEnabled: true
     property int spotlightGridColumns: 5
@@ -399,13 +401,16 @@ Singleton {
     function setValue(propertyName, value, persist) {
         const commit = persist !== false;
         if (root[propertyName] === value) {
-            if (commit && root._hasUnpersistedPreview)
+            if (commit && root._hasUnpersistedPreview) {
+                root._hasUnpersistedPreview = false;
                 root.save();
+            }
             return;
         }
 
         root[propertyName] = value;
         if (commit) {
+            root._hasUnpersistedPreview = false;
             root.save();
         } else {
             root._hasUnpersistedPreview = true;
@@ -758,8 +763,14 @@ Singleton {
         return true;
     }
 
+    function setShellMaterialMode(value) {
+        const next = (value === "solid" || value === "glass") ? value : "frost";
+        setValue("shellMaterialMode", next);
+    }
+
     function setShellBackgroundOpacity(value, persist) {
-        setValue("shellBackgroundOpacity", normalizedBoundedReal(value, 1, 0, 1), persist);
+        const num = Number(value);
+        setValue("shellBackgroundOpacity", !isFinite(num) || num < 0 ? -1 : normalizedBoundedReal(num, 1, 0, 1), persist);
     }
 
     function setShellContentTransparency(value, persist) {
@@ -780,14 +791,6 @@ Singleton {
 
     function setShellReducedMotion(value) {
         setValue("shellReducedMotion", !!value);
-    }
-
-    function setShellGlobalBorderEnabled(value) {
-        setValue("shellGlobalBorderEnabled", !!value);
-    }
-
-    function setShellGlobalBorderOpacity(value, persist) {
-        setValue("shellGlobalBorderOpacity", normalizedBoundedReal(value, 0.35, 0, 1), persist);
     }
 
     function setShellBlurEnabled(value) {
@@ -814,9 +817,9 @@ Singleton {
         setValue("quickSettingsHeightMode", value === "full" ? "full" : "auto");
     }
 
-    function setSidebarOpacity(value) {
+    function setSidebarOpacity(value, persist) {
         const num = Number(value);
-        setValue("sidebarOpacity", !isFinite(num) || num < 0 ? -1 : normalizedBoundedReal(num, 1, 0, 1));
+        setValue("sidebarOpacity", !isFinite(num) || num < 0 ? -1 : normalizedBoundedReal(num, 1, 0, 1), persist);
     }
 
     function setSidebarBlurEnabled(value) {
@@ -840,18 +843,31 @@ Singleton {
         setValue("notificationWidth", normalizedBoundedInt(value, 380, 280, 560));
     }
 
-    function setNotificationOpacity(value) {
+    function setNotificationOpacity(value, persist) {
         const num = Number(value);
-        setValue("notificationOpacity", !isFinite(num) || num < 0 ? -1 : normalizedBoundedReal(num, 1, 0, 1));
+        setValue("notificationOpacity", !isFinite(num) || num < 0 ? -1 : normalizedBoundedReal(num, 1, 0, 1), persist);
+    }
+
+    function setNotificationBlurEnabled(value) {
+        setValue("notificationBlurEnabled", value !== false);
     }
 
     function setNotificationTimeoutMs(value) {
         setValue("notificationTimeoutMs", normalizedBoundedInt(value, 5000, 1000, 30000));
     }
 
-    function setSpotlightOpacity(value) {
+    function setClipboardOpacity(value, persist) {
         const num = Number(value);
-        setValue("spotlightOpacity", !isFinite(num) || num < 0 ? -1 : normalizedBoundedReal(num, 1, 0, 1));
+        setValue("clipboardOpacity", !isFinite(num) || num < 0 ? -1 : normalizedBoundedReal(num, 1, 0, 1), persist);
+    }
+
+    function setClipboardBlurEnabled(value) {
+        setValue("clipboardBlurEnabled", value !== false);
+    }
+
+    function setSpotlightOpacity(value, persist) {
+        const num = Number(value);
+        setValue("spotlightOpacity", !isFinite(num) || num < 0 ? -1 : normalizedBoundedReal(num, 1, 0, 1), persist);
     }
 
     function setSpotlightBlurEnabled(value) {
@@ -920,7 +936,7 @@ Singleton {
     // Orthogonal Noctalia v5 axis writer: writes to the selected bar's base
     // axes, OR to monitorOverrides[selectedMonitorMatch].axes when editing a
     // per-monitor override.
-    function setBarAxis(key, value) {
+    function setBarAxis(key, value, persist) {
         const match = typeof root.selectedMonitorMatch === "string" ? root.selectedMonitorMatch : "";
         return PersonalizationBar.withBarConfigs(config => {
             if (match !== "") {
@@ -934,7 +950,7 @@ Singleton {
                 return false;
             config.axes[key] = value;
             return true;
-        });
+        }, persist);
     }
 
     function resetBarAxis(key) {
@@ -1079,9 +1095,15 @@ Singleton {
         setBarAxis("splitSections", value === true);
     }
 
-    function setBarBackgroundOpacity(value) {
+    function setBarBackgroundOpacity(value, persist) {
         const numeric = Number(value);
-        setBarAxis("backgroundOpacity", isFinite(numeric) ? Math.max(0, Math.min(1, Math.round(numeric * 100) / 100)) : BarDefaults.DEFAULTS.backgroundOpacity);
+        const next = !isFinite(numeric) || numeric < 0 ? -1 : Math.max(0, Math.min(1, Math.round(numeric * 100) / 100));
+        const changed = setBarAxis("backgroundOpacity", next, persist);
+        if (!changed && persist !== false && root._hasUnpersistedPreview) {
+            root._hasUnpersistedPreview = false;
+            root.save();
+        }
+        return changed;
     }
 
     function setBarSurfaceColor(value) {

@@ -8,8 +8,8 @@
 ### United Design & Blur 熵减（[desktop-design](llms-wiki/desktop-design.md) / [design-system](llms-wiki/shell/design-system.md)）
 - 红线：保留全部真实用户掌控权（全局默认 + 逐表面覆写），只砍死旋钮与双轨分裂；`Glass` 挂起只留接缝；RAM 审计放压轴
 - [x] Stage 0：高熵设计契约落盘（`desktop-design.md`、`design-system.md`、`delayed-decisions.md`、本表）
-- [x] Stage 1：统一 21 处 Layer 命名空间与浮窗标题 + 关 Umbriel `layers` 双动画 + 打通 Umbriel `ext-background-effect-v1` + `CompositorBlurRegion` `1px` 内缩 + Kitty 防双透明
-- [ ] Stage 2：落地 `M3Tokens.material`（`Solid | Frost` Android 17 动态染霜）+ 两层全局/逐表面 Blur 与不透明度掌控矩阵 + 删除死旋钮 `shellGlobalBorder*`
+- [x] Stage 1：统一 21 处 Layer 命名空间与浮窗标题 + 打通 Umbriel `ext-background-effect-v1` + `CompositorBlurRegion` `1px` 内缩（Umbriel `[animation.layers]` 维持 `enabled = true`、不加 Kitty 规则）
+- [x] Stage 2：落地 `M3Tokens.material`（`Solid | Frost` Android 17 动态染霜）+ 两层全局/逐表面 Blur 与不透明度掌控矩阵 + 删除死旋钮 `shellGlobalBorder*`
 - [ ] Stage 3：清零 `Appearance.colors`（577）、`rounding`（38）、`spacing`（24）、幽灵 `shellContentTransparency`、锁屏主题化、文字原语合一与主题管线三件套
 - [ ] Stage 4：全桌面收口（Fontconfig 单真相、GTK 3/4 CSS M3E 纠偏、明暗成对图标与光标同步、Kitty/Zed/Fcitx5 对齐、`doctor` 设计体检）
 - [ ] Stage 5（压轴）：Nyxuri Shell 实机 RAM 与性能深度审计（隐藏侧栏/天气对象树与隐藏 FBO 回收、`keepLoaded` 语义与回归门禁）

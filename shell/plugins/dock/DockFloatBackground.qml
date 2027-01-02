@@ -11,10 +11,11 @@ Rectangle {
 
     property real dockHeight: 68
     property bool vertical: false
+    property real surfaceOpacityOverride: -1
     property bool nativeBlurActive: false
 
     radius: Math.min(Math.round(dockHeight * 0.36), 24)
-    color: Appearance.applyAlpha(Appearance.colors.colLayer0Base, nativeBlurActive ? 0.56 : 0.82)
+    color: M3Tokens.material.surfaceColor(Appearance.colors.colLayer0Base, root.surfaceOpacityOverride, root.nativeBlurActive)
     border.width: 1
     border.color: Appearance.applyAlpha(Appearance.colors.colOnSurface, 0.14)
 
@@ -38,12 +39,14 @@ Rectangle {
     }
 
     StyledRectangularShadow {
+        z: -1
         target: root
         visible: root.visible
     }
 
-    // Crisp specular top/inner rim for floating glass shelf depth
+    // Crisp specular top/inner rim for frosted floating shelf depth
     Rectangle {
+        visible: root.border.width > 0
         anchors {
             top: parent.top
             left: parent.left

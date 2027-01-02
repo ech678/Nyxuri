@@ -4,13 +4,13 @@ import qs.commons
 import qs.services
 
 QtObject {
-    readonly property real effectiveOpacity: PersonalizationConfig.spotlightOpacity >= 0 ? PersonalizationConfig.spotlightOpacity : PersonalizationConfig.shellBackgroundOpacity
+    readonly property real effectiveOpacity: M3Tokens.material.surfaceAlpha(PersonalizationConfig.spotlightOpacity, PersonalizationConfig.spotlightBlurEnabled)
     readonly property color surfaceColor: Qt.alpha(M3Tokens.color.m3surface, effectiveOpacity)
     readonly property color panelColor: Qt.alpha(M3Tokens.color.m3surface, effectiveOpacity)
     readonly property color cardSurfaceColor: M3Tokens.color.m3surfaceContainerLow
     readonly property color selectedColor: M3Tokens.color.m3secondaryContainer
     readonly property color selectedContentColor: M3Tokens.color.m3onSecondaryContainer
-    readonly property color hoverColor: Qt.alpha(M3Tokens.color.m3surfaceContainerHighest, Math.max(0.30, PersonalizationConfig.shellBackgroundOpacity))
+    readonly property color hoverColor: Qt.alpha(M3Tokens.color.m3surfaceContainerHighest, Math.max(0.30, effectiveOpacity))
     readonly property color shadowColor: Qt.alpha(M3Tokens.color.m3shadow, Appearance.m3colors.darkmode ? 0.34 : 0.20)
 
     readonly property int canvasWidth: 1100

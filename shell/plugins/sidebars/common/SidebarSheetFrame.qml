@@ -32,10 +32,8 @@ Item {
     readonly property alias surfaceItem: sheetSurface
     readonly property alias blurItem: blurGeometryAnchor
 
-    readonly property real resolvedOpacity: {
-        const cfg = PersonalizationConfig.sidebarOpacity >= 0 ? PersonalizationConfig.sidebarOpacity : PersonalizationConfig.shellBackgroundOpacity;
-        return Math.max(0, Math.min(1, cfg));
-    }
+    readonly property real resolvedOpacity: M3Tokens.material.surfaceAlpha(PersonalizationConfig.sidebarOpacity, root.blurEnabled)
+    readonly property bool shouldBlur: M3Tokens.material.shouldBlur(PersonalizationConfig.sidebarOpacity, root.blurEnabled)
     readonly property color resolvedSurfaceColor: Qt.alpha(M3Tokens.color.m3surfaceContainerLow, root.resolvedOpacity)
 
     readonly property real localEffects: Math.max(0, Math.min(1, root.effectsProgress))
@@ -77,31 +75,13 @@ Item {
         readonly property real radius: root.sheetRadius
 
         anchors.fill: parent
-        opacity: (root.framed && root.blurEnabled && root.active && root.width > 0 && root.height > 0 && root.localEffects >= 0.98) ? 1 : 0
+        opacity: (root.framed && root.shouldBlur && root.active && root.width > 0 && root.height > 0 && root.localEffects >= 0.98) ? 1 : 0
     }
 
-    M3.Elevation {
-        anchors.fill: sheetSurface
-        visible: root.framed && root.shadowEnabled
-        level: (root.framed && root.shadowEnabled) ? root.elevationLevel : 0
-        radius: sheetSurface.radius
-        opacity: sheetSurface.opacity
-    }
-
-    M3.Surface {
-        id: sheetSurface
+    Item {
+        id: animHost
 
         anchors.fill: parent
-        radius: root.framed ? root.sheetRadius : 0
-        antialiasing: true
-        tonalElevation: root.framed ? 1 : 0
-        surfaceColor: root.framed ? root.resolvedSurfaceColor : "transparent"
-        animateRadius: false
-        animateColor: M3Motion.activeFor(root)
-        colorAnimSpeed: M3Motion.fast
-        border.width: 0
-        border.color: "transparent"
-        clip: root.clipContent
         opacity: root.localEffects
         scale: root.animScale
         transformOrigin: root.originEdge === "left" ? Item.TopLeft : (root.originEdge === "right" ? Item.TopRight : Item.Top)
@@ -110,16 +90,39 @@ Item {
             y: root.animTranslateY
         }
 
-        Item {
-            id: contentSlot
+        M3.Elevation {
+            anchors.fill: sheetSurface
+            visible: root.framed && root.shadowEnabled
+            level: (root.framed && root.shadowEnabled) ? root.elevationLevel : 0
+            radius: sheetSurface.radius
+        }
 
-            readonly property real pad: root.contentPadding
-            x: pad
-            y: pad
-            width: Math.max(0, (parent.width - pad * 2) / (root.uiScale > 0 ? root.uiScale : 1))
-            height: Math.max(0, (parent.height - pad * 2) / (root.uiScale > 0 ? root.uiScale : 1))
-            scale: root.uiScale
-            transformOrigin: Item.TopLeft
+        M3.Surface {
+            id: sheetSurface
+
+            anchors.fill: parent
+            radius: root.framed ? root.sheetRadius : 0
+            antialiasing: true
+            tonalElevation: root.framed ? 1 : 0
+            surfaceColor: root.framed ? root.resolvedSurfaceColor : "transparent"
+            animateRadius: false
+            animateColor: M3Motion.activeFor(root)
+            colorAnimSpeed: M3Motion.fast
+            border.width: 0
+            border.color: "transparent"
+            clip: root.clipContent
+
+            Item {
+                id: contentSlot
+
+                readonly property real pad: root.contentPadding
+                x: pad
+                y: pad
+                width: Math.max(0, (parent.width - pad * 2) / (root.uiScale > 0 ? root.uiScale : 1))
+                height: Math.max(0, (parent.height - pad * 2) / (root.uiScale > 0 ? root.uiScale : 1))
+                scale: root.uiScale
+                transformOrigin: Item.TopLeft
+            }
         }
     }
 }

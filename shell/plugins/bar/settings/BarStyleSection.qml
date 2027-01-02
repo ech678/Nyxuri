@@ -140,23 +140,36 @@ ColumnLayout {
             onResetRequested: PersonalizationConfig.resetBarAxis("splitSections")
         }
 
+        PreferenceToggle {
+            icon: "opacity"
+            text: I18n.tr("Follow theme opacity")
+            checked: root.axes.backgroundOpacity < 0
+            modified: root.isMod("backgroundOpacity")
+            onToggled: checked => PersonalizationConfig.setBarBackgroundOpacity(checked ? -1 : M3Tokens.material.globalSurfaceAlpha, true)
+            onResetRequested: PersonalizationConfig.resetBarAxis("backgroundOpacity")
+        }
+
         PreferenceSlider {
+            visible: root.axes.backgroundOpacity >= 0
             icon: "opacity"
             label: I18n.tr("Background opacity")
             subtext: I18n.tr("0% leaves widgets floating directly on the wallpaper")
             from: 0.0
             to: 1.0
             stepSize: 0.01
-            value: root.axes.backgroundOpacity
-            valueLabel: Math.round(root.axes.backgroundOpacity * 100) + "%"
+            value: Math.max(0, root.axes.backgroundOpacity)
+            valueLabel: Math.round(Math.max(0, root.axes.backgroundOpacity) * 100) + "%"
             modified: root.isMod("backgroundOpacity")
-            onMoved: value => PersonalizationConfig.setBarBackgroundOpacity(value)
+            onMoved: value => PersonalizationConfig.setBarBackgroundOpacity(value, false)
+            onCommitted: value => PersonalizationConfig.setBarBackgroundOpacity(value, true)
             onResetRequested: PersonalizationConfig.resetBarAxis("backgroundOpacity")
         }
 
         PreferenceToggle {
             icon: "blur_on"
             text: I18n.tr("Compositor blur")
+            subtext: BlurService.enabled ? "" : I18n.tr("Enable background blur in Theme first")
+            enabled: BlurService.enabled
             checked: root.axes.blurEnabled === true
             modified: root.isMod("blurEnabled")
             onToggled: checked => PersonalizationConfig.setBarBlurEnabled(checked)

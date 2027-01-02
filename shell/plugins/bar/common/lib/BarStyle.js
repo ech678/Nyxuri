@@ -10,7 +10,10 @@ function resolve(axes, env) {
     const a = axes || BarDefaults.DEFAULTS;
     const e = env || {};
     const marginEndsPx = e.marginEndsPx !== undefined ? e.marginEndsPx : BarDefaults.resolveLengthSpec(a.marginEnds, e.axisLength || 0);
-    const bgOpacity = typeof a.backgroundOpacity === "number" ? Math.max(0, Math.min(1, a.backgroundOpacity)) : BarDefaults.DEFAULTS.backgroundOpacity;
+    const rawOpacity = typeof a.backgroundOpacity === "number" ? a.backgroundOpacity : BarDefaults.DEFAULTS.backgroundOpacity;
+    const bgOpacity = (typeof e.resolvedOpacity === "number" && isFinite(e.resolvedOpacity))
+        ? Math.max(0, Math.min(1, e.resolvedOpacity))
+        : (rawOpacity < 0 ? 1.0 : Math.max(0, Math.min(1, rawOpacity)));
     const hasSurface = bgOpacity > 0 && String(a.surfaceColor || "") !== "transparent";
     const splitSections = a.splitSections === true;
     const isFramed = a.screenFrame === true;
@@ -20,7 +23,7 @@ function resolve(axes, env) {
     const capsuleEnabled = a.capsule !== false;
     const capsuleJoin = a.capsuleJoin === "separate" ? "separate" : "fused";
     const capsuleTint = a.capsuleTint !== false;
-    const concave = BarCornerShape.compute(a, marginEndsPx);
+    const concave = BarCornerShape.compute(a, marginEndsPx, bgOpacity);
     const isContinuous = hasSurface && !splitSections && !isFramed;
     const isSectionPills = hasSurface && splitSections && !isFramed;
     const isSectionHug = isSectionPills && isEdgeFlush && concave.mode === "sectionHug";

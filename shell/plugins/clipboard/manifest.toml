@@ -28,6 +28,14 @@ icon = "content_paste"
 aliases = ["paste", "history limit", "layout"]
 
 [[settings]]
+id = "clipboard.section.appearance"
+route = "clipboard"
+title = "Appearance"
+context = "ClipboardPage"
+icon = "opacity"
+aliases = ["opacity", "blur", "material"]
+
+[[settings]]
 id = "clipboard.section.status"
 route = "clipboard"
 title = "Status"

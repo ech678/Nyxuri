@@ -68,7 +68,7 @@ ColumnLayout {
                     Rectangle {
                         anchors.fill: parent
                         radius: M3Tokens.shape.large
-                        color: M3Tokens.color.m3surfaceContainerHigh
+                        color: M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainerHigh, "high")
                     }
 
                     Rectangle {

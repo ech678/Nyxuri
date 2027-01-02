@@ -88,6 +88,7 @@ NexusPageBase {
         || Math.round(DockService.iconSize) !== defaults.iconSize
         || Math.round(DockService.dockHeight) !== defaults.dockHeight
         || DockService.showBackground !== defaults.showBackground
+        || (DockService.opacity >= 0)
         || DockService.blurEnabled !== defaults.blurEnabled
         || Math.round(DockService.edgeMargin) !== defaults.edgeMargin
 
@@ -125,6 +126,7 @@ NexusPageBase {
                 DockService.setOption("iconSize", root.defaults.iconSize);
                 DockService.setOption("dockHeight", root.defaults.dockHeight);
                 DockService.setOption("showBackground", root.defaults.showBackground);
+                DockService.setOption("opacity", root.defaults.opacity);
                 DockService.setOption("blurEnabled", root.defaults.blurEnabled);
                 DockService.setOption("edgeMargin", root.defaults.edgeMargin);
             }
@@ -258,6 +260,32 @@ NexusPageBase {
                 modified: DockService.showBackground !== root.defaults.showBackground
                 onToggled: DockService.setOption("showBackground", checked)
                 onResetRequested: DockService.setOption("showBackground", root.defaults.showBackground)
+            }
+
+            PreferenceToggle {
+                icon: "opacity"
+                text: I18n.tr("Follow theme opacity")
+                enabled: DockService.showBackground && DockService.style !== "pill"
+                checked: DockService.opacity < 0
+                modified: DockService.opacity >= 0
+                onToggled: checked => DockService.setOption("opacity", checked ? -1 : M3Tokens.material.globalSurfaceAlpha, true)
+                onResetRequested: DockService.setOption("opacity", -1, true)
+            }
+
+            PreferenceSlider {
+                visible: DockService.opacity >= 0
+                enabled: DockService.showBackground && DockService.style !== "pill"
+                icon: "tonality"
+                label: I18n.tr("Dock opacity")
+                valueLabel: Math.round(Math.max(0, DockService.opacity) * 100) + " %"
+                value: Math.round(Math.max(0, DockService.opacity) * 100)
+                from: 0
+                to: 100
+                stepSize: 5
+                modified: DockService.opacity >= 0
+                onMoved: value => DockService.setOption("opacity", Math.round(value) / 100, false)
+                onCommitted: value => DockService.setOption("opacity", Math.round(value) / 100, true)
+                onResetRequested: DockService.setOption("opacity", -1, true)
             }
 
             PreferenceToggle {

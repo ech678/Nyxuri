@@ -7,6 +7,7 @@ import qs.services
 import qs.services.input
 import qs.services.shell
 import qs.services.surfaces
+import qs.services.theme
 import qs.ui
 import qs.commons.i18n
 import qs.ui.preferences
@@ -193,7 +194,62 @@ NexusPageBase {
             }
         }
 
-        // 2. Service status
+        // 2. Surface appearance
+        PreferenceHeader {
+            text: I18n.tr("Appearance")
+            showReset: PersonalizationConfig.clipboardOpacity >= 0 || !PersonalizationConfig.clipboardBlurEnabled
+            resetText: I18n.tr("Reset to default")
+            onResetRequested: {
+                PersonalizationConfig.setClipboardOpacity(-1, true);
+                PersonalizationConfig.setClipboardBlurEnabled(true);
+            }
+        }
+
+        PreferenceGroup {
+            PreferenceToggle {
+                id: clipboardOpacityFollow
+
+                icon: "opacity"
+                text: I18n.tr("Follow theme opacity")
+                checked: PersonalizationConfig.clipboardOpacity < 0
+                modified: PersonalizationConfig.clipboardOpacity >= 0
+                onToggled: checked => PersonalizationConfig.setClipboardOpacity(checked ? -1 : M3Tokens.material.globalSurfaceAlpha, true)
+                onResetRequested: PersonalizationConfig.setClipboardOpacity(-1, true)
+
+                SettingsSearchAnchor {
+                    target: clipboardOpacityFollow
+                    anchorId: "clipboard.section.appearance"
+                }
+            }
+
+            PreferenceSlider {
+                visible: PersonalizationConfig.clipboardOpacity >= 0
+                icon: "tonality"
+                label: I18n.tr("Clipboard opacity")
+                valueLabel: Math.round(Math.max(0, PersonalizationConfig.clipboardOpacity) * 100) + " %"
+                value: Math.round(Math.max(0, PersonalizationConfig.clipboardOpacity) * 100)
+                from: 0
+                to: 100
+                stepSize: 5
+                modified: PersonalizationConfig.clipboardOpacity >= 0
+                onMoved: value => PersonalizationConfig.setClipboardOpacity(Math.round(value) / 100, false)
+                onCommitted: value => PersonalizationConfig.setClipboardOpacity(Math.round(value) / 100, true)
+                onResetRequested: PersonalizationConfig.setClipboardOpacity(-1, true)
+            }
+
+            PreferenceToggle {
+                icon: "blur_on"
+                text: I18n.tr("Background blur")
+                subtext: BlurService.enabled ? "" : I18n.tr("Enable background blur in Theme first")
+                enabled: BlurService.enabled
+                checked: PersonalizationConfig.clipboardBlurEnabled
+                modified: !PersonalizationConfig.clipboardBlurEnabled
+                onToggled: PersonalizationConfig.setClipboardBlurEnabled(checked)
+                onResetRequested: PersonalizationConfig.setClipboardBlurEnabled(true)
+            }
+        }
+
+        // 3. Service status
         PreferenceHeader {
             text: I18n.tr("Status")
         }

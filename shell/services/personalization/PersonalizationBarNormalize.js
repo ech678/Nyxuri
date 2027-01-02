@@ -66,6 +66,15 @@ function normalizedFraction(value, fallback) {
     return Math.max(0, Math.min(1, Math.round(numeric * 100) / 100));
 }
 
+function normalizedOpacitySentinel(value, fallback) {
+    const numeric = Number(value);
+    if (!isFinite(numeric))
+        return fallback;
+    if (numeric < 0)
+        return -1;
+    return Math.max(0, Math.min(1, Math.round(numeric * 100) / 100));
+}
+
 function normalizedFontWeight(value, fallback) {
     const allowed = [-1, 300, 400, 500, 600, 700, 800];
     const numeric = Math.round(Number(value));
@@ -120,7 +129,7 @@ function normalizeBarAxes(raw) {
 
         // Bar canvas, corners & effects
         splitSections: typeof src.splitSections === "boolean" ? src.splitSections : d.splitSections,
-        backgroundOpacity: normalizedFraction(src.backgroundOpacity, d.backgroundOpacity),
+        backgroundOpacity: normalizedOpacitySentinel(src.backgroundOpacity, d.backgroundOpacity),
         surfaceColor: cloneColorSpec(src.surfaceColor, d.surfaceColor) || d.surfaceColor,
         blurEnabled: typeof src.blurEnabled === "boolean" ? src.blurEnabled : d.blurEnabled,
         shadow: src.shadow === true,

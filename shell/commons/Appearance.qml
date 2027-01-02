@@ -11,6 +11,11 @@ Singleton {
     property string matugenMode: "dark"
     readonly property string effectiveMatugenMode: matugenMode.toLowerCase() === "light" ? "light" : "dark"
     property string currentWallpaperPreview: ""
+    // Material surface axis injected by ThemeService ("solid" | "frost" | "glass").
+    property string materialMode: "frost"
+    // -1 = follow material calibrated default (Frost: 0.90; Solid: 1.0).
+    property real surfaceOpacityOverride: -1
+    // Always resolved to [0, 1] by ThemeService via M3Tokens.material.globalSurfaceAlpha.
     property real backgroundOpacity: 1
     property real backgroundTransparency: 0
     property real contentTransparency: 0.9
@@ -26,8 +31,6 @@ Singleton {
     // Nyxuri Variant (informed by M3 transitions.md §10): disables spatial slide/bounce
     // and falls back to subtle effects fades in M3RevealContainer.
     property bool reducedMotion: false
-    property bool globalBorderEnabled: false
-    property real globalBorderOpacity: 0.35
     // Compositor blur capability, injected by services/BlurService. The
     // shared layer cannot read config or probe the compositor itself.
     property bool compositorBlurEnabled: true

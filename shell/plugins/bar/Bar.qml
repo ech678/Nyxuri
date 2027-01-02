@@ -185,14 +185,20 @@ Scope {
                                     readonly property real marginEdge: Math.max(0, Number(barRoot.axes.marginEdge) || 0)
                                     readonly property real marginOppositeEdge: Math.max(0, Number(barRoot.axes.marginOppositeEdge) || 0)
 
+                                    readonly property real barBgOpacity: M3Tokens.material.surfaceAlpha(barRoot.axes.backgroundOpacity, barRoot.axes.blurEnabled === true)
                                     readonly property var styleContext: BarStyle.resolve(barRoot.axes, {
                                         marginEndsPx: barRoot.marginEndsPx,
-                                        axisLength: barRoot.axisSpan
+                                        axisLength: barRoot.axisSpan,
+                                        resolvedOpacity: barRoot.barBgOpacity
                                     })
                                     readonly property var concave: barRoot.styleContext.concave
                                     readonly property color resolvedSurfaceColor: PersonalizationConfig.resolvedBarSurfaceColor(Appearance.colors.colLayer0, barRoot.axes)
                                     readonly property color opaqueSurfaceColor: PersonalizationConfig.resolvedColorSpec(barRoot.axes.surfaceColor, Appearance.colors.colLayer0Base)
-                                    readonly property real barBgOpacity: Math.max(0, Math.min(1, Number(barRoot.axes.backgroundOpacity ?? BarDefaults.DEFAULTS.backgroundOpacity)))
+                                    readonly property bool barShouldBlur: !barRoot.hideForOverview
+                                        && (barRoot.axes.blurEnabled === true)
+                                        && (barRoot.styleContext.hasSurface
+                                            ? M3Tokens.material.shouldBlur(barRoot.axes.backgroundOpacity, true)
+                                            : (barRoot.styleContext.capsuleEnabled && M3Tokens.material.blurActive))
 
                                     Component.onDestruction: {
                                         if (bar.windowProbe === barRoot)
@@ -723,7 +729,7 @@ Scope {
                                         targetWindow: barRoot
                                         backgroundItem: barRoot.barContent?.blurPrimaryItem ?? null
                                         additionalBackgroundItems: barRoot.barContent?.blurAdditionalItems ?? []
-                                        blurEnabled: !barRoot.hideForOverview && (barRoot.axes.blurEnabled === true) && (barRoot.barBgOpacity > 0 || barRoot.styleContext.capsuleEnabled)
+                                        blurEnabled: barRoot.barShouldBlur
                                         radius: Math.max(barRoot.concave.convexRadii.tl, barRoot.concave.convexRadii.tr, barRoot.concave.convexRadii.bl, barRoot.concave.convexRadii.br)
                                     }
                                 }

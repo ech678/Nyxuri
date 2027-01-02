@@ -103,14 +103,13 @@ function bind(host, barDefaults, barWidgetDefaults, configService, fontService, 
                 }
             },
             "effects": {
+                "shellMaterialMode": root.shellMaterialMode,
                 "shellBackgroundOpacity": root.shellBackgroundOpacity,
                 "shellContentTransparency": root.shellContentTransparency,
                 "shellCornerRadiusScale": root.shellCornerRadiusScale,
                 "shellDensityScale": root.shellDensityScale,
                 "shellMotionScheme": root.shellMotionScheme,
                 "shellReducedMotion": root.shellReducedMotion,
-                "shellGlobalBorderEnabled": root.shellGlobalBorderEnabled,
-                "shellGlobalBorderOpacity": root.shellGlobalBorderOpacity,
                 "shellBlurEnabled": root.shellBlurEnabled,
                 "shellBlurXray": root.shellBlurXray
             },
@@ -148,7 +147,12 @@ function bind(host, barDefaults, barWidgetDefaults, configService, fontService, 
                 "position": root.notificationPosition,
                 "width": root.notificationWidth,
                 "opacity": root.notificationOpacity,
+                "blurEnabled": root.notificationBlurEnabled,
                 "timeoutMs": root.notificationTimeoutMs
+            },
+            "clipboard": {
+                "opacity": root.clipboardOpacity,
+                "blurEnabled": root.clipboardBlurEnabled
             },
             "spotlight": {
                 "opacity": root.spotlightOpacity,
@@ -359,14 +363,15 @@ function bind(host, barDefaults, barWidgetDefaults, configService, fontService, 
         root.iconTheme = typeof theme.iconTheme === "string" ? theme.iconTheme : "";
         FontService.setConfiguredFamilies(fonts.ui, fonts.mono, fonts.numeric, fonts.expressive);
         FontService.setConfiguredRenderOptions(fonts.renderType, fonts.hinting, fonts.uiWeight);
-        root.shellBackgroundOpacity = Normalize.normalizedBoundedReal(effects.shellBackgroundOpacity, 1, 0, 1);
+        root.shellMaterialMode = (effects.shellMaterialMode === "solid" || effects.shellMaterialMode === "glass") ? effects.shellMaterialMode : "frost";
+        root.shellBackgroundOpacity = (effects.shellBackgroundOpacity === undefined || Number(effects.shellBackgroundOpacity) < 0)
+            ? -1
+            : Normalize.normalizedBoundedReal(effects.shellBackgroundOpacity, 1, 0, 1);
         root.shellContentTransparency = Normalize.normalizedBoundedReal(effects.shellContentTransparency, 0.9, 0, 0.95);
         root.shellCornerRadiusScale = Normalize.normalizedBoundedReal(effects.shellCornerRadiusScale, 1.0, 0.0, 2.0);
         root.shellDensityScale = Normalize.normalizedBoundedReal(effects.shellDensityScale, 1.0, 0.75, 1.25);
         root.shellMotionScheme = effects.shellMotionScheme === "standard" ? "standard" : "expressive";
         root.shellReducedMotion = effects.shellReducedMotion === true;
-        root.shellGlobalBorderEnabled = effects.shellGlobalBorderEnabled === true;
-        root.shellGlobalBorderOpacity = Normalize.normalizedBoundedReal(effects.shellGlobalBorderOpacity, 0.35, 0, 1);
         root.shellBlurEnabled = typeof effects.shellBlurEnabled === "boolean" ? effects.shellBlurEnabled : true;
         root.shellBlurXray = typeof effects.shellBlurXray === "boolean" ? effects.shellBlurXray : true;
         root.sidebarWidth = root.normalizedBoundedInt(sidebar.width, 420, 320, 640);
@@ -389,7 +394,11 @@ function bind(host, barDefaults, barWidgetDefaults, configService, fontService, 
         root.notificationPosition = validNotifPos.indexOf(notifPosition) !== -1 ? notifPosition : "top-right";
         root.notificationWidth = root.normalizedBoundedInt(notif.width, 380, 280, 560);
         root.notificationOpacity = (notif.opacity === undefined || Number(notif.opacity) < 0) ? -1 : Normalize.normalizedBoundedReal(notif.opacity, 1, 0, 1);
+        root.notificationBlurEnabled = notif.blurEnabled !== false;
         root.notificationTimeoutMs = root.normalizedBoundedInt(notif.timeoutMs, 5000, 1000, 30000);
+        const clip = configSection(source.clipboard);
+        root.clipboardOpacity = (clip.opacity === undefined || Number(clip.opacity) < 0) ? -1 : Normalize.normalizedBoundedReal(clip.opacity, 1, 0, 1);
+        root.clipboardBlurEnabled = clip.blurEnabled !== false;
         const spot = configSection(source.spotlight);
         root.spotlightOpacity = (spot.opacity === undefined || Number(spot.opacity) < 0) ? -1 : Normalize.normalizedBoundedReal(spot.opacity, 1, 0, 1);
         root.spotlightBlurEnabled = spot.blurEnabled !== false;

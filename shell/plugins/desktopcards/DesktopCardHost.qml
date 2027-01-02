@@ -311,6 +311,7 @@ Variants {
             backgroundItem: cardCanvas.inputSlot0
             additionalBackgroundItems: [cardCanvas.inputSlot1, cardCanvas.inputSlot2, cardCanvas.inputSlot3, cardCanvas.inputSlot4, cardCanvas.inputSlot5, cardCanvas.inputSlot6, cardCanvas.inputSlot7, cardCanvas.inputSlot8, cardCanvas.inputSlot9, cardCanvas.inputSlot10, presentationGhost]
             subtractedBackgroundItems: cardCanvas.systemCardBlurExclusionItems.concat(window.ownsPresentationDrag && SystemCardService.cardExcludesHostBlur(SystemCardDragSession.tileId) ? [presentationGhost] : [])
+            blurEnabled: M3Tokens.material.globalShouldBlur
             radius: Appearance.rounding.extraLarge
         }
 

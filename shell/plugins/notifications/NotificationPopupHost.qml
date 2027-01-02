@@ -46,7 +46,7 @@ Scope {
                 readonly property bool isLeft: notifPos.endsWith("left")
                 readonly property bool isCenter: notifPos.endsWith("center")
                 readonly property int notifWidth: PersonalizationConfig.notificationWidth
-                readonly property real notifOpacity: PersonalizationConfig.notificationOpacity >= 0 ? PersonalizationConfig.notificationOpacity : Appearance.backgroundOpacity
+                readonly property real notifOpacity: M3Tokens.material.surfaceAlpha(PersonalizationConfig.notificationOpacity, PersonalizationConfig.notificationBlurEnabled)
                 readonly property int notifContentHeight: NotificationService.popupList.reduce((h, notif) => {
                     return h + (NotificationService.normalActions(notif).length > 0 ? 104 : 64);
                 }, 0) + Math.max(0, NotificationService.popupList.length - 1) * 10
@@ -130,6 +130,7 @@ Scope {
                     CompositorBlurRegion {
                         targetWindow: popupWindow
                         backgroundItem: cardBackground
+                        blurEnabled: popupLoader.hasPopups && notifReveal.settled && M3Tokens.material.shouldBlur(PersonalizationConfig.notificationOpacity, PersonalizationConfig.notificationBlurEnabled)
                         radius: cardBackground.radius
                     }
                 }

@@ -59,8 +59,7 @@ stable+git 双 AUR 包、Nix 式纯函数引擎、按 PCI 设备选驱动变量�
 安装方式优先级表、`preset diff`、`detect` 前缀 DSL（详见 [manifest-schema](manifest-schema.md) 边界节）、
 启动期 `Qt.createComponent` 预热救 qs-import 装载、以升级 Quickshell 修 qs-import 装载缺陷
 （S0-0 双证：预热 0/20、master 逐格同行为，详见 [shell/loader-form](shell/loader-form.md)）、
-克隆静态壁纸 `Image` + 16ms 定时轮询伪造窗口液态折射（如 `end4-pC/WindowGlass.qml`，透不过活窗口且耗显存/CPU）、
-在 Umbriel 中开启 `[animation.layers]` 与 Shell `M3RevealContainer` 叠放双重图层动画。
+克隆静态壁纸 `Image` + 16ms 定时轮询伪造窗口液态折射（如 `end4-pC/WindowGlass.qml`，透不过活窗口且耗显存/CPU）。
 
 ## 架构重塑卷定案与落选（2026-10-31，随 ROADMAP 重置登记）
 

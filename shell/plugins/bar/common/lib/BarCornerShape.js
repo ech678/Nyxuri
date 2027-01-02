@@ -21,12 +21,15 @@ function innerEdgeCorners(position) {
     return { topLeft: false, topRight: false, bottomLeft: true, bottomRight: true };
 }
 
-function compute(axes, marginEndsPx) {
+function compute(axes, marginEndsPx, resolvedOpacity) {
     const a = axes || BarDefaults.DEFAULTS;
     const position = a.position || "top";
     const thickness = Math.max(10, Number(a.thickness) || BarDefaults.DEFAULTS.thickness);
     const marginEdge = Math.max(0, Number(a.marginEdge) || 0);
-    const bgOpacity = typeof a.backgroundOpacity === "number" ? a.backgroundOpacity : BarDefaults.DEFAULTS.backgroundOpacity;
+    const rawBgOpacity = typeof a.backgroundOpacity === "number" ? a.backgroundOpacity : BarDefaults.DEFAULTS.backgroundOpacity;
+    const bgOpacity = (typeof resolvedOpacity === "number" && isFinite(resolvedOpacity))
+        ? resolvedOpacity
+        : (rawBgOpacity < 0 ? 1.0 : rawBgOpacity);
     const splitSections = a.splitSections === true;
     const screenFrame = a.screenFrame === true;
     const concaveEnabled = a.concaveEdgeCorners !== false;

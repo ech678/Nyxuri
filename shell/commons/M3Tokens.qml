@@ -437,4 +437,61 @@ QtObject {
         readonly property real disabledFieldContainer: 0.04
         readonly property real disabledContent: 0.38
     }
+
+    // --- Dynamic Tinted Frost Material System (Solid | Frost; internal "glass" seam) ---
+    // Pure QtObject (no Quickshell/service imports) so offscreen Qt6 probes load cleanly.
+    // Applies to Shell layer panels (Bar/Sidebars/Spotlight/Clipboard/Notifs/Dock/Session);
+    // floating app windows keep pure M3 tonal surfaces and defer window opacity to the compositor.
+    readonly property QtObject material: QtObject {
+        readonly property string mode: {
+            const raw = String(Appearance.materialMode || "frost").toLowerCase();
+            if (raw === "solid" || raw === "glass")
+                return raw;
+            return "frost";
+        }
+        readonly property bool isSolid: mode === "solid"
+        readonly property bool isFrost: mode === "frost" || mode === "glass"
+        readonly property bool isGlass: mode === "glass"
+        readonly property bool blurActive: Appearance.compositorBlurEnabled
+        readonly property real frostDarkAlpha: 0.90
+        readonly property real frostLightAlpha: 0.90
+        readonly property real defaultAlpha: (isFrost && blurActive) ? (Appearance.m3colors.darkmode ? frostDarkAlpha : frostLightAlpha) : 1.0
+        readonly property real globalSurfaceAlpha: Appearance.surfaceOpacityOverride >= 0 ? Appearance.clamp01(Appearance.surfaceOpacityOverride) : defaultAlpha
+        readonly property bool globalTranslucent: globalSurfaceAlpha < 0.995
+        readonly property bool globalShouldBlur: blurActive && globalSurfaceAlpha < 0.995
+
+        // Translucent tonal ink for cards sitting on top of a frosted base so
+        // backdrop bleed-through stays cohesive (zero opaque-brick-on-fog mismatch).
+        function frostedCardColor(solidFallback, strength) {
+            if (!globalTranslucent)
+                return solidFallback;
+            const isDark = Appearance.m3colors.darkmode;
+            const amount = strength === "high"
+                ? (isDark ? 0.08 : 0.055)
+                : (strength === "inset" ? (isDark ? 0.24 : 0.06) : (isDark ? 0.055 : 0.04));
+            const ink = (strength === "inset" && isDark) ? root.color.m3shadow : root.color.m3onSurface;
+            return Qt.alpha(ink, amount);
+        }
+
+        function surfaceAlpha(surfaceOverride, surfaceBlurEnabled) {
+            const overrideNum = (surfaceOverride === undefined || surfaceOverride === null) ? -1 : Number(surfaceOverride);
+            if (isFinite(overrideNum) && overrideNum >= 0)
+                return Appearance.clamp01(overrideNum);
+            if (surfaceBlurEnabled === false)
+                return 1.0;
+            if (Appearance.surfaceOpacityOverride >= 0)
+                return Appearance.clamp01(Appearance.surfaceOpacityOverride);
+            if (isFrost && blurActive)
+                return Appearance.m3colors.darkmode ? frostDarkAlpha : frostLightAlpha;
+            return 1.0;
+        }
+
+        function surfaceColor(baseColor, surfaceOverride, surfaceBlurEnabled) {
+            return Qt.alpha(baseColor, surfaceAlpha(surfaceOverride, surfaceBlurEnabled));
+        }
+
+        function shouldBlur(surfaceOverride, surfaceBlurEnabled) {
+            return (surfaceBlurEnabled !== false) && blurActive && surfaceAlpha(surfaceOverride, surfaceBlurEnabled) < 0.995;
+        }
+    }
 }

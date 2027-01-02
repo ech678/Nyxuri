@@ -15,8 +15,18 @@ Singleton {
 
     Binding {
         target: Appearance
-        property: "backgroundOpacity"
+        property: "materialMode"
+        value: PersonalizationConfig.shellMaterialMode
+    }
+    Binding {
+        target: Appearance
+        property: "surfaceOpacityOverride"
         value: PersonalizationConfig.shellBackgroundOpacity
+    }
+    Binding {
+        target: Appearance
+        property: "backgroundOpacity"
+        value: M3Tokens.material.globalSurfaceAlpha
     }
     Binding {
         target: Appearance
@@ -42,16 +52,6 @@ Singleton {
         target: Appearance
         property: "reducedMotion"
         value: PersonalizationConfig.shellReducedMotion
-    }
-    Binding {
-        target: Appearance
-        property: "globalBorderEnabled"
-        value: PersonalizationConfig.shellGlobalBorderEnabled
-    }
-    Binding {
-        target: Appearance
-        property: "globalBorderOpacity"
-        value: PersonalizationConfig.shellGlobalBorderOpacity
     }
     Binding {
         target: Resources
@@ -90,6 +90,14 @@ Singleton {
         root.suppressColorAnimationsBriefly();
         Appearance.matugenScheme = PersonalizationConfig.matugenScheme;
         Appearance.matugenMode = PersonalizationConfig.themeMode;
+    }
+
+    function setMaterialMode(value) {
+        const next = (value === "solid" || value === "glass") ? value : "frost";
+        if (PersonalizationConfig.shellMaterialMode === next)
+            return;
+        root.suppressColorAnimationsBriefly();
+        PersonalizationConfig.setShellMaterialMode(next);
     }
 
     function setMatugenScheme(value) {

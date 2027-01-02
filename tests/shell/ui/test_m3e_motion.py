@@ -37,6 +37,8 @@ M3_FILES = (
     "EffectsAnim.qml",
     "ColorAnim.qml",
     "RevealContainer.qml",
+    "FocusIndicator.qml",
+    "StateLayer.qml",
 )
 
 PROBE_QML = r"""import QtQuick
@@ -153,6 +155,20 @@ Window {
         onClosed: closedCount++
     }
 
+    // StateLayer quick-tap release & hide-clear probes
+    M3.StateLayer {
+        id: quickTapState
+        width: 120
+        height: 48
+    }
+
+    M3.StateLayer {
+        id: hiddenState
+        width: 120
+        height: 48
+        visible: true
+    }
+
     property var results: ({})
     property int stage: 0
 
@@ -201,6 +217,16 @@ Window {
 
         liveSpatial.start();
         liveEffects.start();
+        // Same-frame quick-tap release must animate out and reset (never stick at 10%).
+        quickTapState.startRipple(20, 20);
+        results.quickTapOpacityAtPress = quickTapState.rippleOpacity;
+        quickTapState.finishRipple();
+        results.quickTapActiveFor = M3Motion.activeFor(quickTapState);
+        // Hiding mid-ripple must immediately clear ripple state.
+        hiddenState.startRipple(20, 20);
+        hiddenState.visible = false;
+        results.hiddenOpacityAfterHide = hiddenState.rippleOpacity;
+        results.hiddenProgressAfterHide = hiddenState.rippleProgress;
         stepTimer.interval = 420;
         stepTimer.start();
     }
@@ -224,6 +250,10 @@ Window {
                 stepTimer.interval = 420;
                 stepTimer.start();
             } else if (win.stage === 1) {
+                win.results.quickTapAfterWait = {
+                    opacity: quickTapState.rippleOpacity,
+                    progress: quickTapState.rippleProgress
+                };
                 win.results.mountAfterClose = {
                     phase: mountRev.phase,
                     presented: mountRev.presented,
@@ -413,6 +443,13 @@ class TestM3EMotionOffscreen(unittest.TestCase):
             self.assertEqual(data["reducedClose"]["phase"], "closed")
             self.assertFalse(data["reducedClose"]["presented"])
             self.assertEqual(data["reducedClose"]["closed"], 1)
+
+            # StateLayer quick-tap release and hide-clear boundaries
+            self.assertGreater(data["quickTapOpacityAtPress"], 0)
+            self.assertEqual(data["quickTapAfterWait"]["opacity"], 0)
+            self.assertEqual(data["quickTapAfterWait"]["progress"], 0)
+            self.assertEqual(data["hiddenOpacityAfterHide"], 0)
+            self.assertEqual(data["hiddenProgressAfterHide"], 0)
 
 
 if __name__ == "__main__":

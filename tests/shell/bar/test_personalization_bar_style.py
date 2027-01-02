@@ -59,7 +59,8 @@ console.log(JSON.stringify({
   borderC: barSurfaceBorderColor("#fb", axes),
   customColor: resolvedColorSpec("#112233", "#fb"),
   transparent: resolvedColorSpec("transparent", "#fb"),
-  zeroBorder: barSurfaceBorderWidth(Object.assign({}, axes, {borderWidth: 0}))
+  zeroBorder: barSurfaceBorderWidth(Object.assign({}, axes, {borderWidth: 0})),
+  zeroBorderWithBlur: barSurfaceBorderWidth(Object.assign({}, axes, {borderWidth: 0, blurEnabled: true}))
 }));
 """)
         self.assertEqual(out["thickness"], 40)
@@ -72,11 +73,12 @@ console.log(JSON.stringify({
         self.assertEqual(out["customColor"], "#112233")
         self.assertEqual(out["transparent"], "transparent")
         self.assertEqual(out["zeroBorder"], 0)
+        self.assertEqual(out["zeroBorderWithBlur"], 0)
 
     def test_config_host_delegates_style_functions(self):
         pc = PC.read_text(encoding="utf-8")
         for needle in (
-            "PersonalizationBarStyle.bind(root, BarDefaults, Appearance);",
+            "PersonalizationBarStyle.bind(root, BarDefaults, Appearance, M3Tokens);",
             "PersonalizationBarStyle.resolvedBarThickness(",
             "PersonalizationBarStyle.resolvedBarSpacing(",
             "PersonalizationBarStyle.resolvedBarPadding(",
@@ -86,6 +88,8 @@ console.log(JSON.stringify({
             "PersonalizationBarStyle.barSurfaceBorderColor(",
         ):
             self.assertIn(needle, pc)
+        for removed in ("barSurfaceRimWidth", "barSurfaceRimColor"):
+            self.assertNotIn(removed, pc)
 
 
 if __name__ == "__main__":

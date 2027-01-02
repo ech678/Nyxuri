@@ -15,7 +15,7 @@ optimized = true
 passes = 3
 # Umbriel Dual-Kawase effective halo = 2^(passes+1) * radius: 16 * 4 = 64px (Android 17 frosted sweet spot)
 radius = 4
-noise = 0.012
+noise = 0.005
 brightness = 1.0
 contrast = 1.0
 saturation = 2.0

@@ -213,7 +213,7 @@ NexusPageBase {
 
                     Layout.fillWidth: true
                     implicitHeight: Math.max(M3Tokens.dp(140), pairingPromptContent.implicitHeight + M3Tokens.padding.large * 2)
-                    surfaceColor: M3Tokens.color.m3surfaceContainerHigh
+                    surfaceColor: M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainerHigh, "high")
 
                     ColumnLayout {
                         id: pairingPromptContent

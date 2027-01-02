@@ -198,7 +198,9 @@ ColumnLayout {
                     implicitWidth: sourceLabel.implicitWidth + M3Tokens.padding.small * 2
                     implicitHeight: sourceLabel.implicitHeight + M3Tokens.dp(4)
                     radius: M3Tokens.shape.full
-                    surfaceColor: WeatherService.hasManualLocation ? M3Tokens.color.m3secondaryContainer : M3Tokens.color.m3surfaceContainerHighest
+                    surfaceColor: WeatherService.hasManualLocation
+                        ? M3Tokens.color.m3secondaryContainer
+                        : M3Tokens.material.frostedCardColor(M3Tokens.color.m3surfaceContainerHighest, "high")
 
                     StyledText {
                         id: sourceLabel

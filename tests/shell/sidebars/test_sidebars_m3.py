@@ -284,6 +284,12 @@ class TestSidebarsRefresh(unittest.TestCase):
         # Borderless soft tonal sheet (no harsh 1px outline or Lowest dark slab).
         self.assertIn("border.width: 0", sheet_frame)
         self.assertIn("borderWidth: 0", qs_sidebar)
+        # Shadow sits inside animHost alongside the surface so it tracks open/close transforms.
+        floating_island = (COMMON / "FloatingIsland.qml").read_text(encoding="utf-8")
+        for name, src in (("SidebarSheetFrame", sheet_frame), ("FloatingIsland", floating_island)):
+            self.assertIn("id: animHost", src, f"{name} missing transform host for Elevation + Surface")
+            self.assertLess(src.index("id: animHost"), src.index("M3.Elevation {"), f"{name} Elevation outside animHost")
+            self.assertLess(src.index("M3.Elevation {"), src.index("M3.Surface {"), f"{name} Elevation must sit behind Surface")
         # Host blur & Esc contract
         self.assertIn("backgroundItem: root.primaryBlurBackgroundItem()", host_win)
         self.assertIn("additionalBackgroundItems: root.blurBackgroundItems()", host_win)

@@ -8,6 +8,7 @@ function defaults() {
         iconSize: 40,
         dockHeight: 68,
         showBackground: true,
+        opacity: -1,
         blurEnabled: true,
         edgeMargin: 8,
         enableDragReorder: true,
@@ -43,6 +44,7 @@ function option(name, value) {
     if (name === "dockHeight") return Math.round(Math.max(48, Math.min(100, value)));
     if (name === "edgeMargin") return Math.round(Math.max(0, Math.min(32, value)));
     if (name === "revealDelayMs") return Math.round(Math.max(0, Math.min(600, value)));
+    if (name === "opacity") return value < 0 ? -1 : Math.round(Math.max(0, Math.min(1, value)) * 100) / 100;
     return undefined;
 }
 

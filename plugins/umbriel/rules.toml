@@ -66,12 +66,6 @@ opacity = 0.85
 # Application window rules
 # ==============================================================================
 
-# Kitty owns its own background_opacity; keep compositor opacity 1.0 so text stays 100% sharp.
-[[window_rule]]
-match.app_id = ["^kitty$", "^scratchpad$"]
-opacity = 1.0
-blur = true
-
 # Scratchpad terminal
 [[window_rule]]
 match.app_id = "^scratchpad$"
@@ -81,9 +75,12 @@ default_floating_size = { width = 0.5, height = 0.45 }
 default_position = { x = 0, y = 40, anchor = "top" }
 
 # Quickshell, Nyxuri Settings, Noctalia, and Umbriel portals
+# Let Shell own opacity and blur (via ext-background-effect-v1) for its own
+# floating windows so Theme -> Transparency and blur toggles match what you see.
 [[window_rule]]
 match.app_id = "^org\\.quickshell$"
 default_floating = true
+opacity = 1.0
 
 [[window_rule]]
 match.app_id = "^org\\.quickshell$"

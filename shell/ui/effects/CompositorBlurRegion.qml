@@ -30,12 +30,16 @@ Item {
     property bool destroying: false
     property bool _transformWatcherChecked: false
     property bool _transformWatcherSupported: true
+    property var _transformWatcherComponent: null
     property var _regionObjects: []
     property var _subtractionRegionObjects: []
     property var _postSubtractionRegionObjects: []
     property var _appliedBackgroundItems: []
     property var _appliedSubtractedItems: []
     property var _appliedPostSubtractionItems: []
+    property var _appliedAdditionalRegions: []
+    property Item _appliedClipItem: null
+    property bool _combinedInitialized: false
 
     function _resolvedCornerRadius(rawRadius, w, h, inset) {
         const r = Math.min(Math.max(0, Number(rawRadius) || 0), Math.max(0, w) / 2, Math.max(0, h) / 2);
@@ -64,7 +68,10 @@ Item {
         return true;
     }
 
+    readonly property bool regionTrackingActive: root.compositorEnabled && root.blurEnabled && !!root.targetWindow && root.targetWindow.visible
     readonly property int visibleBackgroundCount: {
+        if (!root.regionTrackingActive)
+            return 0;
         let count = 0;
         const items = root.allBackgroundItems().concat(root.allPostSubtractionBackgroundItems());
         for (let index = 0; index < items.length; ++index) {
@@ -74,7 +81,7 @@ Item {
         }
         return count;
     }
-    readonly property bool shouldSubmit: root.compositorEnabled && root.blurEnabled && root.surfaceReady && root.targetWindow && root.targetWindow.visible && root.visibleBackgroundCount > 0
+    readonly property bool shouldSubmit: root.regionTrackingActive && root.surfaceReady && root.visibleBackgroundCount > 0
     readonly property var submittedRegion: root.shouldSubmit ? combinedRegion : null
     readonly property alias region: combinedRegion
     readonly property alias regionObjects: root._regionObjects
@@ -122,12 +129,105 @@ Item {
         return items;
     }
 
+    function _destroyRegionList(list) {
+        for (let index = 0; index < list.length; ++index) {
+            if (list[index])
+                list[index].destroy();
+        }
+    }
+
+    function _syncClipTransformWatcher() {
+        if (!root.regionTrackingActive || !root.clipItem) {
+            if (root.clipTransformWatcher) {
+                root.clipTransformWatcher.destroy();
+                root.clipTransformWatcher = null;
+            }
+            return;
+        }
+        const winItem = root.targetWindow ? root.targetWindow.contentItem : null;
+        if (!root.clipTransformWatcher)
+            root.clipTransformWatcher = root._createTransformWatcher(root, winItem, root.clipItem);
+        else {
+            root.clipTransformWatcher.a = winItem;
+            root.clipTransformWatcher.b = root.clipItem;
+        }
+    }
+
+    function _teardownRegions() {
+        const hadObjects = root._regionObjects.length > 0
+            || root._subtractionRegionObjects.length > 0
+            || root._postSubtractionRegionObjects.length > 0
+            || combinedRegion.regions.length > 0;
+        root._destroyRegionList(root._regionObjects);
+        root._destroyRegionList(root._subtractionRegionObjects);
+        root._destroyRegionList(root._postSubtractionRegionObjects);
+        if (root._regionObjects.length > 0)
+            root._regionObjects = [];
+        if (root._subtractionRegionObjects.length > 0)
+            root._subtractionRegionObjects = [];
+        if (root._postSubtractionRegionObjects.length > 0)
+            root._postSubtractionRegionObjects = [];
+        if (root._appliedBackgroundItems.length > 0)
+            root._appliedBackgroundItems = [];
+        if (root._appliedSubtractedItems.length > 0)
+            root._appliedSubtractedItems = [];
+        if (root._appliedPostSubtractionItems.length > 0)
+            root._appliedPostSubtractionItems = [];
+        if (root._appliedAdditionalRegions.length > 0)
+            root._appliedAdditionalRegions = [];
+        root._appliedClipItem = null;
+        root._combinedInitialized = false;
+        if (hadObjects)
+            combinedRegion.regions = [];
+        if (root.clipTransformWatcher) {
+            root.clipTransformWatcher.destroy();
+            root.clipTransformWatcher = null;
+        }
+        root.publishPending = false;
+        root.clear();
+    }
+
+    function _syncCombinedRegions() {
+        const extra = root.additionalRegions || [];
+        root._appliedAdditionalRegions = extra.slice();
+        root._appliedClipItem = root.clipItem;
+        root._combinedInitialized = true;
+
+        const combinedRegions = root._regionObjects.slice();
+        for (let index = 0; index < extra.length; ++index) {
+            if (extra[index])
+                combinedRegions.push(extra[index]);
+        }
+        for (let index = 0; index < root._subtractionRegionObjects.length; ++index)
+            combinedRegions.push(root._subtractionRegionObjects[index]);
+        for (let index = 0; index < root._postSubtractionRegionObjects.length; ++index)
+            combinedRegions.push(root._postSubtractionRegionObjects[index]);
+        if (root.clipItem)
+            combinedRegions.push(clipRegion);
+        if (root.targetWindow && root.targetWindow.contentItem)
+            combinedRegions.push(windowClipRegion);
+        combinedRegion.regions = combinedRegions;
+        root.publish();
+    }
+
     function rebuildRegions() {
+        if (root.destroying || !root.regionTrackingActive) {
+            root._teardownRegions();
+            return;
+        }
         const items = root.allBackgroundItems();
         const subtractedItems = root.allSubtractedBackgroundItems();
         const postSubtractionItems = root.allPostSubtractionBackgroundItems();
+        const extraRegions = root.additionalRegions || [];
 
-        if (root._regionObjects.length > 0 && root._itemsMatch(items, root._appliedBackgroundItems) && root._itemsMatch(subtractedItems, root._appliedSubtractedItems) && root._itemsMatch(postSubtractionItems, root._appliedPostSubtractionItems)) {
+        if (root._combinedInitialized
+            && root._itemsMatch(items, root._appliedBackgroundItems)
+            && root._itemsMatch(subtractedItems, root._appliedSubtractedItems)
+            && root._itemsMatch(postSubtractionItems, root._appliedPostSubtractionItems)) {
+            if (!root._itemsMatch(extraRegions, root._appliedAdditionalRegions)
+                || root.clipItem !== root._appliedClipItem) {
+                root._syncCombinedRegions();
+            }
             return;
         }
 
@@ -135,12 +235,9 @@ Item {
         root._appliedSubtractedItems = subtractedItems.slice();
         root._appliedPostSubtractionItems = postSubtractionItems.slice();
 
-        for (let index = 0; index < root._regionObjects.length; ++index)
-            root._regionObjects[index].destroy();
-        for (let index = 0; index < root._subtractionRegionObjects.length; ++index)
-            root._subtractionRegionObjects[index].destroy();
-        for (let index = 0; index < root._postSubtractionRegionObjects.length; ++index)
-            root._postSubtractionRegionObjects[index].destroy();
+        root._destroyRegionList(root._regionObjects);
+        root._destroyRegionList(root._subtractionRegionObjects);
+        root._destroyRegionList(root._postSubtractionRegionObjects);
 
         const regions = [];
         for (let index = 0; index < items.length; ++index) {
@@ -172,25 +269,13 @@ Item {
         }
         root._postSubtractionRegionObjects = postSubtractionRegions;
 
-        const combinedRegions = regions.slice();
-        for (const region of root.additionalRegions)
-            combinedRegions.push(region);
-        for (let index = 0; index < subtractionRegions.length; ++index)
-            combinedRegions.push(subtractionRegions[index]);
-        for (let index = 0; index < postSubtractionRegions.length; ++index)
-            combinedRegions.push(postSubtractionRegions[index]);
-        if (root.clipItem)
-            combinedRegions.push(clipRegion);
-        if (root.targetWindow && root.targetWindow.contentItem)
-            combinedRegions.push(windowClipRegion);
-        combinedRegion.regions = combinedRegions;
-        root.publish();
+        root._syncCombinedRegions();
     }
 
     function publish() {
         if (root.destroying || !root.targetWindow)
             return;
-        if (!root.submittedRegion) {
+        if (!root.regionTrackingActive || !root.submittedRegion) {
             root.clear();
             return;
         }
@@ -207,46 +292,68 @@ Item {
 
     function commit() {
         root.publishPending = false;
-        if (!root.targetWindow)
+        if (!root.targetWindow || !root.targetWindow.BackgroundEffect)
             return;
         const targetRegion = root.submittedRegion || null;
         if (root.targetWindow.BackgroundEffect.blurRegion !== targetRegion)
             root.targetWindow.BackgroundEffect.blurRegion = targetRegion;
     }
 
-    function clear() {
-        if (root.targetWindow && root.targetWindow.BackgroundEffect.blurRegion !== null)
-            root.targetWindow.BackgroundEffect.blurRegion = null;
+    function clear(forceNull) {
+        if (!root.targetWindow || !root.targetWindow.BackgroundEffect)
+            return;
+        // On Umbriel with client_requests = true, null leaves matching layer/window
+        // rules in charge (blur = true keeps blurring), whereas an empty Region
+        // explicitly disables blur even under a rule. Clear to null when hidden or
+        // destroying so torn-down surfaces keep zero protocol state.
+        const target = (!forceNull && !root.destroying && root.targetWindow.visible)
+            ? emptyBlurRegion
+            : null;
+        if (root.targetWindow.BackgroundEffect.blurRegion !== target)
+            root.targetWindow.BackgroundEffect.blurRegion = target;
     }
 
-    onBackgroundItemChanged: rebuildRegions()
-    onAdditionalBackgroundItemsChanged: rebuildRegions()
-    onAdditionalRegionsChanged: rebuildRegions()
-    onSubtractedBackgroundItemsChanged: rebuildRegions()
-    onPostSubtractionBackgroundItemsChanged: rebuildRegions()
-    onPostSubtractionClipItemChanged: publish()
+    onRegionTrackingActiveChanged: {
+        root._syncClipTransformWatcher();
+        if (root.regionTrackingActive)
+            root.rebuildRegions();
+        else
+            root._teardownRegions();
+    }
+    onBackgroundItemChanged: if (root.regionTrackingActive) rebuildRegions()
+    onAdditionalBackgroundItemsChanged: if (root.regionTrackingActive) rebuildRegions()
+    onAdditionalRegionsChanged: if (root.regionTrackingActive) rebuildRegions()
+    onSubtractedBackgroundItemsChanged: if (root.regionTrackingActive) rebuildRegions()
+    onPostSubtractionBackgroundItemsChanged: if (root.regionTrackingActive) rebuildRegions()
+    onPostSubtractionClipItemChanged: {
+        for (let index = 0; index < root._postSubtractionRegionObjects.length; ++index) {
+            const reg = root._postSubtractionRegionObjects[index];
+            if (reg && reg.viewportWatcher)
+                reg.viewportWatcher.b = root.postSubtractionClipItem;
+        }
+        if (root.regionTrackingActive)
+            publish();
+    }
     onClipItemChanged: {
-        if (root.clipTransformWatcher)
-            root.clipTransformWatcher.b = root.clipItem;
-        rebuildRegions();
+        root._syncClipTransformWatcher();
+        if (root.regionTrackingActive)
+            rebuildRegions();
     }
     onSubmittedRegionChanged: publish()
 
     Component.onCompleted: {
         root.surfaceReady = !!root.targetWindow && root.targetWindow.visible;
-        root.clipTransformWatcher = root._createTransformWatcher(
-            root,
-            root.targetWindow ? root.targetWindow.contentItem : null,
-            root.clipItem
-        );
-        root.rebuildRegions();
+        if (root.regionTrackingActive) {
+            root._syncClipTransformWatcher();
+            root.rebuildRegions();
+        } else if (root.surfaceReady) {
+            root.clear();
+        }
     }
 
     Component.onDestruction: {
         root.destroying = true;
-        root.publishPending = false;
-        if (root.targetWindow)
-            root.targetWindow.BackgroundEffect.blurRegion = null;
+        root._teardownRegions();
     }
 
     Connections {
@@ -256,7 +363,7 @@ Item {
 
         function onResourcesLost() {
             root.surfaceReady = false;
-            root.clear();
+            root.clear(true);
         }
 
         function onWindowConnected() {
@@ -283,32 +390,43 @@ Item {
     function _createTransformWatcher(parent, itemA, itemB) {
         if (root._transformWatcherChecked && !root._transformWatcherSupported)
             return null;
-        try {
-            const w = Qt.createQmlObject(
-                'import QtQuick; import Quickshell; TransformWatcher {}',
-                parent,
-                "TransformWatcherDynamic"
-            );
-            root._transformWatcherChecked = true;
-            if (!w) {
+        if (!root._transformWatcherComponent) {
+            try {
+                const comp = Qt.createQmlObject(
+                    'import QtQuick; import Quickshell; Component { TransformWatcher {} }',
+                    root,
+                    "TransformWatcherComponent"
+                );
+                root._transformWatcherChecked = true;
+                if (!comp) {
+                    root._transformWatcherSupported = false;
+                    return null;
+                }
+                root._transformWatcherComponent = comp;
+            } catch (e) {
+                root._transformWatcherChecked = true;
                 root._transformWatcherSupported = false;
                 return null;
             }
-            w.a = itemA;
-            w.b = itemB;
-            w.transformChanged.connect(() => root.publish());
-            return w;
-        } catch (e) {
-            root._transformWatcherChecked = true;
-            root._transformWatcherSupported = false;
-            return null;
         }
+        const w = root._transformWatcherComponent.createObject(parent, {
+            "a": itemA,
+            "b": itemB
+        });
+        if (!w)
+            return null;
+        w.transformChanged.connect(() => root.publish());
+        return w;
     }
 
     property var clipTransformWatcher: null
     onTargetWindowChanged: {
         if (root.clipTransformWatcher)
             root.clipTransformWatcher.a = root.targetWindow ? root.targetWindow.contentItem : null;
+    }
+
+    Region {
+        id: emptyBlurRegion
     }
 
     Region {

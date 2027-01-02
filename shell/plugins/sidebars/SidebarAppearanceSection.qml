@@ -200,8 +200,8 @@ ColumnLayout {
             text: I18n.tr("Follow theme opacity")
             checked: PersonalizationConfig.sidebarOpacity < 0
             modified: PersonalizationConfig.sidebarOpacity >= 0
-            onToggled: checked => PersonalizationConfig.setSidebarOpacity(checked ? -1 : PersonalizationConfig.shellBackgroundOpacity)
-            onResetRequested: PersonalizationConfig.setSidebarOpacity(-1)
+            onToggled: checked => PersonalizationConfig.setSidebarOpacity(checked ? -1 : M3Tokens.material.globalSurfaceAlpha, true)
+            onResetRequested: PersonalizationConfig.setSidebarOpacity(-1, true)
         }
 
         PreferenceSlider {
@@ -214,8 +214,9 @@ ColumnLayout {
             to: 100
             stepSize: 5
             modified: PersonalizationConfig.sidebarOpacity >= 0
-            onMoved: value => PersonalizationConfig.setSidebarOpacity(Math.round(value) / 100)
-            onResetRequested: PersonalizationConfig.setSidebarOpacity(-1)
+            onMoved: value => PersonalizationConfig.setSidebarOpacity(Math.round(value) / 100, false)
+            onCommitted: value => PersonalizationConfig.setSidebarOpacity(Math.round(value) / 100, true)
+            onResetRequested: PersonalizationConfig.setSidebarOpacity(-1, true)
         }
 
         PreferenceToggle {

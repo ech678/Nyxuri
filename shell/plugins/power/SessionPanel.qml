@@ -130,6 +130,7 @@ PanelWindow {
                 height: actionRow.implicitHeight + 56
                 radius: M3Tokens.shape.extraLarge
                 tonalElevation: 2
+                surfaceColor: M3Tokens.material.surfaceColor(M3Tokens.color.m3surfaceContainer, -1, true)
                 animateRadius: false
 
             MouseArea {
@@ -292,6 +293,7 @@ PanelWindow {
         CompositorBlurRegion {
             targetWindow: root
             backgroundItem: menuBackground
+            blurEnabled: menuReveal.settled && M3Tokens.material.globalShouldBlur
             radius: menuBackground.radius
         }
     }

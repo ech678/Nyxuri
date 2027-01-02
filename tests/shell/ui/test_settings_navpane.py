@@ -88,10 +88,10 @@ class TestWindowShellIsReskinnedNotRewired(unittest.TestCase):
 
     def test_two_zone_chrome_matches_the_original(self):
         source = re.sub(r"\s+", " ", _read("ControlCenterWindow.qml"))
-        # Translucent Caelestia Nexus aesthetic + M3 layout.md adaptive List-Detail:
-        # m3surface translucent canvas, full-height m3surfaceContainerLow nav zone,
-        # 600/840/1200dp breakpoints, zero opaque detailSheet or duplicate topAppBar.
-        self.assertIn("BlurService.backgroundColor(M3Tokens.color.m3surface)", source)
+        # Side-by-side non-overlapping M3 List-Detail panes driven by
+        # M3Tokens.material (zero double-alpha seam), 600/840/1200dp breakpoints.
+        self.assertIn("color: M3Tokens.material.surfaceColor(M3Tokens.color.m3surface, -1, true)", source)
+        self.assertIn("anchors.leftMargin: navZone.visible ? Math.max(0, Math.min(parent.width, navZone.x + navZone.width)) : 0", source)
         self.assertIn("M3Tokens.color.m3surfaceContainerLow", source)
         self.assertIn("isCompactBreakpoint: root.width < M3Tokens.dp(600)", source)
         self.assertIn("isSinglePane: root.width < M3Tokens.dp(840)", source)
@@ -318,6 +318,11 @@ class TestNavPaneComposition(unittest.TestCase):
         self.assertIn("M3Tokens.color.m3secondaryContainer", source)
         self.assertIn("M3Tokens.color.m3onSecondaryContainer", source)
         self.assertIn("M3Tokens.color.m3surfaceContainerHigh", source)
+        self.assertNotIn("frostedCardColor(", source,
+                         "nav rows keep same-family M3 tonal colors so ColorAnim never flashes grey")
+        search_bar = _read("components/NexusSearchBar.qml")
+        self.assertIn("M3Tokens.color.m3surfaceContainerLowest", search_bar)
+        self.assertNotIn("frostedCardColor(", search_bar)
         self.assertIn("M3Tokens.type.baseline.bodyMedium", source)
         self.assertIn("M3Tokens.type.emphasized.bodyMedium", source)
         self.assertIn("M3Tokens.type.baseline.labelSmall", source)

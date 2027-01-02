@@ -124,7 +124,7 @@ Item {
             return;
         root._rippleHeld = false;
         root._rippleExplicit = false;
-        if (!M3Motion.activeFor(root)) {
+        if (!M3Motion.activeFor(root) || root.width <= 0 || root.height <= 0 || !root.visible) {
             root.rippleProgress = 0;
             root.rippleOpacity = 0;
             return;
@@ -140,6 +140,16 @@ Item {
     }
 
     Component.onCompleted: M3Motion.deferReady(root)
+
+    onVisibleChanged: {
+        if (!root.visible)
+            root.clearRipple();
+    }
+
+    onEnabledChanged: {
+        if (!root.enabled)
+            root.clearRipple();
+    }
 
     onPressedChanged: {
         if (!root.rippleEnabled)
@@ -220,13 +230,21 @@ Item {
             }
 
             Component.onCompleted: {
-                if (root._rippleHeld && M3Motion.activeFor(root))
+                if (!M3Motion.activeFor(root)) {
+                    if (!root._rippleHeld)
+                        root.clearRipple();
+                } else if (root._rippleHeld) {
                     rippleHoldAnim.restart();
+                } else if (root.rippleOpacity > 0) {
+                    rippleReleaseAnim.restart();
+                }
             }
 
             Component.onDestruction: {
                 rippleHoldAnim.stop();
                 rippleReleaseAnim.stop();
+                if (!root._rippleHeld && root.rippleOpacity <= 0)
+                    root.rippleProgress = 0;
             }
 
             Connections {
