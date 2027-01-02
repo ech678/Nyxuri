@@ -95,8 +95,6 @@ Singleton {
 
     signal pluginsChanged
     signal scanFinished
-    signal pluginLoadFailed(string id, string error)
-    signal localPluginChanged(string id)
 
     // ---------------------------------------------------------------- helpers
 
@@ -384,7 +382,6 @@ Singleton {
         const failures = result.failed || [];
         for (let fi = 0; fi < failures.length; fi += 1) {
             console.warn("PluginRegistry: plugin " + failures[fi].id + " rejected: " + failures[fi].error);
-            registry.pluginLoadFailed(failures[fi].id, failures[fi].error);
         }
         registry.failedPlugins = failures;
         registry.installedPlugins = result.records;
@@ -496,7 +493,6 @@ Singleton {
             onRead: function (path) {
                 var pluginId = registry.localPluginIdForPath(path);
                 if (pluginId) {
-                    registry.localPluginChanged(pluginId);
                     registry.localPluginReload.restart();
                 }
             }

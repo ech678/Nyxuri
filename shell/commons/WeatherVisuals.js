@@ -47,33 +47,6 @@ function iconForCode(code, isDay) {
     return DAY_WEATHER_ICONS[key] || "cloud";
 }
 
-function conditionShape(code, isDay) {
-    switch (Number(code)) {
-    case 0:
-    case 1:
-        return isDay ? "sunny" : "cookie9";
-    case 2:
-    case 3:
-        return "puffy";
-    case 45:
-    case 48:
-        return "pill";
-    case 71:
-    case 73:
-    case 75:
-    case 77:
-    case 85:
-    case 86:
-        return "cookie12";
-    case 95:
-    case 96:
-    case 99:
-        return "burst";
-    default:
-        return "clover4";
-    }
-}
-
 // Parses "lat, lon" or "lat lon". Returns { latitude, longitude } or null.
 // Rejects city names, empty strings, and out-of-range coordinates.
 function parseCoordinatePair(text) {

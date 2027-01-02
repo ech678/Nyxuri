@@ -32,6 +32,15 @@ Item {
         return file !== "" ? Qt.resolvedUrl("../" + file) : "";
     }
 
+    function syncLoaderFailure(loader, widgetId, source) {
+        if (!loader)
+            return;
+        if (loader.status === Loader.Error)
+            BarWidgetRegistry.reportLoadFailure(widgetId, "Unable to load bar widget: " + String(source || ""));
+        else if (loader.status === Loader.Ready || loader.status === Loader.Null)
+            BarWidgetRegistry.clearLoadFailure(widgetId);
+    }
+
     property var barAxes: PersonalizationConfig.barAxes
     property var widgetBar: null
     property string widgetName: ""
@@ -531,6 +540,7 @@ Item {
                 active: root.widgetRevision >= 0 && !root.hasManualContent && !root.isGroup && root.widgetName !== "" && root.widgetSource(root.widgetName) !== ""
                 source: active ? root.widgetSource(root.widgetName) : ""
                 onLoaded: root.applyContext(item, root.widgetEntry)
+                onStatusChanged: root.syncLoaderFailure(singleLoader, root.widgetName, singleLoader.source)
             }
 
             Item {
@@ -700,6 +710,7 @@ Item {
                                 active: root.widgetRevision >= 0 && memberSlot.modelData && root.widgetSource(memberSlot.modelData.widgetId) !== ""
                                 source: active ? root.widgetSource(memberSlot.modelData.widgetId) : ""
                                 onLoaded: root.applyContext(item, memberSlot.modelData)
+                                onStatusChanged: root.syncLoaderFailure(memberLoader, memberSlot.modelData ? memberSlot.modelData.widgetId : "", memberLoader.source)
                             }
                         }
                     }

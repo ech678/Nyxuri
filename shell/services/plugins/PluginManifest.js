@@ -21,9 +21,6 @@ var KIND_CONFIG = _M.kindConfig;
 var KIND_BAR_WIDGET = _M.kindBarWidget;
 var KIND_SIDEBAR = _M.kindSidebar;
 var KINDS = _M.kinds;
-var UI_KINDS = KINDS.filter(function (kind) {
-    return kind !== KIND_CONFIG;
-});
 
 var TOP_KEYS = _M.topKeys;
 var RETIRED_KEYS = _M.retiredKeys;

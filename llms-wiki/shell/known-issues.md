@@ -25,13 +25,15 @@
   `umbriel 1.1.0` 尚未包含该键，实测 `umbriel config validate` 会报 `unknown key colors.overview.shadow` 并使 `test_umbriel_blueprint_validates_with_installed_binary` 失败。
   等 Umbriel 下个正式版本发布后，同步补上 `shadow = "#00000000"`：`plugins/umbriel/colors.toml`、`plugins/theme/umbriel.toml`、`shell/plugins/umbriel/UmbrielConfigModel.js`（`overviewState` 与 `integrationPatch("overview")`），并更新 `tests/shell/compositors/test_umbriel_config_sync.py` 与 `tests/shell/compositors/test_umbriel_config_ipc.py`。
 
-- [ ] **首次调用 `shell diagnostics` 会触发模板初始化并可能改写 `overrides.toml`**（2026-12-31 实机验证于 `b5a9bc1` 基线，移植后待实机复测）：
-  在 `TemplateService` 尚未加载的会话调用 `qs ... ipc call shell diagnostics` 后，诊断读取
+- [ ] **首次调用 `shell diagnostics` 会触发模板初始化并可能改写 `overrides.toml`**（2026-12-31 实机验证于 `b5a9bc1` 基线；当前 main 已改为首帧后 boot `TemplateService`，待实机复测）：
+  旧基线在 `TemplateService` 尚未加载的会话调用 `qs ... ipc call shell diagnostics` 后，诊断读取
   `TemplateService.paletteError`/`mirrorError`/`renderErrors` 会实例化该单例并触发 `refresh()` →
-  `PersonalizationConfig.discoverMatugenTemplates()` 对缺失模板 ID 调 `save()`；旧基线上把
-  `[theme.matugenTemplates]`（全 false）及默认段写入状态目录的 `overrides.toml`（实测 275B → 886B），
-  同时还会拉起模板列表进程。诊断应为只读，后续需把模板错误状态与诊断解耦（或避免发现阶段写默认项），
-  并补回归测试。
+  `PersonalizationConfig.discoverMatugenTemplates()` 对缺失模板 ID 调 `save()`，把
+  `[theme.matugenTemplates]`（全 false）及默认段写入状态目录的 `overrides.toml`（实测 275B → 886B）。
+  当前 main 的 `ThemeService` 已在首帧后经 `ShellStartupService.scheduleBackground` 启动
+  `TemplateService`，常规启动路径下诊断不再单独触发；但 `ShellDiagnosticsService`/`ShellPage` 仍直接读取
+  `TemplateService`，在 boot 前调用诊断仍可能提前初始化并触发发现写入，模板发现本身也仍会拉起列表进程。
+  后续需把模板错误状态与诊断解耦（或避免发现阶段写默认项），并补实机回归。
 
 
 ## 基础设施缺口（快速上线时跳过，回来先做这些）
@@ -47,20 +49,9 @@
 - [ ] **service 监督为 Shell 进程内策略，不做 OS 级进程守护**：`[service]` 只监督已挂载 QML
   service 单元的 `readyProperty`/`errorProperty`，`maxRestarts`/`backoffMs` 可配；若插件需要独立进程
   常驻/崩溃拉起，应由插件自身或系统级 unit 管理，宿主不代管。见 [manifest-schema](../manifest-schema.md)。
-- [ ] **第三方 bar widget 的 `palette`/`materialPill` 在 `capsuleGroup` 内不生效**：独立胶囊已按
-  manifest 声明应用（`BarContent.getMaterialPillColor` / `BarLayoutEngine.shouldPaintMaterialPill`），
-  但组内成员共用组的胶囊背景，颜色仍按内建 id 的 `groupTintBucket` 分桶，插件成员不参与 palette
-  选择，也无法单独关闭 material 胶囊；需要声明调色/材质的插件 widget 应作为独立 lane 条目使用。
-  见 [bar-config](bar-config.md) 与 [extending](extending.md) §5。
-
 - [ ] **内置 bar widget 注册面仍多源同步**：`ui/BarWidgetCatalog.qml`、`services/bar/BarWidgetDefaults.js`、
   `plugins/bar/common/lib/BarWidgetFiles.js`、`plugins/bar/common/BarCapsulePaintPolicy.js` 及派生规则
   各维护一份内建 widget 元数据，新增/改名需要多处同步；本轮未合表。见 [bar-config](bar-config.md)。
-
-- [ ] **插件/bar widget 运行期加载失败尚未进入诊断**：`PluginRegistry.pluginLoadFailed`/`localPluginChanged`
-  与 bar widget `Loader` 失败仍主要停留在 `console.warn`，未汇总进 `ShellDiagnosticsService` 的
-  `errors[]`/`failed_plugins`；`Settings`/`ShellPage`/`PluginsPage`/`ControlCenterWindow` 的诊断横幅
-  也仍各自维护。本轮已把诊断归宿主并暴露 `hosts[]`，剩余失败面留待下一轮收敛。
 
 ## 已修复
 

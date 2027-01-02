@@ -224,9 +224,6 @@ def shell_ipc_dir(
     return (dir_from_bin or _shell_dir_from_bin)(bin_path)
 
 
-_shell_ipc_dir = shell_ipc_dir
-
-
 def running_shell_dir(
     *,
     probe: Optional[Callable[[], "list[Tuple[str, int]]"]] = None,
