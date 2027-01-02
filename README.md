@@ -37,11 +37,11 @@ Nyxuri manages the pile of configs that make up a desktop: WM, shell, input meth
 <tr>
 <td width="50%" valign="top">
 <strong>Multi-WM</strong><br />
-Niri and MangoWM for now. Keybinds go through one action bridge, so switching WM or shell doesn't mean relearning your keys.
+Umbriel (primary), Niri (officially supported), and MangoWM (community/experimental). Keybinds go through one action bridge, so switching WM or shell doesn't mean relearning your keys.
 </td>
 <td width="50%" valign="top">
 <strong>Multi-Shell</strong><br />
-Noctalia V5, plus Nyxuri Shell: our own, built on Quickshell, plugin-based, still early.
+Nyxuri Shell (our own, built on <code>qs-rs</code> / Quickshell, plugin-based) and Noctalia V5.
 </td>
 </tr>
 <tr>
@@ -76,9 +76,11 @@ Pure Python standard library, no pip. Turning a plugin off cleans up after it, a
 
 </details>
 
-### Nyxuri Shell (WIP)
+### Nyxuri Shell
 
-Still under heavy construction — a few bits from the new Quickshell-based shell:
+Our own plugin-based shell, running on **`qs-rs`** by default (`quickshell` still works as a fallback). Basically daily-drivable now, though everything is still being polished.
+
+Current live desktop snapshot (`qs-rs 0.1.25`, ~9 min uptime): **261 MiB PSS** (`363.5 MiB` RSS incl. shared libs, `478.6 MiB` peak), ~**1.2%** avg CPU. Still early days for optimization — plenty left to trim.
 
 <table>
 <tr>
@@ -100,7 +102,7 @@ Still under heavy construction — a few bits from the new Quickshell-based shel
 ## Installation
 
 > [!WARNING]
-> `main` moves fast right now. If you want something stable, use the latest [Release](https://github.com/ech678/Nyxuri/releases). Nyxuri Shell is far from finished, and both its look and structure will still change a lot, so don't daily-drive it yet.
+> `main` moves fast right now. If you want something stable, use the latest [Release](https://github.com/ech678/Nyxuri/releases). Nyxuri Shell is basically daily-drivable now, though everything is still being polished.
 
 **From the AUR (Recommended)**
 

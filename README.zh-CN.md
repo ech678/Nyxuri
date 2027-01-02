@@ -37,11 +37,11 @@ Nyxuri 管的是桌面上那一堆配置：WM、Shell、输入法皮肤、终端
 <tr>
 <td width="50%" valign="top">
 <strong>多 WM</strong><br />
-目前支持 Niri 和 MangoWM。快捷键动作统一走一层转接，换 WM、换 Shell 都不用重新记键位。
+目前有 Umbriel（主力）、Niri（官方支持）和 MangoWM（社区玩具）。快捷键动作统一走一层转接，换 WM、换 Shell 都不用重新记键位。
 </td>
 <td width="50%" valign="top">
 <strong>多 Shell</strong><br />
-Noctalia V5，以及我们自己的 Nyxuri Shell（基于 Quickshell，插件化，还在早期）。
+自己的 Nyxuri Shell（默认跑在 <code>qs-rs</code> 上，保留 Quickshell 回退，插件化）和 Noctalia V5。
 </td>
 </tr>
 <tr>
@@ -76,9 +76,11 @@ NyxMellow 输入法皮肤、Fastfetch、Kitty、Starship、Greeter、Zed、壁�
 
 </details>
 
-### Nyxuri Shell（开发中）
+### Nyxuri Shell
 
-还在全力赶工中——先把新 Quickshell 桌面里已经做出来的几个小组件摆出来看看：
+自己写的插件化桌面 Shell，默认跑在 **`qs-rs`** 上（保留 `quickshell` 回退）。基本可以日用，但所有东西都在继续打磨捏。
+
+目前一台跑着的实机快照（`qs-rs 0.1.25`，运行约 9 分钟）：PSS **261 MiB**（RSS 363.5 MiB，含共享库，峰值 478.6 MiB），平均 CPU 约 **1.2%**。这还只是刚开始优化，后面还有不少能压下去的地方。
 
 <table>
 <tr>
@@ -100,7 +102,7 @@ NyxMellow 输入法皮肤、Fastfetch、Kitty、Starship、Greeter、Zed、壁�
 ## 安装
 
 > [!WARNING]
-> `main` 分支正在激进开发。想要稳定的话，建议用最新的 [Release](https://github.com/ech678/Nyxuri/releases)。Nyxuri Shell 也远没完工，外观和架构都还会大改，暂不推荐日用。
+> `main` 分支推进很快。想要稳定体验，建议用最新的 [Release](https://github.com/ech678/Nyxuri/releases)。Nyxuri Shell 基本可以日用，但所有东西都在继续打磨捏。
 
 **从 AUR 安装（推荐）**
 
