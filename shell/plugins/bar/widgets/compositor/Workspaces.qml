@@ -31,7 +31,6 @@ import Quickshell.Widgets
 import "../../common"
 import "../../common/lib/BarStyle.js" as BarStyle
 import qs.ui.m3 as M3
-import qs.ui.m3 as M3
 import ".."
 import qs.services.bar
 
@@ -197,7 +196,7 @@ ButtonMouseArea {
     readonly property string style: root.rawStyle === "default" ? "end4" : root.rawStyle
     readonly property bool altStyle: root.style !== "end4"
     readonly property real slotLength: root.style === "gnome" ? 16 : root.style === "dots" ? 24 : root.style === "ticks" ? 16 : root.workspaceButtonWidth
-    readonly property real barCapsuleCross: Math.max(18, Math.round(root.barThickness * Number(root.widgetEntry?.overrides?.capsuleThickness ?? root.barAxes.capsuleThickness ?? 0.72)))
+    readonly property real barCapsuleCross: Math.max(18, Math.round(root.barThickness * Number(root.widgetEntry?.overrides?.capsuleThickness ?? root.barAxes.capsuleThickness ?? BarDefaults.defaults.capsuleThickness)))
 
     Layout.alignment: vertical ? Qt.AlignHCenter : Qt.AlignVCenter
     Layout.fillWidth: vertical

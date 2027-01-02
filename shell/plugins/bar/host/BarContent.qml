@@ -63,7 +63,7 @@ Item {
     readonly property bool isSectionHug: root.styleContext.isSectionHug
     readonly property real hugRadius: root.styleContext.concave.hugRadius || 0
     readonly property real laneMargin: PersonalizationConfig.resolvedBarPadding(root.axes)
-    readonly property real sectionPillPad: Math.max(2, Math.round(root.thickness * (1 - root.styleContext.capsuleThickness) * 0.5))
+    readonly property real sectionPillPad: Math.max(2, Math.round((root.thickness - Math.max(16, Math.round(root.thickness * root.styleContext.capsuleThickness))) * 0.5))
     readonly property color surfaceColor: PersonalizationConfig.resolvedBarSurfaceColor(Appearance.colors.colLayer0, root.axes)
     readonly property real surfaceBorderWidth: PersonalizationConfig.barSurfaceBorderWidth(root.axes)
     readonly property color surfaceBorderColor: PersonalizationConfig.barSurfaceBorderColor(Appearance.colors.colLayer0Border, root.axes)

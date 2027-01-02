@@ -477,6 +477,29 @@ class BarV5QmlInvariantsTest(unittest.TestCase):
             if "PopupInputRegionService" in code:
                 self.assertRegex(code, r"(?m)^import qs\.services\.shell\b", str(qml))
 
+    def test_capsule_padding_and_import_hygiene(self):
+        capsule_qml = (BAR_DIR / "host" / "BarCapsule.qml").read_text(encoding="utf-8")
+        content_qml = (BAR_DIR / "host" / "BarContent.qml").read_text(encoding="utf-8")
+        ws_qml = (BAR_DIR / "widgets" / "compositor" / "Workspaces.qml").read_text(encoding="utf-8")
+        tray_menu_qml = (BAR_DIR / "widgets" / "tray" / "SysTrayMenu.qml").read_text(encoding="utf-8")
+        island_qml = (BAR_DIR / "island" / "DynamicIsland.qml").read_text(encoding="utf-8")
+
+        # Unpainted / blacklisted capsules must not leak horizontal padding inside section pills
+        self.assertIn("if (!root.showsBackground)\n            return 0;", capsule_qml)
+        self.assertIn("if (root.styleContext.showSectionPills && !root.paintMaterialPill)\n            return 0;", capsule_qml)
+        self.assertIn("root.isGroup && root.paintMaterialPill && !root.hasExplicitBarPadding", capsule_qml)
+        self.assertIn("root.barAxes.capsulePadding !== BarDefaults.defaults.capsulePadding", capsule_qml)
+        self.assertIn("Math.max(0, 6 - root.memberSpacing)", capsule_qml)
+
+        # sectionPillPad derives from the exact rounded capsuleCross math
+        self.assertIn("Math.round((root.thickness - Math.max(16, Math.round(root.thickness * root.styleContext.capsuleThickness))) * 0.5)", content_qml)
+
+        # No duplicate M3 imports or stale 0.72 capsuleThickness fallbacks
+        self.assertEqual(ws_qml.count("import qs.ui.m3 as M3"), 1)
+        self.assertEqual(tray_menu_qml.count("import qs.ui.m3 as M3"), 1)
+        self.assertNotIn("capsuleThickness ?? 0.72", ws_qml)
+        self.assertNotIn("capsuleThickness ?? 0.72", island_qml)
+
 
 if __name__ == "__main__":
     unittest.main()

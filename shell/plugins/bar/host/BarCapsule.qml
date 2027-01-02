@@ -156,13 +156,17 @@ Item {
     readonly property real capsuleCross: Math.max(16, Math.round(root.baseBarCross * root.resolvedCapsuleThickness))
     readonly property real memberInset: Math.max(2, Math.round((root.capsuleCross - Math.max(16, root.capsuleCross - 4)) * 0.5))
 
-    readonly property bool hasExplicitBarPadding: !!(root.barAxes && typeof root.barAxes.capsulePadding === "number" && root.barAxes.capsulePadding >= 0)
+    readonly property bool hasExplicitBarPadding: !!(root.barAxes && typeof root.barAxes.capsulePadding === "number" && root.barAxes.capsulePadding >= 0 && root.barAxes.capsulePadding !== BarDefaults.defaults.capsulePadding)
     readonly property bool hasExplicitEntryPadding: typeof root.overrides.capsulePadding === "number" && root.overrides.capsulePadding >= 0
     readonly property real basePadding: {
         if (root.hasExplicitEntryPadding)
             return root.overrides.capsulePadding;
+        if (!root.showsBackground)
+            return 0;
+        if (root.styleContext.showSectionPills && !root.paintMaterialPill)
+            return 0;
         const resolved = PersonalizationConfig.resolvedCapsulePadding(root.barAxes);
-        if (root.isGroup && root.paintMaterialPill)
+        if (root.isGroup && root.paintMaterialPill && !root.hasExplicitBarPadding)
             return Math.max(resolved, 8);
         return resolved;
     }
@@ -573,8 +577,9 @@ Item {
                             readonly property bool slotShown: accordionShown && memberHasContent
                             // Optical slice radius (Noctalia bar.cpp:432 + M3Tokens.innerRadius)
                             readonly property real sliceRadius: Math.max(0, M3Tokens.innerRadius(root.fullRadius, root.memberInset))
-                            readonly property real targetW: slotShown ? (root.vertical ? Math.max(16, root.capsuleCross - root.memberInset * 2) : Math.max(0, (memberItem ? memberItem.implicitWidth : 0) + Math.min(root.memberSpacing, 6))) : 0
-                            readonly property real targetH: slotShown ? (root.vertical ? Math.max(0, (memberItem ? memberItem.implicitHeight : 0) + Math.min(root.memberSpacing, 6)) : Math.max(16, root.capsuleCross - root.memberInset * 2)) : 0
+                            readonly property real memberHoverPad: root.memberSpacing >= 6 ? 0 : Math.max(0, 6 - root.memberSpacing)
+                            readonly property real targetW: slotShown ? (root.vertical ? Math.max(16, root.capsuleCross - root.memberInset * 2) : Math.max(0, (memberItem ? memberItem.implicitWidth : 0) + memberSlot.memberHoverPad)) : 0
+                            readonly property real targetH: slotShown ? (root.vertical ? Math.max(0, (memberItem ? memberItem.implicitHeight : 0) + memberSlot.memberHoverPad) : Math.max(16, root.capsuleCross - root.memberInset * 2)) : 0
 
                             visible: slotShown || (root.accordionEnabled && width > 0.5 && height > 0.5)
                             Layout.alignment: Qt.AlignCenter

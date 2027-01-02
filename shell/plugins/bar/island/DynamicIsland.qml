@@ -38,12 +38,13 @@ Item {
         if (!root.barAxes)
             return 28;
         const barH = PersonalizationConfig.resolvedBarHeight(root.barAxes);
-        const inset = Math.max(2, Math.round(barH * (1 - Number(root.barAxes.capsuleThickness ?? 0.72)) / 2));
+        const inset = Math.max(2, Math.round(barH * (1 - Number(root.barAxes.capsuleThickness ?? BarDefaults.defaults.capsuleThickness)) / 2));
         return Math.max(24, Math.min(44, barH - inset * 2));
     }
     readonly property real idleCollapsedWidth: 144
     property real idleTextContentWidth: 0
-    readonly property real idleWidth: Math.max(root.idleCollapsedWidth, root.idleTextContentWidth)
+    readonly property bool compactClockIdle: root.option("showAvatar") !== true && PersonalizationConfig.islandHideDate && root.badgeMode === "none"
+    readonly property real idleWidth: Math.max(root.compactClockIdle ? root.pillHeight * 2 : root.idleCollapsedWidth, root.idleTextContentWidth)
     readonly property real lyricsMinWidth: 180
     readonly property real lyricsMaxWidth: Math.max(220, Math.min(600, Number(root.option("lyricsMaxWidth")) || 380))
     readonly property string lyricsWidthMode: String(root.option("lyricsWidthMode") || "adaptive")
