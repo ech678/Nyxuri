@@ -611,6 +611,11 @@ class TemplateHookSkipContract(unittest.TestCase):
         self.assertIn("root._mirrorReady = true;", mirror_file)
         self.assertIn("root._mirrorReady = false;", mirror_file)
 
+    def test_theme_service_boots_template_service_post_first_frame(self):
+        theme_service = (SHELL_DIR / "services/ThemeService.qml").read_text(encoding="utf-8")
+        self.assertIn('ShellStartupService.scheduleBackground("template-service-boot"', theme_service)
+        self.assertIn("TemplateService.ready", theme_service)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -96,6 +96,10 @@ Singleton {
     Component.onCompleted: {
         Appearance.matugenScheme = PersonalizationConfig.matugenScheme;
         Appearance.matugenMode = PersonalizationConfig.themeMode;
+        if (typeof ShellStartupService !== "undefined" && ShellStartupService && typeof ShellStartupService.scheduleBackground === "function")
+            ShellStartupService.scheduleBackground("template-service-boot", () => { void TemplateService.ready; });
+        else
+            Qt.callLater(() => { void TemplateService.ready; });
     }
 
     Connections {
