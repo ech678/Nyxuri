@@ -78,60 +78,10 @@ NexusPageBase {
         return "ready";
     }
 
-    readonly property var statusBanners: {
-        const list = [];
-        if (CompositorDriver.configLoadFailed && CompositorDriver.configError.length > 0)
-            list.push({ tone: "error", message: CompositorDriver.configError });
-        if (UnitControlService.lastError.length > 0)
-            list.push({ tone: "error", message: UnitControlService.lastError });
-        if (StateProjection.degraded)
-            list.push({ tone: "error", message: I18n.tr("The unit ledger is unreadable; every unit is shown as enabled.") });
-        if (SystemMonitorService.error && SystemMonitorService.errorDetails.length > 0)
-            list.push({ tone: "error", message: SystemMonitorService.errorDetails });
-        const tripped = ShellStartupService.trippedUnitList();
-        if (tripped.length > 0)
-            list.push({ tone: "error", message: I18n.tr("UI plugin circuit breaker tripped: %1").arg(tripped.map(entry => entry.unit + " (" + entry.reason + ")").join(", ")) });
-        const unhealthy = root.unhealthyServices();
-        if (unhealthy.length > 0)
-            list.push({ tone: root.serviceBannerTone(), message: I18n.tr("Unhealthy") + ": " + unhealthy.map(entry => entry.id + " (" + entry.state + " · " + entry.restarts + "/" + entry.maxRestarts + ")").join(", ") });
-        const failed = PluginRegistry.failedPlugins || [];
-        if (failed.length > 0)
-            list.push({ tone: "warning", message: I18n.tr("Plugin manifest rejected: %1").arg(failed.map(entry => entry.id + ": " + entry.error).join("; ")) });
-        if (ColorExtractionService.paletteError.length > 0)
-            list.push({ tone: "error", message: I18n.tr("Unable to read the generated palette") + ": " + ColorExtractionService.paletteError });
-        if (ColorExtractionService.generationError.length > 0)
-            list.push({ tone: "error", message: I18n.tr("Color extraction failed") + ": " + ColorExtractionService.generationError });
-        if (TemplateService.paletteError.length > 0 || TemplateService.mirrorError.length > 0)
-            list.push({ tone: "error", message: TemplateService.paletteError.length > 0 ? I18n.tr("Unable to read the generated palette") + ": " + TemplateService.paletteError : I18n.tr("Failed to write the Noctalia palette mirror") + ": " + TemplateService.mirrorError });
-        const renderErrKeys = Object.keys(TemplateService.renderErrors || {});
-        if (renderErrKeys.length > 0)
-            list.push({ tone: "warning", message: I18n.tr("Template operation failed") + ": " + renderErrKeys.map(id => id + ": " + String(TemplateService.renderErrors[id] || "")).join("; ") });
-        if (ConfigService.degraded)
-            list.push({ tone: "error", message: I18n.tr("The configuration file could not be read; settings are running on defaults and changes are not being saved") + (ConfigService.lastError.length > 0 ? ": " + ConfigService.lastError : "") });
-        else if (ConfigService.diagnostics.length > 0) {
-            const first = ConfigService.diagnostics[0] || ({});
-            const suffix = ConfigService.diagnostics.length > 1 ? " (+" + (ConfigService.diagnostics.length - 1) + ")" : "";
-            list.push({ tone: "warning", message: I18n.tr("Configuration is invalid") + ": " + (first.source ? first.source + ": " : "") + (first.path ? first.path + " — " : "") + String(first.message || "") + suffix });
-        }
-        if (ConfigService.writeFailed)
-            list.push({ tone: "error", message: I18n.tr("The configuration file could not be written; changes will be lost on restart") + (ConfigService.writeError.length > 0 ? ": " + ConfigService.writeError : "") });
-        return list;
-    }
+    readonly property var statusBanners: ShellDiagnosticsService.bannerRows("shell")
 
     function refreshLog() {
         root.logText = LogService.recentText(40);
-    }
-
-    function serviceReports() {
-        return typeof ShellStartupService.serviceReportList === "function" ? ShellStartupService.serviceReportList() : [];
-    }
-
-    function unhealthyServices() {
-        return root.serviceReports().filter(entry => entry.state === "restarting" || entry.state === "tripped");
-    }
-
-    function serviceBannerTone() {
-        return root.serviceReports().some(entry => entry.state === "tripped") ? "error" : "warning";
     }
 
     Component.onCompleted: {
@@ -202,6 +152,7 @@ NexusPageBase {
                                 Layout.fillWidth: true
                                 tone: modelData.tone
                                 message: modelData.message
+                                detail: modelData.detail || ""
                             }
                         }
                     }

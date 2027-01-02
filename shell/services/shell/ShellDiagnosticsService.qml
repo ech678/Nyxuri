@@ -10,6 +10,7 @@ import qs.services.input
 import qs.services.net
 import qs.services.system
 import qs.services.theme
+import qs.services.bar
 import "ShellDiagnostics.js" as ShellDiagnostics
 
 // Host-owned sanitized diagnostics assembly and export (decoupled from settings).
@@ -33,6 +34,86 @@ Singleton {
         root.samplingCpuPercent = -1;
         root.samplingRssKb = -1;
         root.samplingLastSampleMs = 0;
+    }
+
+    readonly property var _issueLabels: {
+        "configRead": I18n.tr("The configuration file could not be read; settings are running on defaults and changes are not being saved"),
+        "configWrite": I18n.tr("The configuration file could not be written; changes will be lost on restart"),
+        "configInvalid": I18n.tr("Configuration is invalid"),
+        "notificationRead": I18n.tr("Notification history could not be read; it will be replaced on the next save"),
+        "notificationWrite": I18n.tr("Notification history could not be written; it will be lost on restart"),
+        "circuitBreaker": I18n.tr("UI plugin circuit breaker tripped: %1"),
+        "manifestRejected": I18n.tr("Plugin manifest rejected: %1"),
+        "unhealthy": I18n.tr("Unhealthy"),
+        "paletteRead": I18n.tr("Unable to read the generated palette"),
+        "colorExtraction": I18n.tr("Color extraction failed"),
+        "templateMirror": I18n.tr("Failed to write the Noctalia palette mirror"),
+        "templateRender": I18n.tr("Template operation failed"),
+        "ledgerRead": I18n.tr("The unit ledger is unreadable; every unit is shown as enabled."),
+        "widgetLoad": I18n.tr("Bar widget failed to load: %1")
+    }
+
+    function issueSet() {
+        return ShellDiagnostics.buildIssueSet({
+            "labels": root._issueLabels,
+            "compositor": {
+                "loadFailed": CompositorDriver.configLoadFailed,
+                "message": CompositorDriver.configError
+            },
+            "systemMonitor": {
+                "error": SystemMonitorService.error,
+                "details": SystemMonitorService.errorDetails,
+                "message": SystemMonitorService.errorMessage
+            },
+            "theme": {
+                "paletteError": ColorExtractionService.paletteError,
+                "generationError": ColorExtractionService.generationError
+            },
+            "templates": {
+                "paletteError": TemplateService.paletteError,
+                "mirrorError": TemplateService.mirrorError,
+                "renderErrors": TemplateService.renderErrors || ({})
+            },
+            "config": {
+                "degraded": ConfigService.degraded,
+                "lastError": ConfigService.lastError,
+                "diagnostics": ConfigService.diagnostics || [],
+                "writeFailed": ConfigService.writeFailed,
+                "writeError": ConfigService.writeError
+            },
+            "notifications": {
+                "historyDegraded": NotificationService.historyDegraded,
+                "historySaveFailed": NotificationService.historySaveFailed
+            },
+            "unitControl": {
+                "lastError": UnitControlService.lastError
+            },
+            "stateProjection": {
+                "degraded": StateProjection.degraded
+            },
+            "units": {
+                "tripped": ShellStartupService.trippedUnitList()
+            },
+            "plugins": {
+                "scanError": PluginRegistry.scanError,
+                "failed": PluginRegistry.failedPlugins || []
+            },
+            "widgets": {
+                "failed": BarWidgetRegistry.loadFailureRows()
+            },
+            "services": {
+                "reports": ShellStartupService.serviceReportList(),
+                "startupFailure": ShellStartupService.failureReason
+            }
+        });
+    }
+
+    function bannerRows(scope) {
+        return ShellDiagnostics.selectBannerRows(root.issueSet(), scope);
+    }
+
+    function diagnosticErrors() {
+        return root.issueSet().errors;
     }
 
     function buildUnitRows() {
@@ -152,63 +233,7 @@ Singleton {
                     "probed": true
                 }
             ],
-            "errors": [
-                {
-                    "source": "compositor",
-                    "message": CompositorDriver.configError
-                },
-                {
-                    "source": "system-monitor",
-                    "message": SystemMonitorService.errorMessage
-                },
-                {
-                    "source": "theme",
-                    "message": ColorExtractionService.paletteError
-                },
-                {
-                    "source": "theme-generation",
-                    "message": ColorExtractionService.generationError
-                },
-                {
-                    "source": "plugin-scan",
-                    "message": PluginRegistry.scanError
-                },
-                {
-                    "source": "template-palette",
-                    "message": TemplateService.paletteError
-                },
-                {
-                    "source": "template-mirror",
-                    "message": TemplateService.mirrorError
-                },
-                {
-                    "source": "startup",
-                    "message": ShellStartupService.failureReason
-                }
-            ].concat(ShellStartupService.trippedUnitList().map(entry => ({
-                        "source": "unit:" + entry.unit,
-                        "message": entry.reason
-                    }))).concat((PluginRegistry.failedPlugins || []).map(entry => ({
-                        "source": "plugin:" + entry.id,
-                        "message": entry.error
-                    }))).concat(ShellStartupService.serviceReportList().filter(entry => {
-                        return entry.state === "restarting" || entry.state === "tripped";
-                    }).map(entry => ({
-                        "source": "service:" + entry.id,
-                        "message": entry.state + (entry.lastVerdict ? " (" + entry.lastVerdict + ")" : "")
-                    }))).concat(Object.keys(TemplateService.renderErrors || {}).map(id => ({
-                        "source": "template:" + id,
-                        "message": String((TemplateService.renderErrors || {})[id] || "")
-                    }))).concat(ConfigService.degraded ? [{
-                        "source": "config",
-                        "message": ConfigService.lastError
-                    }] : []).concat((ConfigService.diagnostics || []).map(entry => ({
-                        "source": "config:" + String(entry.source || entry.path || "diagnostic"),
-                        "message": String(entry.message || "") + (entry.path && !entry.source ? " (" + entry.path + ")" : "")
-                    }))).concat(ConfigService.writeFailed && ConfigService.writeError !== "" ? [{
-                        "source": "config-write",
-                        "message": ConfigService.writeError
-                    }] : []),
+            "errors": root.diagnosticErrors(),
             "hosts": ActionGateway.hostRoles(),
             "paths": {
                 "config": Paths.configHome,

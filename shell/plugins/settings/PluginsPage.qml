@@ -101,22 +101,12 @@ NexusPageBase {
     readonly property var statusBanners: {
         const list = [];
         if (PluginManagerService.lastError.length > 0)
-            list.push({ tone: "error", message: PluginManagerService.lastError });
+            list.push({ tone: "error", message: PluginManagerService.lastError, detail: "" });
         if (PluginManagerService.queryError.length > 0)
-            list.push({ tone: "warning", message: PluginManagerService.queryError });
+            list.push({ tone: "warning", message: PluginManagerService.queryError, detail: "" });
         if (PluginManagerService.lastOutput.length > 0 && PluginManagerService.lastError.length === 0)
-            list.push({ tone: "info", message: PluginManagerService.lastOutput });
-        if (UnitControlService.lastError.length > 0)
-            list.push({ tone: "error", message: UnitControlService.lastError });
-        if (StateProjection.degraded)
-            list.push({ tone: "error", message: I18n.tr("The unit ledger is unreadable; every unit is shown as enabled.") });
-        const tripped = ShellStartupService.trippedUnitList();
-        if (tripped.length > 0)
-            list.push({ tone: "error", message: I18n.tr("UI plugin circuit breaker tripped: %1").arg(tripped.map(entry => entry.unit + " (" + entry.reason + ")").join(", ")) });
-        const failed = PluginRegistry.failedPlugins || [];
-        if (failed.length > 0)
-            list.push({ tone: "warning", message: I18n.tr("Plugin manifest rejected: %1").arg(failed.map(entry => entry.id + ": " + entry.error).join("; ")) });
-        return list;
+            list.push({ tone: "info", message: PluginManagerService.lastOutput, detail: "" });
+        return list.concat(ShellDiagnosticsService.bannerRows("plugins"));
     }
 
     function openSearchPath(path, serial) {
@@ -200,6 +190,7 @@ NexusPageBase {
                         Layout.fillWidth: true
                         tone: modelData.tone
                         message: modelData.message
+                        detail: modelData.detail || ""
                     }
                 }
             }

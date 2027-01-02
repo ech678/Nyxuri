@@ -69,25 +69,7 @@ FloatingWindow {
         const list = [];
         if (SettingsSearch.searchError !== "")
             list.push({ tone: "error", message: SettingsSearch.searchError, detail: "" });
-        if (ConfigService.degraded)
-            list.push({ tone: "error", message: I18n.tr("The configuration file could not be read; settings are running on defaults and changes are not being saved"), detail: ConfigService.lastError });
-        else if (ConfigService.diagnostics.length > 0) {
-            const first = ConfigService.diagnostics[0];
-            list.push({ tone: "warning", message: (first.source ? first.source + ": " : "") + first.path + " — " + first.message, detail: "" });
-        }
-        if (ConfigService.writeFailed)
-            list.push({ tone: "error", message: I18n.tr("The configuration file could not be written; changes will be lost on restart"), detail: ConfigService.writeError });
-        if (NotificationService.historyDegraded)
-            list.push({ tone: "error", message: I18n.tr("Notification history could not be read; it will be replaced on the next save"), detail: "" });
-        if (NotificationService.historySaveFailed)
-            list.push({ tone: "error", message: I18n.tr("Notification history could not be written; it will be lost on restart"), detail: "" });
-        const tripped = ShellStartupService.trippedUnitList();
-        if (tripped.length > 0)
-            list.push({ tone: "error", message: I18n.tr("UI plugin circuit breaker tripped: %1").arg(tripped.map(entry => entry.unit + " (" + entry.reason + ")").join(", ")), detail: "" });
-        const failed = PluginRegistry.failedPlugins || [];
-        if (failed.length > 0)
-            list.push({ tone: "warning", message: I18n.tr("Plugin manifest rejected: %1").arg(failed.map(entry => entry.id).join(", ")), detail: "" });
-        return list;
+        return list.concat(ShellDiagnosticsService.bannerRows("window"));
     }
     // A loaded page that renders its own NexusPageBase title owns the header;
     // the interim route-title shim hides.

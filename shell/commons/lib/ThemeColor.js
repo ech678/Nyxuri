@@ -63,11 +63,6 @@ var SRGB_TO_XYZ = [
     [0.2126, 0.7152, 0.0722],
     [0.01932141, 0.11916382, 0.95034478]
 ];
-var XYZ_TO_SRGB = [
-    [3.2413774792388685, -1.5376652402851851, -0.49885366846268053],
-    [-0.9691452513005321, 1.8758853451067872, 0.04156585616912061],
-    [0.05562093689691305, -0.20395524564742123, 1.0571799111220335]
-];
 var WHITE_POINT_D65 = [95.047, 100.0, 108.883];
 
 function argbFromRgb(red, green, blue) {
@@ -86,17 +81,6 @@ function blueFromArgb(argb) {
     return argb & 0x000000ff;
 }
 
-function argbFromXyz(x, y, z) {
-    const matrix = XYZ_TO_SRGB;
-    const linearR = matrix[0][0] * x + matrix[0][1] * y + matrix[0][2] * z;
-    const linearG = matrix[1][0] * x + matrix[1][1] * y + matrix[1][2] * z;
-    const linearB = matrix[2][0] * x + matrix[2][1] * y + matrix[2][2] * z;
-    const r = delinearized(linearR);
-    const g = delinearized(linearG);
-    const b = delinearized(linearB);
-    return argbFromRgb(r, g, b);
-}
-
 function xyzFromArgb(argb) {
     const r = linearized(redFromArgb(argb));
     const g = linearized(greenFromArgb(argb));
@@ -111,10 +95,6 @@ function lstarFromArgb(argb) {
 
 function yFromLstar(lstar) {
     return 100.0 * labInvf((lstar + 16.0) / 116.0);
-}
-
-function lstarFromY(y) {
-    return labF(y / 100.0) * 116.0 - 16.0;
 }
 
 function argbFromLstar(lstar) {
@@ -141,10 +121,6 @@ function delinearized(rgbComponent) {
         result = 1.055 * Math.pow(normalized, 1.0 / 2.4) - 0.055;
     }
     return clampInt(0, 255, Math.round(result * 255.0));
-}
-
-function whitePointD65() {
-    return WHITE_POINT_D65;
 }
 
 function labF(t) {

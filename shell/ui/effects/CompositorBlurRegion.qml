@@ -105,10 +105,6 @@ Item {
         return items;
     }
 
-    function combinedRegionCount() {
-        return combinedRegion.regions.length;
-    }
-
     function allSubtractedBackgroundItems() {
         const items = [];
         const subtracted = root.subtractedBackgroundItems || [];

@@ -13,6 +13,7 @@ Singleton {
     readonly property var verticalModes: ["stack", "rotate", "iconPopup"]
     readonly property int revision: PluginRegistry.registryRevision + StateProjection.revision
     readonly property var pluginRows: PluginRegistry.barWidgets || []
+    property var loadFailures: ({})
     readonly property var all: {
         const rows = root.pluginRows;
         const extra = [];
@@ -154,6 +155,34 @@ Singleton {
             return entry.overrides[key];
         const declared = root.defaultValue(widgetId, key);
         return declared !== undefined ? declared : undefined;
+    }
+
+    function reportLoadFailure(widgetId, message) {
+        const id = String(widgetId || "");
+        if (id === "")
+            return;
+        const detail = String(message || "");
+        if (root.loadFailures[id] === detail)
+            return;
+        const next = Object.assign({}, root.loadFailures);
+        next[id] = detail;
+        root.loadFailures = next;
+    }
+
+    function clearLoadFailure(widgetId) {
+        const id = String(widgetId || "");
+        if (!Object.prototype.hasOwnProperty.call(root.loadFailures, id))
+            return;
+        const next = Object.assign({}, root.loadFailures);
+        delete next[id];
+        root.loadFailures = next;
+    }
+
+    function loadFailureRows() {
+        return Object.keys(root.loadFailures).sort().map(id => ({
+            "id": id,
+            "message": String(root.loadFailures[id] || "")
+        }));
     }
 
     BarWidgetCatalog {

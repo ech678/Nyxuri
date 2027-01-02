@@ -2387,6 +2387,7 @@
 "Configure background blur in your compositor settings" = "请在合成器配置中调整背景模糊"
 "Panel background opacity" = "面板背景不透明度"
 "Applies to sidebars, launcher, dock, notifications, and popups; set to 100% for solid panels (floating windows follow compositor window rules)" = "作用于侧栏、启动器、Dock、通知与弹层；设为 100% 为纯实底（浮窗由合成器窗口规则统一管理）"
+"Bar widget failed to load: %1" = "状态栏部件加载失败：%1"
 
 [AccountProfileHeader]
 "Choose avatar" = "选择头像"

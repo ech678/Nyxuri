@@ -12,10 +12,6 @@ function setLanguage(lang) {
     currentLanguage = lang || "en_US";
 }
 
-function getLanguage() {
-    return currentLanguage;
-}
-
 function loadTranslations(lang, dict) {
     if (!lang) return;
     dictionaries[lang] = dict || {};

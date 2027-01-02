@@ -30,7 +30,6 @@ from nyxuri.state.store import active_shell
 from nyxuri.host import qsipc
 from nyxuri.host.shell_paths import resolve_qs_bin
 
-PROBE_TIMEOUT = 0.8
 GSETTINGS_TIMEOUT = 1.0
 NOCTALIA_READ_TIMEOUT = 0.8
 NOCTALIA_SET_TIMEOUT = 1.5

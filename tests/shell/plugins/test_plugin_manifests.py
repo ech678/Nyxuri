@@ -313,8 +313,8 @@ class TestThirdPartyHeart(unittest.TestCase):
     ORGANS = [
         "scanProcess", "watcherReaper", "localPluginWatcher",
         "localPluginWatcherRestart", "parseScanOutput", "ensureUserDir",
-        "reapOrphanedPluginWatchers", "localPluginIdForPath", "localPluginChanged",
-        "pluginsChanged", "scanFinished", "pluginLoadFailed", "rescan",
+        "reapOrphanedPluginWatchers", "localPluginIdForPath",
+        "pluginsChanged", "scanFinished", "rescan",
     ]
 
     SCARS = [

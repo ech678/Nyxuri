@@ -277,15 +277,6 @@ def _require_contained_file(app_src: Path, parts: Sequence[str], field_name: str
         raise ValueError(f"{field_name} does not exist: '{value}'")
 
 
-def _check_namespaced_id(raw_id: str, expected_id: str, prefix: str, *, require_prefix: bool) -> None:
-    if not _ID_RE.fullmatch(raw_id) or "." not in raw_id:
-        raise ValueError(f"{prefix} id '{raw_id}' must be a namespaced id (contain '.')")
-    if require_prefix and raw_id != expected_id:
-        ext = expected_id + "."
-        if not raw_id.startswith(ext) or not _ID_RE.fullmatch(raw_id[len(ext):]):
-            raise ValueError(f"{prefix}.id '{raw_id}' must be '{expected_id}' or '{expected_id}.<suffix>'")
-
-
 def _validate_section_mode(
     data: dict[str, Any],
     kinds: Sequence[str],

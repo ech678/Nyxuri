@@ -41,18 +41,6 @@ Singleton {
         return Qt.rgba(c.r, c.g, c.b, a);
     }
 
-    function lighten(color, amount = 0.1) {
-        var c = Qt.color(color);
-        var newL = Math.min(1, c.hslLightness + amount);
-        return Qt.hsla(c.hslHue, c.hslSaturation, newL, c.a);
-    }
-
-    function darken(color, amount = 0.1) {
-        var c = Qt.color(color);
-        var newL = Math.max(0, c.hslLightness - amount);
-        return Qt.hsla(c.hslHue, c.hslSaturation, newL, c.a);
-    }
-
     function isDark(color) {
         var c = Qt.color(color);
         return c.hslLightness < 0.5;

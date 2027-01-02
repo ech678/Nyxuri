@@ -882,30 +882,81 @@ class TestThemeStatusContract(unittest.TestCase):
 
 class TestQmlTransparencyContracts(unittest.TestCase):
     def test_shell_page_surfaces_service_health_and_palette_failures(self):
-        source = (REPO_ROOT / "shell" / "plugins" / "settings" / "pages" / "ShellPage.qml").read_text(encoding="utf-8")
+        page = (REPO_ROOT / "shell" / "plugins" / "settings" / "pages" / "ShellPage.qml").read_text(encoding="utf-8")
+        for token in (
+            'ShellDiagnosticsService.bannerRows("shell")',
+            "ColorExtractionService.regenerateFromCurrentWallpaper()",
+            "I18n.tr(\"Retry\")",
+            "ShellControlService.exportDiagnostics()",
+        ):
+            self.assertIn(token, page, token)
+        for token in (
+            "ShellStartupService.trippedUnitList()",
+            "PluginRegistry.failedPlugins",
+            "TemplateService.renderErrors",
+            "unhealthyServices",
+            "serviceBannerTone",
+        ):
+            self.assertNotIn(token, page, token)
+
+        service = (REPO_ROOT / "shell" / "services" / "shell" / "ShellDiagnosticsService.qml").read_text(encoding="utf-8")
         for token in (
             "ShellStartupService.serviceReportList()",
-            "entry.state === \"restarting\" || entry.state === \"tripped\"",
             "ColorExtractionService.paletteError",
             "ColorExtractionService.generationError",
-            "ColorExtractionService.regenerateFromCurrentWallpaper()",
             "TemplateService.renderErrors",
-            "I18n.tr(\"Retry\")",
-            "I18n.tr(\"Unhealthy\")",
+            'I18n.tr("Unhealthy")',
+            'I18n.tr("Unable to read the generated palette")',
+            'I18n.tr("Color extraction failed")',
+            'I18n.tr("Failed to write the Noctalia palette mirror")',
+            'I18n.tr("Template operation failed")',
         ):
-            self.assertIn(token, source, token)
+            self.assertIn(token, service, token)
+
+        diagnostics_js = (REPO_ROOT / "shell" / "services" / "shell" / "ShellDiagnostics.js").read_text(encoding="utf-8")
+        for token in (
+            'entry.state === "restarting" || entry.state === "tripped"',
+            'entry.lastVerdict ? " (" + _text(entry.lastVerdict) + ")" : ""',
+            '_label(labels, "unhealthy")',
+            '_label(labels, "paletteRead")',
+            '_label(labels, "colorExtraction")',
+            '_label(labels, "templateMirror")',
+            '_label(labels, "templateRender")',
+        ):
+            self.assertIn(token, diagnostics_js, token)
 
     def test_control_service_diagnostics_include_theme_scan_service_and_template_errors(self):
-        source = (REPO_ROOT / "shell" / "services" / "shell" / "ShellDiagnosticsService.qml").read_text(encoding="utf-8")
+        diagnostics_js = (REPO_ROOT / "shell" / "services" / "shell" / "ShellDiagnostics.js").read_text(encoding="utf-8")
         for token in (
-            '"source": "theme-generation"',
-            '"source": "plugin-scan"',
-            '"source": "template-palette"',
-            '"source": "template-mirror"',
-            '"source": "service:" + entry.id',
-            '"source": "template:" + id',
+            '"theme-generation"',
+            '"plugin-scan"',
+            '"template-palette"',
+            '"template-mirror"',
+            '"service:" +',
+            '"template:" +',
+            '"unit:" +',
+            '"plugin:" +',
+            '"config:" +',
+            '"config-write"',
         ):
-            self.assertIn(token, source, token)
+            self.assertIn(token, diagnostics_js, token)
+
+        service = (REPO_ROOT / "shell" / "services" / "shell" / "ShellDiagnosticsService.qml").read_text(encoding="utf-8")
+        for token in (
+            "ColorExtractionService.paletteError",
+            "ColorExtractionService.generationError",
+            "PluginRegistry.scanError",
+            "TemplateService.paletteError",
+            "TemplateService.mirrorError",
+            "TemplateService.renderErrors",
+            "ShellStartupService.serviceReportList()",
+            "ShellStartupService.trippedUnitList()",
+            "PluginRegistry.failedPlugins",
+            "ConfigService.diagnostics",
+            "ConfigService.writeFailed",
+            '"errors": root.diagnosticErrors()',
+        ):
+            self.assertIn(token, service, token)
 
     def test_shell_host_records_plugin_scan_failure(self):
         source = (REPO_ROOT / "shell" / "shell.qml").read_text(encoding="utf-8")
