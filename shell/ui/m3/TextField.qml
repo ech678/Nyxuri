@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 // Outlined border notch geometry Fork & Trim from:
 //   references/QmlMaterial/qml/input/OutlineTextFieldShape.qml (MIT)
 //   references/QmlMaterial/qml/visual/RoundPath.qml (MIT)

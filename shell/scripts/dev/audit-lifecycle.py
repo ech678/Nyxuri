@@ -485,12 +485,15 @@ def check_file_violations(
                 )
             )
 
-    # 7. LIFE007: Prohibit interval: 0 in Timer
+    # 7. LIFE007: Prohibit interval: 0 in Timer (literal or ternary zero branch)
     for match in re.finditer(r"\bTimer\s*\{", content):
         start = match.start()
         end = find_matching_brace(content, match.end() - 1)
         block = content[start:end] if end != -1 else content[start:start + 400]
-        interval_match = re.search(r"\binterval:\s*0\b", block)
+        interval_match = re.search(
+            r"\binterval:\s*(?:0\b|[^;\n]*(?:\?\s*0\b|:\s*0\b))",
+            block,
+        )
         if interval_match:
             timer_line = get_line_number(content, start + interval_match.start())
             violations.append(
@@ -501,6 +504,25 @@ def check_file_violations(
                     "Prohibit interval: 0 in Timer: Use Qt.callLater() or an explicit non-zero interval",
                 )
             )
+
+    # 7b. LIFE009: Dynamic Qt.createComponent() must have a .destroy() cleanup path
+    code_lines = [
+        (i, ln) for i, ln in enumerate(lines, 1)
+        if not ln.lstrip().startswith(("//", "/*", "*"))
+    ]
+    create_comp_line = next(
+        (i for i, ln in code_lines if "Qt.createComponent(" in ln),
+        None,
+    )
+    if create_comp_line is not None and not any(".destroy(" in ln for _, ln in code_lines):
+        violations.append(
+            AuditViolation(
+                "LIFE009",
+                rel_path,
+                create_comp_line,
+                "Dynamic Qt.createComponent() without .destroy() cleanup path: destroy created components on eviction/teardown",
+            )
+        )
 
     # 8. LIFE008: Duplicate Component handler or property definition
     completed_matches = list(re.finditer(r"\bComponent\.onCompleted\s*:", content))

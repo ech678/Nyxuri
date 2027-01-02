@@ -14,14 +14,68 @@ qmlls_config=${repo_root}/.qmlls.ini
 tooling_timeout=${NYXURI_QML_TOOLING_TIMEOUT:-5}
 
 scope=changed
+force_qs_check=false
 case "${1:-}" in
     '') ;;
     --all) scope=all ;;
-    -h|--help) printf 'Usage: %s [--all]\n' "$0"; exit 0 ;;
+    --qs-check) force_qs_check=true ;;
+    -h|--help) printf 'Usage: %s [--all | --qs-check]\n' "$0"; exit 0 ;;
     *) printf 'error: unknown option: %s\n' "$1" >&2; exit 2 ;;
 esac
 [[ $# -le 1 ]] || exit 2
 cd "${repo_root}"
+
+find_qs_rs() {
+    if [[ -n "${QS_BIN:-}" && -x "${QS_BIN}" ]]; then
+        case "${QS_BIN}" in
+            */qs-rs|qs-rs|*/qs-rs/*) printf '%s' "${QS_BIN}"; return 0 ;;
+        esac
+    fi
+    if [[ -x /opt/qs-rs/bin/qs ]]; then
+        printf '%s' /opt/qs-rs/bin/qs
+        return 0
+    fi
+    local found=""
+    if found="$(command -v qs-rs 2>/dev/null)" && [[ -n "${found}" && -x "${found}" ]]; then
+        printf '%s' "${found}"
+        return 0
+    fi
+    return 1
+}
+
+run_qs_rs_check() {
+    local qs_rs_bin="$1"
+    local raw_out="" line product_errs=0
+    printf 'lint-qml: running offline %s -p %s check\n' "${qs_rs_bin}" "${repo_root}"
+    raw_out="$("${qs_rs_bin}" -p "${repo_root}" check 2>&1 || true)"
+    while IFS= read -r line; do
+        if [[ "${line}" =~ ^([^:[:space:]]+):([0-9]+):([0-9]+): ]]; then
+            if [[ "${BASH_REMATCH[1]}" == scripts/dev/* ]]; then
+                continue
+            fi
+            printf '%s\n' "${line}" >&2
+            product_errs=$((product_errs + 1))
+        elif [[ "${line}" == *"files checked"* ]]; then
+            printf 'lint-qml: %s\n' "${line}"
+        fi
+    done <<< "${raw_out}"
+    if (( product_errs > 0 )); then
+        printf 'lint-qml: failed with %d product QML error(s)\n' "${product_errs}" >&2
+        return 1
+    fi
+    printf 'lint-qml: passed (qs-rs offline check, 0 product errors)\n'
+    return 0
+}
+
+if ${force_qs_check}; then
+    qs_rs_bin="$(find_qs_rs)" || {
+        printf 'error: qs-rs not found for --qs-check\n' >&2
+        exit 127
+    }
+    run_qs_rs_check "${qs_rs_bin}"
+    exit $?
+fi
+
 # shellcheck source=scripts/dev/files.sh
 # shellcheck disable=SC1091
 source "${script_dir}/files.sh"
@@ -30,7 +84,15 @@ if [[ ${#qml_files[@]} -eq 0 ]]; then
     printf 'lint-qml: no QML files in scope\n'
     exit 0
 fi
-qmllint_bin=$(nyxuri_qt_tool qmllint "${QMLLINT:-}")
+if ! qmllint_bin=$(nyxuri_qt_tool qmllint "${QMLLINT:-}" 2>/dev/null); then
+    if qs_rs_bin="$(find_qs_rs)"; then
+        printf 'lint-qml: qmllint unavailable; falling back to qs-rs offline check\n'
+        run_qs_rs_check "${qs_rs_bin}"
+        exit $?
+    fi
+    nyxuri_qt_tool qmllint "${QMLLINT:-}" >/dev/null
+    exit 127
+fi
 command -v qs >/dev/null 2>&1 || {
     printf 'error: Quickshell qs is required for QML tooling\n' >&2
     exit 127

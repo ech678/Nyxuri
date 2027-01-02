@@ -27,7 +27,7 @@ Scope {
     // registers itself, the gateway only knows "ask the launcher to toggle".
     Component.onCompleted: ActionGateway.registerHost("launcherHost", root, "shell.launcher")
     Component.onDestruction: {
-        idleUnloadTimer.stop();
+        launcherKeepWarm.dropNow();
         ActionGateway.unregisterHost("launcherHost", root, "shell.launcher");
     }
 
@@ -35,18 +35,7 @@ Scope {
     readonly property var launcherItem: spotlightLoader.item
     readonly property string windowPhase: launcherItem ? launcherItem.windowPhase : "hidden"
 
-    Timer {
-        id: idleUnloadTimer
-        interval: root.idleUnloadDelayMs
-        repeat: false
-        onTriggered: {
-            if (root.windowPhase === "hidden")
-                root.active = false;
-        }
-    }
-
     function toggleWindow(): void {
-        idleUnloadTimer.stop();
         root._openRequested = true;
         if (!root.active) {
             root.initialMode = "";
@@ -58,7 +47,6 @@ Scope {
     }
 
     function openSpotlight(mode: string): void {
-        idleUnloadTimer.stop();
         root._openRequested = true;
         root.initialMode = mode || "search";
         root.initialCommand = "";
@@ -70,7 +58,6 @@ Scope {
     }
 
     function openWebMode(): void {
-        idleUnloadTimer.stop();
         root._openRequested = true;
         if (!root.active) {
             root.initialMode = "web";
@@ -91,7 +78,6 @@ Scope {
         const commandEntry = typeof Commands !== "undefined" ? SpotlightCommands.exact(String(name || "")) : null;
         if (typeof Commands !== "undefined" && (!commandEntry || commandEntry.kind === "override"))
             return "INVALID_COMMAND";
-        idleUnloadTimer.stop();
         root._openRequested = true;
         if (!root.active) {
             root.initialCommand = name;
@@ -201,7 +187,6 @@ Scope {
 
             onClosedAndHidden: {
                 root._openRequested = false;
-                idleUnloadTimer.restart();
             }
 
             Component.onCompleted: {

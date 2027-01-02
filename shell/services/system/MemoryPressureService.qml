@@ -12,6 +12,8 @@ Singleton {
 
     property int _refCount: 0
     readonly property bool hasConsumers: root._refCount > 0
+    property int _pressureRefCount: 0
+    readonly property bool hasPressureWatchers: root._pressureRefCount > 0
     property int sampleIntervalMs: 30000
 
     property double rssKb: 0
@@ -41,6 +43,18 @@ Singleton {
 
     function release() {
         root._refCount = Math.max(0, root._refCount - 1);
+    }
+
+    function acquirePressure() {
+        root._pressureRefCount += 1;
+        if (root._pressureRefCount === 1) {
+            meminfoFile.path = "";
+            meminfoFile.path = "/proc/meminfo";
+        }
+    }
+
+    function releasePressure() {
+        root._pressureRefCount = Math.max(0, root._pressureRefCount - 1);
     }
 
     function probe() {
@@ -133,14 +147,13 @@ Singleton {
         onTriggered: root.probe()
     }
 
-    // Lightweight 15s system MemAvailable probe so KeepWarm surfaces evict
-    // immediately under host RAM pressure even without a diagnostics consumer.
+    // Lightweight 15s system MemAvailable probe active only while a KeepWarm
+    // surface is closed and retained (zero idle timers when nothing is warm).
     Timer {
         id: pressureTimer
         interval: 15000
         repeat: true
-        running: true
-        triggeredOnStart: true
+        running: root.hasPressureWatchers
         onTriggered: {
             meminfoFile.path = "";
             meminfoFile.path = "/proc/meminfo";

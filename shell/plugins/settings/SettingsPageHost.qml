@@ -20,6 +20,7 @@ Item {
     property bool asynchronous: true
     property bool holdPresentation: false
     property int cacheLimit: 4
+    property int prewarmLimit: 6
     property Component headerComponent: null
     readonly property var item: currentLayer ? currentLayer.page : null
     readonly property bool ready: currentLayer !== null && currentLayer.pageSource === source && pendingLayer === null
@@ -30,6 +31,7 @@ Item {
     property var _cache: []
     property var _doomed: []
     property var _prewarmedComponents: ({})
+    property var _prewarmOrder: []
 
     signal loaded
 
@@ -58,14 +60,40 @@ Item {
         return false;
     }
 
+    function _dropPrewarmed(key) {
+        const comp = root._prewarmedComponents[key];
+        if (comp && typeof comp.destroy === "function")
+            comp.destroy();
+        delete root._prewarmedComponents[key];
+        root._prewarmOrder = root._prewarmOrder.filter(k => k !== key);
+    }
+
     // Off-main-thread type precompilation (zero object instantiation / zero VRAM).
     function prewarm(url) {
         const key = root._keyFor(url);
         if (!key || root.isCached(url) || root._prewarmedComponents[key])
             return;
+        if (root.prewarmLimit <= 0)
+            return;
+        while (root._prewarmOrder.length >= root.prewarmLimit) {
+            const oldestKey = root._prewarmOrder[0];
+            root._dropPrewarmed(oldestKey);
+        }
         const comp = Qt.createComponent(url, Component.Asynchronous);
-        if (comp) {
-            root._prewarmedComponents[key] = comp;
+        if (!comp)
+            return;
+        if (comp.status === Component.Error) {
+            if (typeof comp.destroy === "function")
+                comp.destroy();
+            return;
+        }
+        root._prewarmedComponents[key] = comp;
+        root._prewarmOrder = root._prewarmOrder.concat([key]);
+        if (comp.statusChanged) {
+            comp.statusChanged.connect(() => {
+                if (comp.status === Component.Error && root._prewarmedComponents[key] === comp)
+                    root._dropPrewarmed(key);
+            });
         }
     }
 
@@ -87,6 +115,10 @@ Item {
             return;
         const key = root._keyFor(layer.pageSource);
         if (!key || root.cacheLimit <= 0) {
+            root._enqueueDestroy(layer);
+            return;
+        }
+        if (currentLayer && currentLayer !== layer && root._keyFor(currentLayer.pageSource) === key) {
             root._enqueueDestroy(layer);
             return;
         }
@@ -151,7 +183,14 @@ Item {
             if (doomed[i])
                 doomed[i].destroy();
         }
+        const prewarmKeys = Object.keys(root._prewarmedComponents);
+        for (let i = 0; i < prewarmKeys.length; ++i) {
+            const comp = root._prewarmedComponents[prewarmKeys[i]];
+            if (comp && typeof comp.destroy === "function")
+                comp.destroy();
+        }
         root._prewarmedComponents = ({});
+        root._prewarmOrder = [];
         // Reset source so reopening Settings onto the exact same route after
         // flushCache() always triggers onSourceChanged and reloads the page.
         root.source = "";

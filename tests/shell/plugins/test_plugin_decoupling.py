@@ -202,12 +202,16 @@ class TestPluginDecouplingContracts(unittest.TestCase):
         qml = plugins_dir / "Main.qml"
         qml.write_text("import QtQuick\nItem { property int v: 1 }\n", encoding="utf-8")
 
-        def run_fp():
+        def run_fp(strict=False):
             env = {
                 **os.environ,
                 "HOME": str(self.ctx.home),
                 "XDG_DATA_HOME": str(self.ctx.home / ".local" / "share"),
             }
+            if strict:
+                env["NYXURI_CACHE_STRICT_HASH"] = "1"
+            else:
+                env.pop("NYXURI_CACHE_STRICT_HASH", None)
             # Extract and run qml_cache_fingerprint in isolation; stub qs path if absent.
             bindir = self.ctx.home / "bin"
             bindir.mkdir(exist_ok=True)
@@ -224,11 +228,19 @@ class TestPluginDecouplingContracts(unittest.TestCase):
             res = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env=env, check=True)
             return res.stdout.strip()
 
-        fp1 = run_fp()
-        qml.write_text("import QtQuick\nItem { property int v: 2 }\n", encoding="utf-8")
-        fp2 = run_fp()
+        fp1 = run_fp(strict=False)
+        qml.write_text("import QtQuick\nItem { property int v: 20 }\n", encoding="utf-8")
+        fp2 = run_fp(strict=False)
         self.assertTrue(fp1 and fp2)
         self.assertNotEqual(fp1, fp2)
+
+        # Strict mode also detects same-length content edits with preserved mtime.
+        ts = qml.stat().st_mtime_ns
+        sfp1 = run_fp(strict=True)
+        qml.write_text("import QtQuick\nItem { property int v: 21 }\n", encoding="utf-8")
+        os.utime(qml, ns=(ts, ts))
+        sfp2 = run_fp(strict=True)
+        self.assertNotEqual(sfp1, sfp2)
 
 
 if __name__ == "__main__":

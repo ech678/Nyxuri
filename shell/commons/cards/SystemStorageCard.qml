@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import "../lib/SystemFormat.js" as Format
 import Qt5Compat.GraphicalEffects
 import QtQuick

@@ -141,7 +141,34 @@ const win = makeWindow();
 """
         host_methods = ["toggleWindow", "openSpotlight", "openWebMode", "requestClose",
                         "runCommand", "normalizedMode"]
-        script += "function makeHost() { let launcherItem = null; let active = false; const idleUnloadTimer = {running: false, stop() { this.running = false; events.push('timer:stop'); }, restart() { this.running = true; events.push('timer:restart'); }}; const root = {initialMode: '', initialCommand: '', _timer: idleUnloadTimer, triggerIdleUnload() { if (idleUnloadTimer.running && root.windowPhase === 'hidden') { idleUnloadTimer.running = false; root.active = false; events.push('host:unloaded'); } }};\n"
+        script += """function makeHost() {
+    let launcherItem = null, active = false, openRequested = false, warm = false, timerRunning = false;
+    const keepWarm = {
+        get active() { return openRequested; },
+        set active(v) {
+            openRequested = v;
+            if (v) { timerRunning = false; warm = true; events.push('keepwarm:active'); }
+            else if (warm) { timerRunning = true; events.push('keepwarm:grace'); }
+        },
+        get warm() { return warm; },
+        get retained() { return openRequested || warm; },
+        expireGrace() {
+            if (timerRunning && !openRequested) {
+                timerRunning = false;
+                warm = false;
+                events.push('keepwarm:expired');
+                if (root.windowPhase === 'hidden') { root.active = false; events.push('host:unloaded'); }
+            }
+        }
+    };
+    const root = {
+        initialMode: '', initialCommand: '', _keepWarm: keepWarm,
+        get _openRequested() { return openRequested; },
+        set _openRequested(v) { keepWarm.active = v; },
+        get graceRunning() { return timerRunning; },
+        triggerIdleUnload() { keepWarm.expireGrace(); }
+    };
+"""
         script += "\n".join(function(self.host, name) for name in host_methods)
         script += "\nObject.assign(root, {" + ",".join(host_methods) + "});\n"
         script += "function complete(window) " + block(self.host.split("id: window", 1)[1], "Component.onCompleted:") + "\n"
@@ -151,7 +178,7 @@ Object.defineProperties(root, {
         active = value;
         if (active && !launcherItem) {
             launcherItem = makeWindow();
-            launcherItem.onClosedAndHidden = () => idleUnloadTimer.restart();
+            launcherItem.onClosedAndHidden = () => { root._openRequested = false; };
             launcherItem.runCommand = name => {
                 launcherItem.openSpotlight(name === 'files' ? 'files' : 'commands'); return 'OK';
             };
@@ -251,7 +278,10 @@ assert.equal(win.windowPhase, 'open'); assert.ok(win.panel);
 
     def test_host_first_creation_grace_reuse_and_idle_unload(self):
         self.assertIn("property int idleUnloadDelayMs: 30000", self.host)
-        self.assertIn("idleUnloadTimer.restart();", self.host)
+        self.assertIn("id: launcherKeepWarm", self.host)
+        self.assertIn("keepMs: root.idleUnloadDelayMs", self.host)
+        self.assertIn("root._openRequested = false;", self.host)
+        self.assertNotIn("idleUnloadTimer", self.host)
         self.assertIn("onClosedAndHidden: {", self.host)
         self.assertIn("root.closedAndHidden();", self.window)
         self.run_steps("""
@@ -270,14 +300,14 @@ for (const first of ['toggle', 'apps', 'web', 'command']) {
     host.requestClose(); assert.ok(window.panel); window.completeAnimation();
     // Within the 30s grace window, LauncherWindow stays resident for instant reopen.
     assert.equal(window.panel, null); assert.equal(host.active, true);
-    assert.equal(host._timer.running, true);
+    assert.equal(host.graceRunning, true);
     host.openSpotlight('files'); flush();
     assert.equal(host.launcherItem, window); assert.equal(window.mode, 'files');
-    assert.equal(host._timer.running, false);
+    assert.equal(host.graceRunning, false);
     assert.ok(window.panel); assert.equal(host.initialMode, 'files');
     // After closing and waiting past the grace window, LauncherWindow unloads and cold-reopens cleanly.
     host.requestClose(); window.completeAnimation();
-    assert.equal(host._timer.running, true);
+    assert.equal(host.graceRunning, true);
     host.triggerIdleUnload();
     assert.equal(host.active, false); assert.equal(host.launcherItem, null);
     host.openSpotlight('apps'); flush();

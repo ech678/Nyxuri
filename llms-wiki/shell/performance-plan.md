@@ -52,6 +52,14 @@
 - 静态盘点复核（`perf_static_audit.py`）：691 个源文件、106 singleton；`services/` 下 6 处 `running: true` 均为一次性 `mkdir -p` 或自销毁计时/进程，无常驻空转轮询；`audit-lifecycle.py` 报告 clean。
 - **环境阻断**：本机无 `podman`/`docker`/`sway`/`weston`，按 §0 硬约束未在宿主机直跑基准，容器长稳态与对比基线待隔离容器环境补测。
 
+## 2027-01-02 静态门禁加固与 qs-rs 运行态探针
+
+- 修复当天性能提交引入的 4 个隐患：`MemoryPressureService.pressureTimer` 改为按 `acquirePressure`/`releasePressure` 计数启停（空闲零定时器）；`KeepWarm` 补 `ComponentBehavior: Bound` 并消除三元 `interval: 0`；`LauncherHost` 删除重叠的 `idleUnloadTimer` 统一走 `KeepWarm`；`SettingsPageHost` 给 `_prewarmedComponents` 设 6 条上限、`Component.Error` 清理、`flushCache()` 显式 `.destroy()` 并拦截退场动画期间同路由双实例回塞；`SysTrayItem` 的 `IconImage` 补 `implicitSize`。
+- `nyxuri-shell` `qml_cache_fingerprint` 默认切换为 `stat` + `find -printf` 快速元数据指纹，保留 `NYXURI_CACHE_STRICT_HASH=1` 严格内容哈希。
+- 为 `shell/ui/m3/`、`shell/ui/`、`shell/commons/`、`shell/commons/cards/` 49 个文件补齐 `pragma ComponentBehavior: Bound`（全仓 ≥ 189），离线 `qs-rs -p shell check` 0 产品错误。
+- 强化防退化门禁：`audit-lifecycle.py` 补 `LIFE007` 三元零间隔与 `LIFE009` 动态 `Qt.createComponent` 清理检查；`test_perf_contracts.py` 新增 `Qt5Compat`、非 `false` `layer.enabled`、常驻重复 `Timer`、`IconImage` 尺寸、产品 `Canvas`、`perf_static_audit` 总量天花板与离线 `qs-rs check` 门禁；`lint-qml.sh` 缺 `qmllint` 时回退 `qs-rs check`；GitHub Actions `tests.yml` 开启 `pull_request` 自动触发。
+- 新增只读实机探针 [perf-snapshot.py](../../shell/scripts/dev/perf-snapshot.py)（采 `/proc/<pid>` PSS/memfd、`qs-rs memory [reclaim]`、`qs-rs errors`、`shell metrics` 并支持 `--compare` 回归判定）及离线单测 [test_perf_snapshot.py](../../tests/shell/tooling/test_perf_snapshot.py)。隔离容器长稳态基准仍待容器环境补跑。
+
 
 ## 0. 硬约束
 

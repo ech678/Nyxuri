@@ -84,6 +84,7 @@ MouseArea {
         id: trayIcon
         source: TrayService.getSafeIcon(root.item)
         anchors.centerIn: parent
+        implicitSize: Math.round(18 * root.effectiveScale)
         width: Math.round(18 * root.effectiveScale)
         height: Math.round(18 * root.effectiveScale)
     }

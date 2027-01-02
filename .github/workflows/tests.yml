@@ -1,6 +1,16 @@
 name: Architecture and docs
 
 on:
+  pull_request:
+    paths:
+      - "nyxuri/**"
+      - "shell/**"
+      - "plugins/**"
+      - "tests/**"
+      - "llms-wiki/**"
+      - "packaging/**"
+      - "ROADMAP.md"
+      - ".github/workflows/tests.yml"
   workflow_dispatch:
 
 permissions:

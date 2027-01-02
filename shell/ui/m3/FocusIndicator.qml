@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 // Fork & Trim: references/QmlMaterial/qml/indicator/FocusIndicator.qml (MIT)
 // Adapted to pure Qt6 Rectangle per-corner radii + M3Tokens/M3Motion (zero C++).
 import QtQuick

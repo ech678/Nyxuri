@@ -110,5 +110,35 @@ console.log(JSON.stringify(payload));
         self.assertNotIn("secretShouldNotLeak", sampling)
 
 
+    def test_pressure_timer_is_demand_gated_and_keepwarm_is_clean(self):
+        src = SERVICE_PATH.read_text(encoding="utf-8")
+        self.assertIsNone(
+            re.search(r"Timer\s*\{[^}]*\brunning\s*:\s*true\b", src, re.S),
+            "MemoryPressureService must not keep an always-running Timer",
+        )
+        for token in (
+            "function acquirePressure()",
+            "function releasePressure()",
+            "running: root.hasPressureWatchers",
+        ):
+            self.assertIn(token, src)
+        self.assertIsNotNone(re.search(r"readonly property bool hasPressureWatchers:\s*root\.\w+\s*>\s*0", src))
+
+        keep_warm = (REPO_ROOT / "shell" / "services" / "KeepWarm.qml").read_text(encoding="utf-8")
+        self.assertIn("pragma ComponentBehavior: Bound", keep_warm)
+        self.assertIn("MemoryPressureService.acquirePressure()", keep_warm)
+        self.assertIn("MemoryPressureService.releasePressure()", keep_warm)
+        self.assertIn("Component.onDestruction:", keep_warm)
+        self.assertIsNone(
+            re.search(r"\binterval\s*:\s*[^\n]*(?:\?\s*0\b|:\s*0\b)", keep_warm),
+            "KeepWarm must not disguise a zero-interval Timer via ternary",
+        )
+
+        page_host = (REPO_ROOT / "shell" / "plugins" / "settings" / "SettingsPageHost.qml").read_text(encoding="utf-8")
+        self.assertIn("comp.destroy()", page_host)
+        self.assertIsNotNone(re.search(r"currentLayer\.pageSource\)\s*===\s*key", page_host))
+        self.assertIn("property int prewarmLimit: 6", page_host)
+
+
 if __name__ == "__main__":
     unittest.main()

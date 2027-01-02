@@ -1,6 +1,9 @@
+import importlib.util
 import re
+import subprocess
 import unittest
 
+from nyxuri.host.shell_paths import is_qs_rs_bin, resolve_qs_bin
 from tests.utils import SHELL_DIR
 
 _EXCLUDED_PARTS = {"references", "vendor", "archive", "__pycache__"}
@@ -243,6 +246,11 @@ class PerformanceContractTest(unittest.TestCase):
 
     def test_static_perf_ratchets(self):
         layer_true = []
+        layer_nonfalse = []
+        qt5_compat_files = []
+        always_repeat_timers = []
+        icon_unbounded = []
+        canvases = []
         images_no_source_size = []
         images_no_async = []
         inline_collapsible = []
@@ -256,12 +264,40 @@ class PerformanceContractTest(unittest.TestCase):
 
             if "pragma ComponentBehavior: Bound" in code:
                 component_behavior_bound += 1
+            if re.search(r"^\s*import\s+Qt5Compat\b", code, re.M):
+                qt5_compat_files.append(rel)
 
             for idx, line in enumerate(text.splitlines(), 1):
                 if line.lstrip().startswith(("//", "/*", "*")):
                     continue
                 if re.search(r"\blayer\.enabled\s*:\s*true\b", line):
                     layer_true.append(f"{rel}:{idx}")
+                layer_match = re.search(r"\blayer\.enabled\s*:\s*([^;\n]+)", line)
+                if layer_match and layer_match.group(1).strip() != "false":
+                    layer_nonfalse.append(f"{rel}:{idx}")
+
+            for match in re.finditer(r"\bTimer\s*\{", text):
+                end = _find_matching_brace(text, match.end() - 1)
+                if end == -1:
+                    continue
+                block = _strip_comments(text[match.end() - 1 : end + 1])
+                if re.search(r"\brunning\s*:\s*true\b", block) and re.search(r"\brepeat\s*:\s*true\b", block):
+                    line_no = text.count("\n", 0, match.start()) + 1
+                    always_repeat_timers.append(f"{rel}:{line_no}")
+
+            for match in re.finditer(r"\bIconImage\s*\{", text):
+                end = _find_matching_brace(text, match.end() - 1)
+                if end == -1:
+                    continue
+                block = _strip_comments(text[match.end() - 1 : end + 1])
+                if "implicitSize" not in block and "sourceSize" not in block:
+                    line_no = text.count("\n", 0, match.start()) + 1
+                    icon_unbounded.append(f"{rel}:{line_no}")
+
+            if not rel.startswith("scripts/dev/"):
+                for match in re.finditer(r"\bCanvas\s*\{", code):
+                    line_no = code.count("\n", 0, match.start()) + 1
+                    canvases.append(f"{rel}:{line_no}")
 
             for match in re.finditer(r"\bImage\s*\{", text):
                 end = _find_matching_brace(text, match.end() - 1)
@@ -295,6 +331,27 @@ class PerformanceContractTest(unittest.TestCase):
         self.assertLessEqual(
             len(layer_true), 15, f"Literal layer.enabled: true grew ({len(layer_true)} > 15): {layer_true}"
         )
+        self.assertLessEqual(
+            len(layer_nonfalse),
+            64,
+            f"Non-false layer.enabled bindings grew ({len(layer_nonfalse)} > 64): {layer_nonfalse}",
+        )
+        self.assertLessEqual(
+            len(qt5_compat_files),
+            39,
+            f"Qt5Compat importing files grew ({len(qt5_compat_files)} > 39): {qt5_compat_files}",
+        )
+        self.assertLessEqual(
+            len(always_repeat_timers),
+            1,
+            f"Always-running repeating Timers grew ({len(always_repeat_timers)} > 1): {always_repeat_timers}",
+        )
+        self.assertEqual(
+            icon_unbounded, [], f"IconImage missing implicitSize/sourceSize: {icon_unbounded}"
+        )
+        self.assertLessEqual(
+            len(canvases), 11, f"Product Canvas count grew ({len(canvases)} > 11): {canvases}"
+        )
         self.assertEqual(
             images_no_source_size, [], f"Image missing sourceSize: {images_no_source_size}"
         )
@@ -309,9 +366,55 @@ class PerformanceContractTest(unittest.TestCase):
         )
         self.assertGreaterEqual(
             component_behavior_bound,
-            139,
-            f"pragma ComponentBehavior: Bound count regressed ({component_behavior_bound} < 139)",
+            189,
+            f"pragma ComponentBehavior: Bound count regressed ({component_behavior_bound} < 189)",
         )
+
+    def test_perf_static_audit_ceilings(self):
+        audit_path = SHELL_DIR / "scripts" / "dev" / "inventory" / "perf_static_audit.py"
+        spec = importlib.util.spec_from_file_location("perf_static_audit", audit_path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        totals = mod.audit(SHELL_DIR)["totals"]
+        ceilings = {
+            "singletons": 108,
+            "timers": 195,
+            "processes": 92,
+            "fileViews": 53,
+            "effects": 101,
+        }
+        for key, limit in ceilings.items():
+            self.assertLessEqual(
+                totals[key],
+                limit,
+                f"Static perf ceiling exceeded for {key}: {totals[key]} > {limit}",
+            )
+
+    def test_qs_rs_offline_qml_check(self):
+        qs_bin = resolve_qs_bin()
+        if not qs_bin or not is_qs_rs_bin(qs_bin):
+            self.skipTest("qs-rs is not available")
+        proc = subprocess.run(
+            [qs_bin, "-p", str(SHELL_DIR), "check"],
+            capture_output=True,
+            text=True,
+            timeout=25,
+            check=False,
+        )
+        output = (proc.stdout + "\n" + proc.stderr).strip()
+        summary = re.search(r"(\d+)\s+files checked", output)
+        self.assertIsNotNone(summary, f"qs-rs check did not report checked file count:\n{output}")
+        self.assertGreaterEqual(int(summary.group(1)), 500)
+        err_re = re.compile(r"^([^:\s]+):(\d+):(\d+):\s*(.+)$")
+        product_errors = []
+        for line in output.splitlines():
+            m = err_re.match(line.strip())
+            if not m:
+                continue
+            if m.group(1).startswith("scripts/dev/"):
+                continue
+            product_errors.append(line.strip())
+        self.assertEqual(product_errors, [], f"qs-rs offline check found product errors:\n" + "\n".join(product_errors))
 
 
 if __name__ == "__main__":

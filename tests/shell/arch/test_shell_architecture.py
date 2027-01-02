@@ -44,7 +44,12 @@ class TestCacheFingerprint(unittest.TestCase):
             binary = isolated.home / "qs"
             binary.write_text("#!/bin/sh\nexit 99\n")
             binary.chmod(0o755)
-            env = dict(os.environ, QS_BIN=str(binary), PATH=str(isolated.home) + os.pathsep + os.environ["PATH"])
+            env = dict(
+                os.environ,
+                QS_BIN=str(binary),
+                NYXURI_CACHE_STRICT_HASH="1",
+                PATH=str(isolated.home) + os.pathsep + os.environ["PATH"],
+            )
             command = ["bash", "-c", "set -euo pipefail\nSHELL_DIR=\"$1\"\n" + function + "\nqml_cache_fingerprint", "fingerprint", str(tree)]
             def fingerprint():
                 with patch("subprocess.run", wraps=subprocess.run) as run:
@@ -70,6 +75,43 @@ class TestCacheFingerprint(unittest.TestCase):
             self.assertEqual(first, fingerprint())
             binary.write_text("#!/bin/sh\nexit 98\n")
             self.assertNotEqual(first, fingerprint())
+
+    def test_fast_metadata_fingerprint_invalidates_on_edit_and_ignores_references(self):
+        wrapper = (SHELL_DIR / "nyxuri-shell").read_text()
+        start = wrapper.index("qml_cache_fingerprint() {")
+        function = wrapper[start:wrapper.index("\n}\n", start) + 3]
+        with TempEnv() as isolated:
+            tree = isolated.home / "source"
+            tree.mkdir()
+            source = tree / "A.qml"
+            source.write_text("Item { property int value: 1 }\n")
+            binary = isolated.home / "qs"
+            binary.write_text("#!/bin/sh\nexit 99\n")
+            binary.chmod(0o755)
+            env = dict(
+                os.environ,
+                QS_BIN=str(binary),
+                PATH=str(isolated.home) + os.pathsep + os.environ["PATH"],
+            )
+            env.pop("NYXURI_CACHE_STRICT_HASH", None)
+            command = ["bash", "-c", "set -euo pipefail\nSHELL_DIR=\"$1\"\n" + function + "\nqml_cache_fingerprint", "fingerprint", str(tree)]
+
+            def fingerprint():
+                result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                return result.stdout.strip()
+
+            first = fingerprint()
+            self.assertEqual(first, fingerprint())
+            references = tree / "references"
+            references.mkdir()
+            (references / "B.qml").write_text("Item { property int reference: 1 }\n")
+            self.assertEqual(first, fingerprint())
+            source.write_text("Item { property int value: 100 }\n")
+            self.assertNotEqual(first, fingerprint())
+            second = fingerprint()
+            binary.write_text("#!/bin/sh\nexit 1000\n")
+            self.assertNotEqual(second, fingerprint())
 
 
 class TestShellManagement(unittest.TestCase):

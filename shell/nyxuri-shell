@@ -81,7 +81,7 @@ require_qs_bin() {
 }
 
 qml_cache_fingerprint() {
-    local qs_bin="" qs_hash_target qs_content qs_stat tree plugins_dir plugins_tree qs_id
+    local qs_bin="" qs_hash_target qs_content="fast" qs_stat tree plugins_dir plugins_tree plugins_meta qs_id
     if [ -n "${QS_BIN:-}" ] && [ -x "${QS_BIN}" ]; then
         qs_bin="${QS_BIN}"
     elif [ -x /opt/qs-rs/bin/qs ]; then
@@ -96,15 +96,26 @@ qml_cache_fingerprint() {
         qs_hash_target="/opt/qs-rs/bin/qs"
     fi
     qs_bin="$(readlink -f -- "${qs_hash_target}")" || return 1
-    qs_content="$(sha256sum -- "${qs_bin}")" || return 1
     qs_stat="$(stat -L -c '%s:%i:%Y:%Z' -- "${qs_bin}")" || return 1
-    tree="$(cd -- "${SHELL_DIR}" && find . -path './references' -prune -o -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir -o -name manifest.toml \) -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum --zero | sha256sum)" || return 1
     plugins_dir="${XDG_DATA_HOME:-$HOME/.local/share}/nyxuri/plugins"
     plugins_tree="empty"
-    if [ -d "${plugins_dir}" ]; then
-        plugins_tree="$(cd -- "${plugins_dir}" && find . -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir -o -name manifest.toml \) -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum --zero | sha256sum)" || return 1
-        plugins_tree="${plugins_tree%% *}"
-        [ "${plugins_tree}" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" ] && plugins_tree="empty"
+    if [ "${NYXURI_CACHE_STRICT_HASH:-0}" = "1" ]; then
+        qs_content="$(sha256sum -- "${qs_bin}")" || return 1
+        tree="$(cd -- "${SHELL_DIR}" && find . -path './references' -prune -o -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir -o -name manifest.toml \) -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum --zero | sha256sum)" || return 1
+        if [ -d "${plugins_dir}" ]; then
+            plugins_tree="$(cd -- "${plugins_dir}" && find . -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir -o -name manifest.toml \) -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum --zero | sha256sum)" || return 1
+            plugins_tree="${plugins_tree%% *}"
+            [ "${plugins_tree}" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" ] && plugins_tree="empty"
+        fi
+    else
+        tree="$(cd -- "${SHELL_DIR}" && find . -path './references' -prune -o -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir -o -name manifest.toml \) -printf '%P\0%s\0%T@\0' | LC_ALL=C sort -z | sha256sum)" || return 1
+        if [ -d "${plugins_dir}" ]; then
+            plugins_meta="$(cd -- "${plugins_dir}" && find . -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir -o -name manifest.toml \) -printf '%P\0%s\0%T@\0' | LC_ALL=C sort -z)" || return 1
+            if [ -n "${plugins_meta}" ]; then
+                plugins_tree="$(printf '%s' "${plugins_meta}" | sha256sum)" || return 1
+                plugins_tree="${plugins_tree%% *}"
+            fi
+        fi
     fi
     qs_id="$(printf '%s\n%s\n%s\n%s' "${SHELL_DIR}" "${qs_bin}" "${qs_stat}" "${qs_content%% *}" | sha256sum)" || return 1
     printf '%s|%s|%s' "${qs_id%% *}" "${tree%% *}" "${plugins_tree}" | sha256sum | cut -c1-16

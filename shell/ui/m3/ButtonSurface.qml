@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 // Modeled on references/QmlMaterial/qml/button/ButtonSurface.qml (MIT).
 import QtQuick
 import qs.commons

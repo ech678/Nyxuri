@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 // Ripple geometry adapted from references/QmlMaterial/qml/visual/RippleShape.qml (MIT)
 // to pure Qt6 Shapes + RadialGradient (zero Qt5Compat, zero offscreen FBO).
 import QtQuick

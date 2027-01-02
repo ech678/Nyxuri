@@ -191,6 +191,61 @@ class TestLifecycleAudit(unittest.TestCase):
         gateway_types = [e["resource_type"] for e in gateway_entries]
         self.assertIn("ExternalCommand", gateway_types)
 
+    def test_life007_catches_ternary_zero_interval(self):
+        from tests.utils import TempEnv
+        with TempEnv() as env:
+            bad = env.home / "TernaryZeroTimer.qml"
+            bad.write_text(
+                "import QtQuick\nItem {\n"
+                "    property bool urgent: false\n"
+                "    Timer {\n"
+                "        interval: urgent ? 0 : 1000\n"
+                "        repeat: false\n"
+                "    }\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            violations = audit.check_file_violations(bad, env.home, force=True)
+            self.assertIn("LIFE007", [v.code for v in violations])
+
+            good = env.home / "PositiveTimer.qml"
+            good.write_text(
+                "import QtQuick\nItem {\n"
+                "    Timer {\n"
+                "        interval: Math.max(1, 500)\n"
+                "        repeat: false\n"
+                "    }\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            violations_good = audit.check_file_violations(good, env.home, force=True)
+            self.assertNotIn("LIFE007", [v.code for v in violations_good])
+
+    def test_life009_dynamic_create_component_requires_destroy(self):
+        from tests.utils import TempEnv
+        with TempEnv() as env:
+            bad = env.home / "LeakComponent.qml"
+            bad.write_text(
+                "import QtQuick\nItem {\n"
+                "    function load(url) { return Qt.createComponent(url, Component.Asynchronous); }\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            violations = audit.check_file_violations(bad, env.home, force=True)
+            self.assertIn("LIFE009", [v.code for v in violations])
+
+            good = env.home / "CleanComponentLoader.qml"
+            good.write_text(
+                "import QtQuick\nItem {\n"
+                "    property var comp: null\n"
+                "    function load(url) { comp = Qt.createComponent(url, Component.Asynchronous); }\n"
+                "    Component.onDestruction: { if (comp) comp.destroy(); }\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            violations_good = audit.check_file_violations(good, env.home, force=True)
+            self.assertNotIn("LIFE009", [v.code for v in violations_good])
+
 
 if __name__ == "__main__":
     unittest.main()
